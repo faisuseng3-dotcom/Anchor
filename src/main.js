@@ -28,6 +28,7 @@ import './style.css';
         card.querySelector('.ip-accept').hidden = true;
       }
       card.style.display = 'flex';
+      document.body.classList.add('ip-open'); // rutan täcker "Bäst nu", som döljs så länge (style.css)
     }
 
     function acceptInstall() {
@@ -43,6 +44,7 @@ import './style.css';
       try { localStorage.setItem('qb_install_dismissed', '1'); } catch(e) {}
       var card = document.getElementById('install-prompt');
       if (card) card.style.display = 'none';
+      document.body.classList.remove('ip-open');
     }
 
     console.log('[QueueBar] Script startar');
@@ -56,7 +58,7 @@ import './style.css';
       if (name !== currentScreen && _vcMode) vcHideNow(); // kortet hör till skärmen det öppnades på
       // Hemskärmskortet ligger fast över menyn och täckte sista raden på Profil ("Radera min data"). Det hör till
       // skärmen där rapporten skickades; döljs utan att räknas som stängt, så det kan visas efter nästa rapport.
-      if (name !== currentScreen) { var ipCard = document.getElementById('install-prompt'); if (ipCard) ipCard.style.display = 'none'; }
+      if (name !== currentScreen) { var ipCard = document.getElementById('install-prompt'); if (ipCard) ipCard.style.display = 'none'; document.body.classList.remove('ip-open'); }
       // Varje skärmbyte blir ett steg i webbläsarens historik: bakåt går till förra skärmen i stället för ut ur appen.
       if (!fromHistory && name !== currentScreen) history.pushState({ screen: name }, '');
       prevScreen = currentScreen;
@@ -88,7 +90,7 @@ import './style.css';
 
     // ── Mapbox ───────────────────────────────────────────────────────────────
     // Kartbiblioteket (~1,7 MB) är en egen fil som hämtas direkt men inte står i vägen: listan, datan och introt behöver
-    // inte vänta på det. Kartan skapas när både biblioteket och introts ring är klara (se afterRing).
+    // inte vänta på det. Kartan skapas när både biblioteket och introts glas är klara (se afterDraw).
     var mapboxgl = null;
     var _mapboxLoad = import('mapbox-gl').then(function(m) {
       mapboxgl = m.default;
@@ -128,7 +130,10 @@ import './style.css';
     // visades den bara om klienten inte gick att skapa vid start — vid ett riktigt nätfel syntes inget på kartan.
     function updateConnectionToast() {
       var toast = document.getElementById('err-toast');
-      if (toast) toast.classList.toggle('visible', !supabase || _loadState === 'error');
+      if (!toast) return;
+      toast.classList.toggle('visible', !supabase || _loadState === 'error');
+      // Utan data finns inga köer som kan vara gamla (inläsningslägena i CLAUDE.md).
+      toast.querySelector('.err-toast-msg').textContent = allReports.length ? 'Får ingen kontakt · köerna kan vara gamla' : 'Får ingen kontakt';
     }
 
     function retrySupabase() {
@@ -150,325 +155,325 @@ import './style.css';
     var userHistory = [];
 
     const VENUES = [
-      { id: 'soap-bar', name: 'Soap Bar', address: 'Nybrogatan 1', area: 'Östermalm', type: 'klubb', lat: 59.333343, lng: 18.076189, closing: '03:00', pace: 'fast' },
-      { id: 'akkurat', name: 'Akkurat Bar & Restaurang', address: 'Hornsgatan 18', area: 'Slussen', type: 'bar', lat: 59.319809, lng: 18.068854, closing: ['00:00', '00:00', '01:00', '01:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'tjoget', name: 'Tjoget', address: 'Hornsbruksgatan 24', area: 'Södermalm', type: 'bar', lat: 59.3157, lng: 18.0348, closing: '01:00', pace: 'fast' },
-      { id: 'sturehof', name: 'Sturehof', address: 'Stureplan 2', area: 'Östermalm', type: 'bar', lat: 59.3361, lng: 18.0733, closing: '02:00', pace: 'fast' },
-      { id: 'pelikan', name: 'Pelikan', address: 'Blekingegatan 40', area: 'Södermalm', type: 'bar', lat: 59.31057, lng: 18.076172, closing: '01:00', pace: 'fast' },
-      { id: 'morfar-ginko', name: 'Morfar Ginko', address: 'Swedenborgsgatan 13', area: 'Södermalm', type: 'bar', lat: 59.315791, lng: 18.064245, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'spy-bar', name: 'Spy Bar', address: 'Birger Jarlsgatan 20', area: 'Östermalm', type: 'klubb', lat: 59.336555, lng: 18.072138, closing: [false, false, false, '05:00', '05:00', '05:00', false], pace: 'slow' },
-      { id: 'fasching', name: 'Fasching', address: 'Kungsgatan 63', area: 'Norrmalm', type: 'bar', lat: 59.333399, lng: 18.055761, closing: '03:00', pace: 'fast' },
-      { id: 'berns', name: 'Berns', address: 'Berzelii Park', area: 'Norrmalm', type: 'klubb', lat: 59.3322, lng: 18.0739, closing: [false, false, false, false, '04:00', '04:00', false], pace: 'slow' },
-      { id: 'lounge-bar', name: 'The Lounge Bar', address: 'Sveavägen 45', area: 'Norrmalm', type: 'bar', lat: 59.339235, lng: 18.059438, closing: '01:00', pace: 'fast' },
-      { id: 'niva22', name: 'Nivå 22', address: 'Fridhemsgatan 17', area: 'Kungsholmen', type: 'bar', lat: 59.332417, lng: 18.028535, closing: '01:00', pace: 'fast' },
-      { id: 'cafe-opera', name: 'Café Opera', address: 'Gustav Adolfs torg 2', area: 'Kungsträdgården', type: 'klubb', lat: 59.3307, lng: 18.0715, closing: '05:00', pace: 'slow' },
-      { id: 'tradgarden', name: 'Trädgården', address: 'Hammarby Slussväg 2', area: 'Södermalm', type: 'klubb', lat: 59.3044996, lng: 18.0787038, closing: '05:00', pace: 'fast' },
+      { id: 'soap-bar', name: 'Soap Bar', address: 'Nybrogatan 1', area: 'Östermalm', type: 'klubb', lat: 59.333343, lng: 18.076189, closing: '03:00', opening: ['22:00', '22:00', '22:00', '22:00', '20:00', '20:00', '22:00'], pace: 'fast' },
+      { id: 'akkurat', name: 'Akkurat Bar & Restaurang', address: 'Hornsgatan 18', area: 'Slussen', type: 'bar', lat: 59.319809, lng: 18.068854, closing: ['00:00', '00:00', '01:00', '01:00', '01:00', '01:00', '23:00'], opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '13:00', '15:00'], pace: 'fast' },
+      { id: 'tjoget', name: 'Tjoget', address: 'Hornsbruksgatan 24', area: 'Södermalm', type: 'bar', lat: 59.3157, lng: 18.0348, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '01:00'], opening: ['17:00', '17:00', '17:00', '17:00', '16:00', '13:00', '17:00'], pace: 'fast' },
+      { id: 'sturehof', name: 'Sturehof', address: 'Stureplan 2', area: 'Östermalm', type: 'bar', lat: 59.3361, lng: 18.0733, closing: '02:00', opening: ['11:30', '11:30', '11:30', '11:30', '11:30', '11:30', '12:00'], pace: 'fast' },
+      { id: 'pelikan', name: 'Pelikan', address: 'Blekingegatan 40', area: 'Södermalm', type: 'bar', lat: 59.31057, lng: 18.076172, closing: '01:00', opening: '11:30', pace: 'fast' },
+      { id: 'morfar-ginko', name: 'Morfar Ginko', address: 'Swedenborgsgatan 13', area: 'Södermalm', type: 'bar', lat: 59.315791, lng: 18.064245, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', false], opening: ['17:00', '17:00', '17:00', '17:00', '15:00', '16:00', false], pace: 'fast' },
+      { id: 'spy-bar', name: 'Spy Bar', address: 'Birger Jarlsgatan 20', area: 'Östermalm', type: 'klubb', lat: 59.336555, lng: 18.072138, closing: [false, false, false, '05:00', '05:00', '05:00', false], opening: [false, false, false, '22:00', '22:00', '22:00', false], pace: 'slow' },
+      { id: 'fasching', name: 'Fasching', address: 'Kungsgatan 63', area: 'Norrmalm', type: 'bar', lat: 59.333399, lng: 18.055761, closing: ['00:00', '00:00', '00:00', '00:00', '04:00', '04:00', '00:00'], opening: ['18:00', '18:00', '18:00', '18:00', '19:00', '19:00', '18:00'], pace: 'fast' },
+      { id: 'berns', name: 'Berns', address: 'Berzelii Park', area: 'Norrmalm', type: 'klubb', lat: 59.3322, lng: 18.0739, closing: [false, false, false, false, '04:00', '04:00', false], opening: [false, false, false, false, '23:00', '23:00', false], pace: 'slow' },
+      { id: 'lounge-bar', name: 'The Lounge Bar', address: 'Sveavägen 45', area: 'Norrmalm', type: 'bar', lat: 59.339235, lng: 18.059438, closing: '01:00', opening: ['14:00', '14:00', '14:00', '14:00', '12:00', '11:00', '12:00'], pace: 'fast' },
+      { id: 'niva22', name: 'Nivå 22', address: 'Fridhemsgatan 17', area: 'Kungsholmen', type: 'bar', lat: 59.332417, lng: 18.028535, closing: '01:00', opening: ['15:00', '15:00', '15:00', '15:00', '15:00', '14:00', '15:00'], pace: 'fast' },
+      { id: 'cafe-opera', name: 'Café Opera', address: 'Gustav Adolfs torg 2', area: 'Kungsträdgården', type: 'klubb', lat: 59.3307, lng: 18.0715, closing: '05:00', opening: null, pace: 'slow' },
+      { id: 'tradgarden', name: 'Trädgården', address: 'Hammarby Slussväg 2', area: 'Södermalm', type: 'klubb', lat: 59.3044996, lng: 18.0787038, closing: '05:00', opening: null, pace: 'fast' },
       // Samma entré som Trädgården (underbron.com); avrundad så att nålarna inte delar exakt punkt när båda syns.
-      { id: 'under-bron', name: 'Under Bron', address: 'Hammarby Slussväg 2', area: 'Södermalm', type: 'klubb', lat: 59.3045, lng: 18.0787, closing: [false, false, false, false, '05:00', '05:00', false], pace: 'fast' },
+      { id: 'under-bron', name: 'Under Bron', address: 'Hammarby Slussväg 2', area: 'Södermalm', type: 'klubb', lat: 59.3045, lng: 18.0787, closing: [false, false, false, false, '05:00', '05:00', false], opening: [false, false, false, false, '22:00', '22:00', false], pace: 'fast' },
       // Klubbar tillagda för hand (ägaren 2026-11-20). Koordinaterna är adressens läge i OpenStreetMap (Nominatim), inte
       // listans avrundade, som låg upp till 500 m fel; stängningstid okänd (null) tills den är kontrollerad.
-      { id: 'umganget', name: 'Umgänget', address: 'Birger Jarlsgatan 23', area: 'Östermalm', type: 'klubb', lat: 59.336635, lng: 18.071256, closing: null, pace: 'normal' },
-      { id: 'kyoto', name: 'KYOTO', address: 'Linnégatan 18', area: 'Östermalm', type: 'klubb', lat: 59.33756, lng: 18.078238, closing: null, pace: 'normal' },
-      { id: 'ego', name: 'EGO', address: 'Kungsgatan 24', area: 'Norrmalm', type: 'klubb', lat: 59.336051, lng: 18.067226, closing: null, pace: 'normal' },
-      { id: 'sense-hyde', name: 'Sense / HYDE', address: 'Jakobsbergsgatan 15', area: 'Norrmalm', type: 'klubb', lat: 59.334639, lng: 18.069846, closing: null, pace: 'normal' },
-      { id: 'boqueria', name: 'Boqueria', address: 'Jakobsbergsgatan 17', area: 'Norrmalm', type: 'klubb', lat: 59.334701, lng: 18.069002, closing: null, pace: 'normal' },
-      { id: 'sodra-teatern', name: 'Södra Teatern', address: 'Mosebacke torg 1', area: 'Södermalm', type: 'klubb', lat: 59.317856, lng: 18.07486, closing: null, pace: 'normal' },
-      { id: 'hallwylska', name: 'Hallwylska', address: 'Hamngatan 4', area: 'Norrmalm', type: 'klubb', lat: 59.333252, lng: 18.0744, closing: null, pace: 'normal' },
-      { id: 'rigoletto', name: 'Rigoletto', address: 'Kungsgatan 16', area: 'Norrmalm', type: 'klubb', lat: 59.336107, lng: 18.068319, closing: null, pace: 'normal' },
-      { id: 'lokal', name: 'LOKAL', address: 'Scheelegatan 8', area: 'Kungsholmen', type: 'klubb', lat: 59.329647, lng: 18.043695, closing: null, pace: 'normal' },
-      { id: 'biblioteket-live', name: 'Biblioteket Live', address: 'Medborgarplatsen 2', area: 'Södermalm', type: 'klubb', lat: 59.314555, lng: 18.071853, closing: null, pace: 'normal' },
-      { id: 'spice99', name: 'Spice99', address: 'Götgatan 99', area: 'Södermalm', type: 'klubb', lat: 59.307477, lng: 18.076974, closing: null, pace: 'normal' },
-      { id: 'casa', name: 'CASA', address: 'Mäster Samuelsgatan 17', area: 'Norrmalm', type: 'klubb', lat: 59.334074, lng: 18.070122, closing: null, pace: 'normal' },
-      { id: 'mister-french', name: 'Mister French', address: 'Skeppsbron 23', area: 'Gamla Stan', type: 'klubb', lat: 59.325917, lng: 18.075338, closing: null, pace: 'normal' },
-      { id: 'sturecompagniet', name: 'Sturecompagniet', address: 'Sturegatan 4', area: 'Östermalm', type: 'klubb', lat: 59.3365, lng: 18.0735, closing: [false, false, false, '03:00', '03:00', '03:00', false], pace: 'slow' },
-      { id: 'kristall', name: 'Kristall', address: 'Kungsgatan 56', area: 'Norrmalm', type: 'klubb', lat: 59.3346308, lng: 18.0595252, closing: [false, false, false, false, '05:00', '05:00', false], pace: 'normal' },
-      { id: 'golden-hits', name: 'Golden Hits', address: 'Kungsgatan 26', area: 'Norrmalm', type: 'klubb', lat: 59.335798, lng: 18.066863, closing: [false, false, '01:00', '02:00', '03:00', '03:00', false], pace: 'normal' },
-      { id: 'neu', name: 'Neu', address: 'Berzelii Park', area: 'Norrmalm', type: 'klubb', lat: 59.3321598, lng: 18.0737828, closing: [false, false, false, false, '05:00', '05:00', false], pace: 'normal' },
-      { id: 'end-nightclub', name: 'END Nightclub', address: 'Gustav Adolfs torg 2', area: 'Norrmalm', type: 'klubb', lat: 59.329523, lng: 18.069534, closing: '05:00', pace: 'normal' },
-      { id: 'nalen', name: 'Nalen', address: 'Regeringsgatan 74', area: 'Norrmalm', type: 'klubb', lat: 59.337163, lng: 18.067552, closing: '03:00', pace: 'normal' },
-      { id: 'mosebacke', name: 'Mosebacke Etablissement', address: 'Mosebacke Torg 3', area: 'Södermalm', type: 'klubb', lat: 59.3184, lng: 18.0743, closing: '03:00', pace: 'normal' },
-      { id: 'patricia', name: 'Patricia', address: 'Söder Mälarstrand', area: 'Södermalm', type: 'klubb', lat: 59.321397, lng: 18.052765, closing: [false, false, '00:00', '00:00', '05:00', '05:00', '05:00'], pace: 'normal' },
-      { id: 'pharmarium', name: 'Pharmarium', address: 'Stortorget 7', area: 'Gamla Stan', type: 'bar', lat: 59.3252, lng: 18.0716, closing: '01:00', pace: 'fast' },
-      { id: 'tak', name: 'TAK Stockholm', address: 'Brunkebergstorg 2', area: 'Norrmalm', type: 'bar', lat: 59.330711, lng: 18.067169, closing: '02:00', pace: 'fast' },
-      { id: 'drama', name: 'Drama', address: 'Stureplan 4', area: 'Östermalm', type: 'klubb', lat: 59.3363, lng: 18.0731, closing: '05:00', pace: 'slow' },
-      { id: 'hells-kitchen', name: "Hell's Kitchen", address: 'Sturegatan 4', area: 'Östermalm', type: 'klubb', lat: 59.336484, lng: 18.073468, closing: [false, false, '05:00', false, '05:00', '05:00', false], pace: 'normal' },
-      { id: '20hundra5', name: '20hundra5', address: 'Sankt Eriksgatan 104', area: 'Vasastan', type: 'bar', lat: 59.344145, lng: 18.039707, closing: '00:00', pace: 'fast' },
-      { id: '360', name: '360°', address: 'Tegelbacken 6', area: 'Norrmalm', type: 'bar', lat: 59.32881, lng: 18.061346, closing: null, pace: 'fast' },
-      { id: 'afterglow', name: 'Afterglow', address: 'Erstagatan 17', area: 'Södermalm', type: 'bar', lat: 59.314304, lng: 18.090381, closing: [false, '00:00', '00:00', '00:00', '00:00', '00:00', null], pace: 'fast' },
-      { id: 'alphabar', name: 'Alphabar', address: 'Instrumentvägen 4', area: 'Hägersten', type: 'bar', lat: 59.305894, lng: 17.986228, closing: ['22:00', '22:00', '22:00', '22:00', '22:00', '22:00', '18:00'], pace: 'fast' },
-      { id: 'american-bar', name: 'American Bar', address: 'Arenatorget', area: 'Johanneshov', type: 'bar', lat: 59.293237, lng: 18.082146, closing: null, pace: 'fast' },
-      { id: 'amici-nostri', name: 'Amici Nostri', address: 'Ringvägen 104', area: 'Södermalm', type: 'bar', lat: 59.307606, lng: 18.077191, closing: '01:00', pace: 'fast' },
-      { id: 'backdoor', name: 'Backdoor', address: 'Arenavägen 69', area: 'Johanneshov', type: 'klubb', lat: 59.290819, lng: 18.083944, closing: [false, false, false, false, '05:00', '05:00', false], pace: 'normal' },
-      { id: 'backstreet', name: 'Backstreet', address: 'Konstgjutarvägen 42', area: 'Johanneshov', type: 'bar', lat: 59.294714, lng: 18.073593, closing: ['22:00', '22:00', '22:00', '22:00', '00:00', '00:00', '22:00'], pace: 'fast' },
-      { id: 'bagpipers-s-inn', name: 'Bagpipers Inn', address: 'Rörstrandsgatan 21', area: 'Vasastan', type: 'bar', lat: 59.340356, lng: 18.031135, closing: ['23:00', '00:00', '01:00', '01:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'balthazar', name: 'Balthazar', address: 'Högbergsgatan 33', area: 'Södermalm', type: 'bar', lat: 59.316572, lng: 18.072775, closing: '01:00', pace: 'fast' },
-      { id: 'bar-a-vins', name: 'Bar à Vins', address: 'Narvavägen 34', area: 'Östermalm', type: 'bar', lat: 59.33675, lng: 18.09109, closing: [false, '23:00', '23:00', '23:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'bar-abrovinsch', name: 'Bar Abrovinsch', address: 'Inedalsgatan 15', area: 'Kungsholmen', type: 'bar', lat: 59.335389, lng: 18.036058, closing: ['23:00', '23:00', '23:00', '23:00', '00:00', '00:00', false], pace: 'fast' },
-      { id: 'bar-agrikultur', name: 'Bar Agrikultur', address: 'Skånegatan 79', area: 'Södermalm', type: 'bar', lat: 59.312865, lng: 18.083234, closing: ['23:00', '23:00', '23:00', '00:00', '00:00', '00:00', '23:00'], pace: 'fast' },
-      { id: 'bar-brooklyn', name: 'Bar Brooklyn', address: 'Hornstulls Strand 11', area: 'Södermalm', type: 'bar', lat: 59.314336, lng: 18.032789, closing: null, pace: 'fast' },
-      { id: 'bar-elisabeth', name: 'Bar Elisabeth', address: 'Tegnérgatan 11', area: 'Norrmalm', type: 'bar', lat: 59.34034, lng: 18.06338, closing: [false, false, '23:00', '23:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'bar-ingrid', name: 'Bar Ingrid', address: 'Olofsgatan 7A', area: 'Norrmalm', type: 'bar', lat: 59.336322, lng: 18.06149, closing: [false, '22:00', '22:00', '22:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'bar-kaja', name: 'Bar Kaja', address: 'Repslagargatan 8', area: 'Södermalm', type: 'bar', lat: 59.317873, lng: 18.07005, closing: [false, '23:00', '23:00', '23:00', '21:45', '21:45', false], pace: 'fast' },
-      { id: 'bar-libertin', name: 'Bar Libertin', address: 'Vapengatan 2', area: 'Aspudden', type: 'bar', lat: 59.306153, lng: 17.997585, closing: [false, false, '22:00', '22:00', '22:00', '22:00', '21:00'], pace: 'fast' },
-      { id: 'bar-nacka', name: 'Bar Nacka', address: 'Södermannagatan 45', area: 'Södermalm', type: 'bar', lat: 59.309674, lng: 18.082601, closing: [false, false, '23:00', '23:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'bar-nimes', name: 'Bar Nîmes', address: 'Rådmansgatan 25', area: 'Östermalm', type: 'bar', lat: 59.342377, lng: 18.065468, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'bar-nordic', name: 'Bar Nordic', address: 'Vasagatan 52', area: 'Norrmalm', type: 'bar', lat: 59.334601, lng: 18.056055, closing: [false, '22:00', '22:00', '22:00', '00:00', '00:00', false], pace: 'fast' },
-      { id: 'bar-oas', name: 'Bar oas', address: 'Drottninggatan 73B', area: 'Norrmalm', type: 'bar', lat: 59.337013, lng: 18.058136, closing: ['23:00', '23:00', '23:00', '23:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'bar-talea', name: 'Bar Talea', address: 'Österlånggatan 18', area: 'Gamla Stan', type: 'bar', lat: 59.324361, lng: 18.07381, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '21:00'], pace: 'fast' },
-      { id: 'bar08', name: 'Bar08', address: 'Fridhemsgatan 18', area: 'Kungsholmen', type: 'bar', lat: 59.331689, lng: 18.028697, closing: '01:00', pace: 'fast' },
-      { id: 'bara-2-noll', name: 'Bara 2.Noll', address: 'Götgatan 103', area: 'Södermalm', type: 'bar', lat: 59.307035, lng: 18.077228, closing: [null, null, '01:00', '01:00', '01:00', '01:00', null], pace: 'fast' },
-      { id: 'baras-backe', name: 'Baras Backe', address: 'Götgatan 33', area: 'Södermalm', type: 'bar', lat: 59.316504, lng: 18.072315, closing: ['01:00', '01:00', '01:00', '01:00', null, null, null], pace: 'fast' },
-      { id: 'baras-gemenskap', name: 'Baras Gemenskap', address: 'Götgatan 22A', area: 'Södermalm', type: 'bar', lat: 59.318674, lng: 18.070511, closing: [false, null, '01:00', '01:00', '01:00', '01:00', null], pace: 'fast' },
-      { id: 'baras-stalle', name: 'Baras ställe', address: 'Västgötagatan 2', area: 'Södermalm', type: 'klubb', lat: 59.313323, lng: 18.070565, closing: [false, false, false, false, '03:00', '03:00', false], pace: 'normal' },
-      { id: 'batard', name: 'Bâtard', address: 'Nybrogatan 7', area: 'Östermalm', type: 'bar', lat: 59.333919, lng: 18.076641, closing: [false, '00:00', '00:00', '01:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'beer-n-play', name: "Beer n' Play", address: 'Hornsgatan 138', area: 'Södermalm', type: 'bar', lat: 59.316448, lng: 18.041519, closing: '01:00', pace: 'fast' },
-      { id: 'belgobaren', name: 'Belgobaren', address: 'Bryggargatan 12', area: 'Norrmalm', type: 'bar', lat: 59.332765, lng: 18.058176, closing: ['00:00', '00:00', '00:00', '01:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'biljardpalatset', name: 'Biljardpalatset', address: 'Sankt Eriksgatan 50B', area: 'Kungsholmen', type: 'bar', lat: 59.335748, lng: 18.033854, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '01:00'], pace: 'fast' },
-      { id: 'birka-bowling', name: 'Birka Bowling', address: 'Birkagatan 16', area: 'Vasastan', type: 'bar', lat: 59.340288, lng: 18.03509, closing: ['22:00', '23:00', '23:00', '23:00', '00:00', '22:00', false], pace: 'fast' },
-      { id: 'bistro-aspen', name: 'Bistro Aspen', address: 'Hägerstensvägen 100A', area: 'Aspudden', type: 'bar', lat: 59.306057, lng: 18.006624, closing: '22:00', pace: 'fast' },
-      { id: 'bistro-doma', name: 'Bistro Doma', address: 'Nybrogatan 48', area: 'Östermalm', type: 'bar', lat: 59.339029, lng: 18.080974, closing: [false, '23:00', '23:00', '23:00', '00:00', '00:00', false], pace: 'fast' },
-      { id: 'black-och-brown-inn', name: 'Black & Brown Inn', address: 'Hornsgatan 50B', area: 'Södermalm', type: 'bar', lat: 59.319099, lng: 18.063226, closing: ['23:00', '00:00', '00:00', '00:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'black-elk', name: 'Black Elk', address: 'Sveavägen 61', area: 'Vasastan', type: 'bar', lat: 59.340916, lng: 18.058078, closing: ['23:00', '23:00', '01:00', '01:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'blues-kok-och-bar', name: 'Blues Kök & Bar', address: 'Arenatorget', area: 'Johanneshov', type: 'bar', lat: 59.293018, lng: 18.081839, closing: ['19:00', '19:00', '19:00', '19:00', '19:00', '17:00', '17:00'], pace: 'fast' },
-      { id: 'boule-bar', name: 'Boule Bar', address: 'Liljeholmsvägen 14', area: 'Liljeholmen', type: 'bar', lat: 59.312739, lng: 18.027437, closing: ['23:00', '23:00', '23:00', '23:00', '00:00', '00:00', '17:00'], pace: 'fast' },
-      { id: 'bron', name: 'Bron', address: 'Sankt Eriksgatan 64', area: 'Vasastan', type: 'bar', lat: 59.337982, lng: 18.035653, closing: '01:00', pace: 'fast' },
-      { id: 'brother-tuck', name: 'Brother Tuck', address: 'Götgatan 85', area: 'Södermalm', type: 'bar', lat: 59.309821, lng: 18.075844, closing: ['00:00', '00:00', '01:00', '01:00', '03:00', '03:00', '00:00'], pace: 'fast' },
-      { id: 'brannerian', name: 'Brännerian', address: 'Folkungagatan 136', area: 'Södermalm', type: 'bar', lat: 59.315466, lng: 18.089099, closing: [false, false, '23:00', '23:00', '00:00', '00:00', false], pace: 'fast' },
-      { id: 'branneriet', name: 'Bränneriet', address: 'Årstavägen 49', area: 'Östberga', type: 'bar', lat: 59.296641, lng: 18.051509, closing: [false, false, '23:00', '23:00', '00:00', '00:00', false], pace: 'fast' },
-      { id: 'cachette', name: 'Cachette', address: 'Regeringsgatan 111', area: 'Norrmalm', type: 'bar', lat: 59.340534, lng: 18.065365, closing: [false, '00:00', '01:00', '01:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'cadierbaren', name: 'Cadierbaren', address: 'Södra Blasieholmshamnen 8', area: 'Norrmalm', type: 'bar', lat: 59.329552, lng: 18.075611, closing: ['01:00', '01:00', '01:00', '02:00', '02:00', '02:00', '01:00'], pace: 'fast' },
-      { id: 'cafe-caminito', name: 'Café Caminito', address: 'Strandpromenad Årstaviken', area: 'Södermalm', type: 'bar', lat: 59.307254, lng: 18.055846, closing: null, pace: 'fast' },
-      { id: 'charles-dickens', name: 'Charles Dickens', address: 'Folkungagatan 55', area: 'Södermalm', type: 'bar', lat: 59.314626, lng: 18.075642, closing: '03:00', pace: 'fast' },
-      { id: 'chewie-s-bar', name: "Chewie's Bar", address: 'Norr Mälarstrand 32', area: 'Kungsholmen', type: 'bar', lat: 59.326899, lng: 18.042942, closing: [false, '22:00', '22:00', '22:00', '23:00', '19:00', false], pace: 'fast' },
-      { id: 'city-biljard', name: 'City Biljard', address: 'Götgatan 101', area: 'Södermalm', type: 'bar', lat: 59.307315, lng: 18.077084, closing: ['00:00', '00:00', '00:00', '00:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'combo-vinbaren', name: 'Combo vinbaren', address: 'Odengatan 52', area: 'Vasastan', type: 'bar', lat: 59.343984, lng: 18.054758, closing: [false, '22:00', '22:00', '22:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'compagniet-bar', name: 'Compagniet Bar', address: 'Katarinavägen 18', area: 'Södermalm', type: 'bar', lat: 59.318891, lng: 18.074193, closing: '00:30', pace: 'fast' },
-      { id: 'continental-bar', name: 'Continental Bar', address: 'Nytorgsgatan 33', area: 'Södermalm', type: 'bar', lat: 59.31296, lng: 18.082728, closing: '01:00', pace: 'fast' },
-      { id: 'coquetel-social', name: 'Coquetel social', address: 'Birger Jarlsgatan 20', area: 'Östermalm', type: 'bar', lat: 59.336602, lng: 18.07204, closing: '03:00', pace: 'fast' },
-      { id: 'cork', name: 'Cork', address: 'Stora Nygatan 20', area: 'Gamla Stan', type: 'bar', lat: 59.324499, lng: 18.068642, closing: '00:00', pace: 'fast' },
-      { id: 'corner-bar', name: 'Corner Bar', address: 'Västerlånggatan 66', area: 'Gamla Stan', type: 'bar', lat: 59.323235, lng: 18.071865, closing: null, pace: 'fast' },
-      { id: 'corner-club', name: 'Corner Club', address: 'Lilla Nygatan 16', area: 'Gamla Stan', type: 'bar', lat: 59.323281, lng: 18.069327, closing: [false, '00:00', '01:00', '01:00', '01:00', '01:00', '01:00'], pace: 'fast' },
-      { id: 'corno-strada', name: 'Corno Strada', address: 'Hornsgatan 37', area: 'Södermalm', type: 'bar', lat: 59.318502, lng: 18.060638, closing: ['00:00', '00:00', '00:00', '00:00', '01:00', '01:00', '01:00'], pace: 'fast' },
-      { id: 'corvina', name: 'Corvina', address: 'Stora Nygatan 47', area: 'Gamla Stan', type: 'bar', lat: 59.323142, lng: 18.071065, closing: [false, '22:00', '22:00', '22:00', '00:00', '00:00', false], pace: 'fast' },
-      { id: 'crazy-horse', name: 'Crazy Horse', address: 'Götgatan 44', area: 'Södermalm', type: 'bar', lat: 59.316103, lng: 18.072198, closing: '01:00', pace: 'fast' },
-      { id: 'd-pub-och-bar', name: 'D. Pub & Bar', address: 'Sankt Eriksgatan 53', area: 'Kungsholmen', type: 'bar', lat: 59.335538, lng: 18.033113, closing: '01:00', pace: 'fast' },
-      { id: 'debaser', name: 'Debaser', address: 'Hornstulls Strand 9', area: 'Södermalm', type: 'klubb', lat: 59.314459, lng: 18.032438, closing: [null, null, null, null, '03:00', '03:00', null], pace: 'normal' },
-      { id: 'debaser-pontonen', name: 'Debaser Pontonen', address: 'Hornstulls Strand 9', area: 'Södermalm', type: 'bar', lat: 59.314407, lng: 18.032376, closing: null, pace: 'fast' },
-      { id: 'demi', name: 'demi', address: 'Katarina Bangata 21', area: 'Södermalm', type: 'bar', lat: 59.312039, lng: 18.076638, closing: [false, '23:00', '23:00', '23:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'den-grone-jagaren', name: 'Den Gröne Jägaren', address: 'Götgatan 62', area: 'Södermalm', type: 'bar', lat: 59.313467, lng: 18.073486, closing: '01:00', pace: 'fast' },
-      { id: 'diset', name: 'Diset', address: 'Örnsbergsvägen 2', area: 'Aspudden', type: 'bar', lat: 59.305546, lng: 17.988657, closing: '01:00', pace: 'fast' },
-      { id: 'dovas', name: 'Dovas', address: 'Hornsgatan 90', area: 'Södermalm', type: 'bar', lat: 59.317869, lng: 18.053301, closing: '03:00', pace: 'fast' },
-      { id: 'dryck', name: 'Dryck', address: 'Swedenborgsgatan 1', area: 'Södermalm', type: 'bar', lat: 59.317352, lng: 18.06351, closing: [false, '22:00', '22:00', '22:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'eken', name: 'Eken', address: 'Södermalmstorg 4', area: 'Södermalm', type: 'bar', lat: 59.320504, lng: 18.070018, closing: ['00:00', '00:00', '00:00', '00:00', '01:00', '01:00', '00:00'], pace: 'fast' },
-      { id: 'embargo', name: 'Embargo', address: 'Bergsunds Strand 33', area: 'Södermalm', type: 'bar', lat: 59.315597, lng: 18.030258, closing: ['23:00', '01:00', '01:00', '01:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'engelen', name: 'Engelen', address: 'Triewaldsgränd 2', area: 'Gamla Stan', type: 'bar', lat: 59.32244, lng: 18.072279, closing: '00:00', pace: 'fast' },
-      { id: 'enoteca-la-mela', name: 'Enoteca La Mela', address: 'Hornsgatan 149', area: 'Södermalm', type: 'bar', lat: 59.315026, lng: 18.032831, closing: [false, '22:00', '22:00', '22:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'erlands', name: 'Erlands', address: 'Gästrikegatan 1', area: 'Vasastan', type: 'bar', lat: 59.340483, lng: 18.040297, closing: [false, '00:00', '00:00', '00:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'fabelbar', name: 'Fabelbar', address: 'Hägerstensvägen 132', area: 'Aspudden', type: 'bar', lat: 59.30569, lng: 18.000587, closing: [false, '22:00', '22:00', '22:00', '22:00', '22:00', false], pace: 'fast' },
-      { id: 'florabaren', name: 'Florabaren', address: 'Birger Jarlsgatan 35', area: 'Norrmalm', type: 'bar', lat: 59.338118, lng: 18.068649, closing: null, pace: 'fast' },
-      { id: 'flygsektionen-t-centralen', name: 'Flygsektionen T-centralen', address: 'Drottning Kristinas Väg 29', area: 'Norra Djurgården', type: 'bar', lat: 59.348117, lng: 18.068723, closing: null, pace: 'fast' },
-      { id: 'flying-scotsman-inn', name: 'Flying Scotsman Inn', address: 'Fleminggatan 28', area: 'Kungsholmen', type: 'bar', lat: 59.333999, lng: 18.037233, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '22:00'], pace: 'fast' },
-      { id: 'fou', name: 'Fou', address: 'Hamngatan 2', area: 'Norrmalm', type: 'klubb', lat: 59.333102, lng: 18.07519, closing: null, pace: 'normal' },
-      { id: 'fox-and-badger', name: 'Fox and Badger', address: 'Norrbackagatan 56', area: 'Vasastan', type: 'bar', lat: 59.343403, lng: 18.03198, closing: ['23:00', '23:00', '23:00', '23:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'gamestreet-1', name: 'Gamestreet 1', address: 'Magnus Ladulåsgatan 1', area: 'Södermalm', type: 'bar', lat: 59.311703, lng: 18.05859, closing: null, pace: 'fast' },
-      { id: 'glada-hornan', name: 'Glada hörnan', address: 'Hövdingagatan 39', area: 'Aspudden', type: 'bar', lat: 59.306813, lng: 17.988593, closing: '22:00', pace: 'fast' },
-      { id: 'golf-baren-aspudden', name: 'Golf Baren Aspudden', address: 'Hövdingagatan 14', area: 'Aspudden', type: 'bar', lat: 59.307408, lng: 17.99484, closing: '22:00', pace: 'fast' },
-      { id: 'goma', name: 'Goma', address: 'Sturegatan 22', area: 'Östermalm', type: 'bar', lat: 59.338397, lng: 18.07516, closing: ['23:00', '23:00', '00:00', '00:00', '01:00', '01:00', '22:00'], pace: 'fast' },
-      { id: 'grain-cafe', name: 'Grain café', address: 'Hantverkargatan 32', area: 'Kungsholmen', type: 'bar', lat: 59.32926, lng: 18.04195, closing: '15:00', pace: 'fast' },
-      { id: 'grus-grus', name: 'Grus Grus', address: 'Karlbergsvägen 14', area: 'Vasastan', type: 'bar', lat: 59.343183, lng: 18.04912, closing: null, pace: 'fast' },
-      { id: 'grattan', name: 'Gråttan', address: 'Osquars Backe 8', area: 'Norra Djurgården', type: 'bar', lat: 59.347434, lng: 18.072933, closing: null, pace: 'fast' },
-      { id: 'guldapan', name: 'Guldapan', address: 'Mariatorget 1A', area: 'Södermalm', type: 'klubb', lat: 59.318806, lng: 18.063368, closing: [false, false, '03:00', null, '03:00', '03:00', false], pace: 'normal' },
-      { id: 'gullmarssons', name: 'Gullmarssons', address: 'Gullmarsplan 6A', area: 'Johanneshov', type: 'bar', lat: 59.298286, lng: 18.079681, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'haket', name: 'Haket', address: 'Folkungagatan 69-71', area: 'Södermalm', type: 'bar', lat: 59.314942, lng: 18.078183, closing: ['23:00', '23:00', '23:00', '23:00', null, '01:00', '23:00'], pace: 'fast' },
-      { id: 'half-way-inn', name: 'Half Way Inn', address: 'Swedenborgsgatan 6', area: 'Södermalm', type: 'bar', lat: 59.316771, lng: 18.063372, closing: '00:00', pace: 'fast' },
-      { id: 'hallen-sodermalm', name: 'Hallen Södermalm', address: 'Götgatan 85', area: 'Södermalm', type: 'bar', lat: 59.309925, lng: 18.075786, closing: '01:00', pace: 'fast' },
-      { id: 'harvest-home', name: 'Harvest Home', address: 'Bondegatan 50', area: 'Södermalm', type: 'bar', lat: 59.313389, lng: 18.083905, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'herno-gin-bar', name: 'Hernö Gin Bar', address: 'Hornsgatan 1', area: 'Södermalm', type: 'bar', lat: 59.319736, lng: 18.070381, closing: '01:00', pace: 'fast' },
-      { id: 'hilma', name: 'Hilma', address: 'Torsgatan 10', area: 'Norrmalm', type: 'klubb', lat: 59.335774, lng: 18.05115, closing: ['13:30', '23:00', '23:00', '23:00', '00:00', '00:00', false], pace: 'fast' },
-      { id: 'hirschenkeller-gotgatan', name: 'Hirschenkeller, Götgatan', address: 'Götgatan 46', area: 'Södermalm', type: 'bar', lat: 59.316001, lng: 18.072252, closing: '01:00', pace: 'fast' },
-      { id: 'hirschenkeller-sankt-eriksgatan', name: 'Hirschenkeller, Sankt Eriksgatan', address: 'Sankt Eriksgatan 22', area: 'Kungsholmen', type: 'bar', lat: 59.331527, lng: 18.031173, closing: '01:00', pace: 'fast' },
-      { id: 'hirschenkeller-sveavagen', name: 'Hirschenkeller, Sveavägen', address: 'Sveavägen 61', area: 'Vasastan', type: 'bar', lat: 59.341039, lng: 18.057964, closing: ['01:15', '01:15', '03:15', '01:15', '03:15', '03:15', '01:15'], pace: 'fast' },
-      { id: 'holly-bush-bar-and-restaurant', name: 'Holly Bush Bar and Restaurant', address: 'Götgatan 82', area: 'Södermalm', type: 'bar', lat: 59.311415, lng: 18.07437, closing: '01:00', pace: 'fast' },
-      { id: 'hommage', name: 'Hommage', address: 'Krukmakargatan 22', area: 'Södermalm', type: 'bar', lat: 59.317418, lng: 18.055947, closing: [false, '23:00', '23:00', '23:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'honeyhoney', name: 'HoneyHoney', address: 'Folkungagatan 59', area: 'Södermalm', type: 'bar', lat: 59.314711, lng: 18.076306, closing: '01:00', pace: 'fast' },
-      { id: 'hop-och-vine', name: 'Hop & Vine', address: 'Sveavägen 14', area: 'Norrmalm', type: 'bar', lat: 59.333964, lng: 18.065233, closing: ['21:00', '23:00', '23:00', '23:00', '23:00', '23:00', '21:00'], pace: 'fast' },
-      { id: 'hosoi', name: 'Hosoi', address: 'Hallgränd 43', area: 'Johanneshov', type: 'bar', lat: 59.292284, lng: 18.078687, closing: [false, false, '23:00', '23:00', '01:00', '01:00', null], pace: 'fast' },
-      { id: 'house-of-q', name: 'House of Q', address: 'Malmvägen 1', area: 'Gärdet', type: 'klubb', lat: 59.347455, lng: 18.110776, closing: [false, '18:00', '18:00', '18:00', '18:00', false, false], pace: 'normal' },
-      { id: 'humble-och-frank', name: 'Humble & Frank', address: 'Sankt Eriksgatan 93', area: 'Vasastan', type: 'bar', lat: 59.342898, lng: 18.038316, closing: '20:00', pace: 'fast' },
-      { id: 'humlan', name: 'Humlan', address: 'Sturegatan 10', area: 'Östermalm', type: 'bar', lat: 59.337403, lng: 18.073431, closing: null, pace: 'fast' },
-      { id: 'hus-7', name: 'Hus 7', address: 'Styckmästargatan 10', area: 'Johanneshov', type: 'klubb', lat: 59.29257, lng: 18.079904, closing: null, pace: 'normal' },
-      { id: 'icebar', name: 'IceBar', address: 'Vasaplan 4', area: 'Norrmalm', type: 'bar', lat: 59.332085, lng: 18.05709, closing: ['23:00', '23:00', '23:00', '23:00', '00:00', '00:00', '21:00'], pace: 'fast' },
-      { id: 'indigo', name: 'Indigo', address: 'Götgatan 19', area: 'Södermalm', type: 'bar', lat: 59.317744, lng: 18.071676, closing: '01:00', pace: 'fast' },
-      { id: 'international', name: 'International', address: 'Drottninggatan 79', area: 'Norrmalm', type: 'bar', lat: 59.337793, lng: 18.057363, closing: '01:00', pace: 'fast' },
-      { id: 'international-bar-hantverkargatan', name: 'International Bar, Hantverkargatan', address: 'Hantverkargatan 36', area: 'Kungsholmen', type: 'bar', lat: 59.329458, lng: 18.040495, closing: '01:00', pace: 'fast' },
-      { id: 'international-bar-norrlandsgatan', name: 'International Bar, Norrlandsgatan', address: 'Norrlandsgatan 23', area: 'Norrmalm', type: 'bar', lat: 59.335653, lng: 18.070925, closing: '03:00', pace: 'fast' },
-      { id: 'japanese-pub-mix', name: 'Japanese Pub Mix', address: 'Norrlandsgatan 18', area: 'Norrmalm', type: 'bar', lat: 59.335033, lng: 18.07132, closing: null, pace: 'fast' },
-      { id: 'john-scott-s-kungsgatan', name: 'John Scott’s Kungsgatan', address: 'Kungsgatan 37', area: 'Norrmalm', type: 'bar', lat: 59.335568, lng: 18.064679, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '22:00'], pace: 'fast' },
-      { id: 'john-scott-s-kungstradgarden', name: 'John Scott’s Kungsträdgården', address: 'Hamngatan 19', area: 'Norrmalm', type: 'bar', lat: 59.332580, lng: 18.071129, closing: ['00:00', null, null, null, null, null, null], pace: 'fast' },
-      { id: 'jolo', name: 'Jolo', address: 'Västmannagatan 50', area: 'Vasastan', type: 'bar', lat: 59.341165, lng: 18.048428, closing: ['23:00', '23:00', '01:00', '01:00', null, null, false], pace: 'fast' },
-      { id: 'karamell', name: 'Karamell', address: 'Skeppsbron 36', area: 'Gamla Stan', type: 'bar', lat: 59.323368, lng: 18.075512, closing: ['00:00', '22:00', '22:00', '23:00', null, null, '20:00'], pace: 'fast' },
-      { id: 'katarina-olkafe', name: 'Katarina Ölkafé', address: 'Katarina Bangata 27', area: 'Södermalm', type: 'bar', lat: 59.311691, lng: 18.079458, closing: ['00:00', '00:00', '00:00', '00:00', '00:00', '00:00', '22:00'], pace: 'fast' },
-      { id: 'kelly-s', name: "Kelly's", address: 'Folkungagatan 49', area: 'Södermalm', type: 'bar', lat: 59.314488, lng: 18.074555, closing: '03:00', pace: 'fast' },
-      { id: 'klosters-pub', name: 'Klosters pub', address: 'Hornsgatan 84', area: 'Södermalm', type: 'bar', lat: 59.318016, lng: 18.054478, closing: ['01:00', '03:00', '03:00', '03:00', '03:00', '03:00', '01:00'], pace: 'fast' },
-      { id: 'klow', name: 'Klow', address: 'Ringvägen 145', area: 'Södermalm', type: 'bar', lat: 59.308987, lng: 18.082133, closing: [false, '23:00', '01:00', '01:00', '01:00', '01:00', '21:00'], pace: 'fast' },
-      { id: 'kolingen', name: 'Kolingen', address: 'Kornhamnstorg 59', area: 'Gamla Stan', type: 'klubb', lat: 59.322508, lng: 18.072163, closing: '03:00', pace: 'normal' },
-      { id: 'kollektivet-livet', name: 'Kollektivet Livet', address: 'Stadsgårdsleden', area: 'Södermalm', type: 'bar', lat: 59.31931, lng: 18.078308, closing: [false, '23:00', '01:00', '01:00', '03:00', '03:00', false], pace: 'fast' },
-      { id: 'krogen-soldaten-svejk', name: 'Krogen Soldaten Švejk', address: 'Östgötagatan 35', area: 'Södermalm', type: 'bar', lat: 59.31442, lng: 18.076731, closing: ['23:00', '23:00', '23:00', '23:00', '00:00', '00:00', '23:00'], pace: 'fast' },
-      { id: 'krukan', name: 'Krukan', address: 'Rosenlundsgatan 18', area: 'Södermalm', type: 'bar', lat: 59.317119, lng: 18.055328, closing: '01:00', pace: 'fast' },
-      { id: 'kallaren-peder-muur', name: 'Källaren Peder Muur', address: 'Surbrunnsgatan 27', area: 'Vasastan', type: 'bar', lat: 59.34587, lng: 18.059722, closing: null, pace: 'fast' },
-      { id: 'l-a-bar', name: 'L.A. Bar', address: 'Hjälmarsvägen 2', area: 'Östberga', type: 'bar', lat: 59.299809, lng: 18.056677, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'laika', name: 'Laika', address: 'Långholmsgatan 15', area: 'Södermalm', type: 'bar', lat: 59.316713, lng: 18.033617, closing: [false, false, false, false, '03:00', '03:00', false], pace: 'fast' },
-      { id: 'le-hibou', name: 'Le Hibou', address: 'Arsenalsgatan 6', area: 'Norrmalm', type: 'bar', lat: 59.331486, lng: 18.074699, closing: ['23:00', '23:00', '01:00', '01:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'legends', name: 'Legends', address: 'Globentorget', area: 'Johanneshov', type: 'bar', lat: 59.294282, lng: 18.083632, closing: null, pace: 'fast' },
-      { id: 'lemon', name: 'Lemon', address: 'Scheelegatan 8', area: 'Kungsholmen', type: 'bar', lat: 59.329598, lng: 18.043721, closing: [false, '03:00', '03:00', '03:00', '03:00', '03:00', false], pace: 'fast' },
-      { id: 'leoparden', name: 'Leoparden', address: 'Tegnérgatan 16', area: 'Vasastan', type: 'bar', lat: 59.339907, lng: 18.060858, closing: [false, '23:00', '23:00', '23:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'liebling-im-park', name: 'Liebling im Park', address: 'Sankt Paulsgatan 37', area: 'Södermalm', type: 'bar', lat: 59.317395, lng: 18.060812, closing: null, pace: 'fast' },
-      { id: 'lilla-hotellbaren', name: 'Lilla hotellbaren', address: 'Götgatan 49-51', area: 'Södermalm', type: 'bar', lat: 59.314411, lng: 18.073954, closing: [false, false, '02:00', '02:00', '02:00', '02:00', false], pace: 'fast' },
-      { id: 'lilla-wien', name: 'Lilla Wien', address: 'Swedenborgsgatan 20', area: 'Södermalm', type: 'bar', lat: 59.314111, lng: 18.064289, closing: '01:00', pace: 'fast' },
-      { id: 'lion-bar-hornsgatan', name: 'Lion Bar, Hornsgatan 154', address: 'Hornsgatan 154', area: 'Södermalm', type: 'bar', lat: 59.315877, lng: 18.037475, closing: '01:00', pace: 'fast' },
-      { id: 'lion-bar-hornsgatan-55', name: 'Lion Bar, Hornsgatan 55', address: 'Hornsgatan 55', area: 'Södermalm', type: 'bar', lat: 59.31794, lng: 18.056139, closing: [false, false, '23:00', '23:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'lion-bar-roslagsgatan', name: 'Lion Bar, Roslagsgatan', address: 'Roslagsgatan 20', area: 'Vasastan', type: 'bar', lat: 59.346468, lng: 18.060087, closing: '01:00', pace: 'fast' },
-      { id: 'lion-bar-sveavagen', name: 'Lion Bar, Sveavägen', address: 'Sveavägen 74', area: 'Vasastan', type: 'bar', lat: 59.339789, lng: 18.059881, closing: '03:00', pace: 'fast' },
-      { id: 'local-pub-och-eatery', name: 'Local Pub & Eatery', address: 'Ynglingagatan 24', area: 'Vasastan', type: 'bar', lat: 59.348597, lng: 18.045132, closing: null, pace: 'fast' },
-      { id: 'loch-ness-taverna', name: 'Loch Ness Taverna', address: 'Wollmar Yxkullsgatan 5B', area: 'Södermalm', type: 'bar', lat: 59.316871, lng: 18.064201, closing: ['23:00', '00:00', '00:00', '00:00', '00:00', '00:00', false], pace: 'fast' },
-      { id: 'loulou', name: 'Loulou', address: 'Katarinavägen 3', area: 'Södermalm', type: 'bar', lat: 59.319626, lng: 18.07304, closing: null, pace: 'fast' },
-      { id: 'lucy-s-flower-shop', name: 'Lucy’s Flower Shop', address: 'Birger Jarlsgatan 20', area: 'Östermalm', type: 'bar', lat: 59.336632, lng: 18.071957, closing: [false, '01:00', '01:00', '01:00', '01:00', '01:00', '01:00'], pace: 'fast' },
-      { id: 'mackinlay-s-inn', name: "MacKinlay's Inn", address: 'Fleminggatan 85', area: 'Kungsholmen', type: 'bar', lat: 59.334431, lng: 18.031795, closing: ['23:00', '00:00', '00:00', '00:00', '01:00', '01:00', '22:00'], pace: 'fast' },
-      { id: 'map-petite-maison', name: 'MAP Petite Maison', address: 'Vasagatan 38', area: 'Norrmalm', type: 'bar', lat: 59.33287, lng: 18.057633, closing: ['23:00', '23:00', '23:00', '01:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'medis-kok-och-bar', name: 'Medis kök & bar', address: 'Noe Arksfaret 1', area: 'Södermalm', type: 'bar', lat: 59.315373, lng: 18.071747, closing: ['00:00', '00:00', '00:00', '00:00', '01:30', '01:30', '00:00'], pace: 'fast' },
-      { id: 'meta', name: 'Meta', address: 'Osquars Backe 21', area: 'Norra Djurgården', type: 'bar', lat: 59.348058, lng: 18.071402, closing: null, pace: 'fast' },
-      { id: 'mikkeller-sodermalm', name: 'Mikkeller Södermalm', address: 'Östgötagatan 33', area: 'Södermalm', type: 'bar', lat: 59.314913, lng: 18.076487, closing: [false, '23:00', '23:00', '23:00', '01:00', '01:00', '22:00'], pace: 'fast' },
-      { id: 'mister-plankstek', name: 'Mister Plankstek', address: 'Folkungagatan 100', area: 'Södermalm', type: 'bar', lat: 59.315225, lng: 18.082415, closing: [null, null, null, null, '01:00', '01:00', null], pace: 'fast' },
-      { id: 'moderna-bar', name: 'Moderna bar', address: 'Slupskjulsvägen', area: 'Skeppsholmen', type: 'bar', lat: 59.326139, lng: 18.085084, closing: null, pace: 'fast' },
-      { id: 'molly-malone-s', name: "Molly Malone's", address: 'Odengatan 83', area: 'Vasastan', type: 'bar', lat: 59.341932, lng: 18.047822, closing: ['00:00', '01:00', '01:00', '01:00', '01:00', '01:00', '00:00'], pace: 'fast' },
-      { id: 'mondo', name: 'Mondo', address: 'Odengatan 47', area: 'Vasastan', type: 'bar', lat: 59.344101, lng: 18.056627, closing: ['22:00', '22:00', '22:30', '22:30', '23:30', '23:30', false], pace: 'fast' },
-      { id: 'marthas', name: 'Märthas', address: 'Söder Mälarstrandskajen 16', area: 'Södermalm', type: 'bar', lat: 59.321371, lng: 18.056323, closing: ['23:00', '23:00', '23:00', '00:00', '01:00', '01:00', '22:00'], pace: 'fast' },
-      { id: 'n3rds-video-game-bar', name: 'N3rds Video Game Bar', address: 'Bondegatan 1D', area: 'Södermalm', type: 'bar', lat: 59.312471, lng: 18.075299, closing: '01:00', pace: 'fast' },
-      { id: 'noppe-bar', name: 'Noppe Bar', address: 'Nybrogatan 3', area: 'Östermalm', type: 'klubb', lat: 59.333734, lng: 18.076205, closing: [false, '01:00', '01:00', '02:00', '02:00', '02:00', false], pace: 'normal' },
-      { id: 'norra-brunn', name: 'Norra brunn', address: 'Surbrunnsgatan 33', area: 'Vasastan', type: 'bar', lat: 59.345404, lng: 18.057916, closing: [false, '23:00', '23:00', '23:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'norrport', name: 'Norrport', address: 'Roslagsgatan 38', area: 'Vasastan', type: 'bar', lat: 59.348414, lng: 18.05823, closing: ['23:00', '23:00', '23:00', '23:00', '00:00', '00:00', '23:00'], pace: 'fast' },
-      { id: 'o-connells', name: "O'Connells", address: 'Stora Nygatan 21C', area: 'Gamla Stan', type: 'bar', lat: 59.324415, lng: 18.069055, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', '00:00'], pace: 'fast' },
-      { id: 'o-learys-bowling', name: "O'Learys Bowling", address: 'Arenavägen 69', area: 'Johanneshov', type: 'bar', lat: 59.291541, lng: 18.08448, closing: null, pace: 'fast' },
-      { id: 'o-learys-tolv', name: "O'Learys Tolv", address: 'Arenavägen 69', area: 'Johanneshov', type: 'bar', lat: 59.291787, lng: 18.083654, closing: ['23:00', '23:00', '00:00', '00:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'o-learys-centralplan', name: "O'Learys, Centralplan", address: 'Centralplan 13', area: 'Norrmalm', type: 'bar', lat: 59.330082, lng: 18.059049, closing: ['22:00', '23:00', '23:00', '23:00', '23:00', '23:00', '22:00'], pace: 'fast' },
-      { id: 'o-learys-slojdgatan', name: "O'Learys, Slöjdgatan", address: 'Slöjdgatan 11', area: 'Norrmalm', type: 'bar', lat: 59.334312, lng: 18.061951, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'o-learys-sveavagen', name: "O'Learys, Sveavägen", address: 'Sveavägen 143', area: 'Vasastan', type: 'bar', lat: 59.349863, lng: 18.048807, closing: ['22:00', '22:00', '23:00', '23:00', '01:00', '01:00', '22:00'], pace: 'fast' },
-      { id: 'old-beefeater-inn', name: 'Old Beefeater Inn', address: 'Götgatan 11', area: 'Södermalm', type: 'bar', lat: 59.31854, lng: 18.071272, closing: ['00:00', '01:00', '01:00', '01:00', '03:00', '03:00', '00:00'], pace: 'fast' },
-      { id: 'old-george-inn', name: 'Old George Inn', address: 'Scheelegatan 12', area: 'Kungsholmen', type: 'bar', lat: 59.3302, lng: 18.044052, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'oliver-twist', name: 'Oliver Twist', address: 'Sankt Paulsgatan 7A-B', area: 'Södermalm', type: 'bar', lat: 59.318347, lng: 18.06981, closing: ['22:00', '00:00', '00:00', '01:00', '01:00', '01:00', '22:00'], pace: 'fast' },
-      { id: 'omnipollos-hatt', name: 'Omnipollos hatt', address: 'Hökens Gata 1A', area: 'Södermalm', type: 'bar', lat: 59.318061, lng: 18.072234, closing: '01:00', pace: 'fast' },
-      { id: 'one-tap-bar-och-food', name: 'One Tap Bar & Food', address: 'Katarinavägen 19', area: 'Södermalm', type: 'bar', lat: 59.318917, lng: 18.07698, closing: ['14:00', '14:00', '22:00', '22:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'oskar-s-kok-och-bar', name: "Oskar's kök & bar", address: 'Kungstensgatan 27', area: 'Vasastan', type: 'bar', lat: 59.34189, lng: 18.060168, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'oxid-bar', name: 'Oxid Bar', address: 'Birger Jarlsgatan 33', area: 'Norrmalm', type: 'klubb', lat: 59.337816, lng: 18.069137, closing: [false, false, '03:00', '03:00', '03:00', '03:00', false], pace: 'fast' },
-      { id: 'paradiso', name: 'Paradiso', address: 'Timmermansgatan 24', area: 'Södermalm', type: 'bar', lat: 59.317508, lng: 18.060243, closing: '01:00', pace: 'fast' },
-      { id: 'parken-soder', name: 'Parken Söder', address: 'Fatbursgatan 3', area: 'Södermalm', type: 'bar', lat: 59.314531, lng: 18.066601, closing: ['23:00', '01:00', '01:00', '01:00', '01:00', '01:00', '01:00'], pace: 'fast' },
-      { id: 'paulas', name: 'Paulas', address: 'Humlegårdsgatan 3', area: 'Östermalm', type: 'bar', lat: 59.336046, lng: 18.078169, closing: ['19:00', '19:00', '19:00', '19:00', '19:00', '17:00', false], pace: 'fast' },
-      { id: 'pet-sounds-bar', name: 'Pet Sounds Bar', address: 'Stadsgården 6', area: 'Södermalm', type: 'bar', lat: 59.319572, lng: 18.073467, closing: ['18:00', '18:00', '18:00', '18:00', '18:00', '16:00', false], pace: 'fast' },
-      { id: 'pinocchio-kok-och-bar', name: 'Pinocchio kök och bar', address: 'Östgötagatan 34', area: 'Södermalm', type: 'bar', lat: 59.312992, lng: 18.077167, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'pitcher-s', name: "Pitcher's", address: 'Tegnérgatan 1', area: 'Norrmalm', type: 'bar', lat: 59.340792, lng: 18.065108, closing: ['23:00', '00:00', '00:00', '00:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'polhem', name: 'Polhem', address: 'Ringvägen 153', area: 'Södermalm', type: 'bar', lat: 59.309497, lng: 18.083885, closing: '01:00', pace: 'fast' },
-      { id: 'printz-olhall', name: 'Printz Ölhall', address: 'Arenavägen 69', area: 'Johanneshov', type: 'bar', lat: 59.291193, lng: 18.083836, closing: null, pace: 'fast' },
-      { id: 'pub-anchor', name: 'Pub Anchor', address: 'Sveavägen 90', area: 'Vasastan', type: 'bar', lat: 59.34126, lng: 18.058515, closing: '03:00', pace: 'fast' },
-      { id: 'pub-international', name: 'Pub International', address: 'Mälartorget 13', area: 'Gamla Stan', type: 'bar', lat: 59.323304, lng: 18.068619, closing: '01:00', pace: 'fast' },
-      { id: 'qbm', name: 'QBM', address: 'Brinellvägen 1', area: 'Norra Djurgården', type: 'bar', lat: 59.350075, lng: 18.069182, closing: null, pace: 'fast' },
-      { id: 'queen-s-head', name: "Queen's Head", address: 'Drottninggatan 87', area: 'Vasastan', type: 'bar', lat: 59.338814, lng: 18.056701, closing: '01:00', pace: 'fast' },
-      { id: 'racamaca', name: 'Racamaca', address: 'Wollmar Yxkullsgatan 5B', area: 'Södermalm', type: 'bar', lat: 59.316844, lng: 18.063973, closing: ['22:00', '22:00', '22:00', '22:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'replik', name: 'Replik', address: 'Hornsgatan 70', area: 'Södermalm', type: 'bar', lat: 59.318494, lng: 18.058518, closing: [false, '23:00', '23:00', '23:00', '01:00', '01:00', '21:00'], pace: 'fast' },
-      { id: 'restaurang-carmen', name: 'Restaurang Carmen', address: 'Tjärhovsgatan 14', area: 'Södermalm', type: 'bar', lat: 59.315069, lng: 18.076131, closing: '01:00', pace: 'fast' },
-      { id: 'restaurang-hjalmaren', name: 'Restaurang Hjälmaren', address: 'Hjälmarsvägen 43', area: 'Östberga', type: 'bar', lat: 59.296566, lng: 18.052602, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '00:00'], pace: 'fast' },
-      { id: 'retro-bar-och-restaurant-sodermalm-hornstull', name: 'Retro Bar & Restaurant Södermalm/Hornstull', address: 'Hornsgatan 136', area: 'Södermalm', type: 'bar', lat: 59.316503, lng: 18.041899, closing: '01:00', pace: 'fast' },
-      { id: 'retro-bondegatan', name: 'Retro, Bondegatan', address: 'Bondegatan 25', area: 'Södermalm', type: 'bar', lat: 59.313418, lng: 18.082489, closing: '01:00', pace: 'fast' },
-      { id: 'retro-sankt-eriksgatan', name: 'Retro, Sankt Eriksgatan', address: 'Sankt Eriksgatan 22', area: 'Kungsholmen', type: 'bar', lat: 59.33161, lng: 18.031228, closing: ['01:00', '01:00', '01:00', '01:00', null, '03:00', '01:00'], pace: 'fast' },
-      { id: 'retro-sveavagen', name: 'Retro, Sveavägen', address: 'Sveavägen 120', area: 'Vasastan', type: 'bar', lat: 59.344888, lng: 18.055091, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', '00:00'], pace: 'fast' },
-      { id: 'riche-fenix', name: 'Riche Fenix', address: 'Götgatan 40', area: 'Södermalm', type: 'bar', lat: 59.316738, lng: 18.071873, closing: '01:00', pace: 'fast' },
-      { id: 'rock-och-bowl', name: 'Rock & Bowl', address: 'Hornsgatan 54', area: 'Södermalm', type: 'bar', lat: 59.318994, lng: 18.062409, closing: '00:00', pace: 'fast' },
-      { id: 'roq', name: 'RoQ', address: 'Gyldéngatan 2', area: 'Vasastan', type: 'bar', lat: 59.34248, lng: 18.052374, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '01:00'], pace: 'fast' },
-      { id: 'rose', name: 'Rose', address: 'Hamngatan 2', area: 'Norrmalm', type: 'klubb', lat: 59.3331, lng: 18.074938, closing: [false, false, '03:00', false, null, '05:00', '05:00'], pace: 'normal' },
-      { id: 'rost', name: 'Rost', address: 'Wollmar Yxkullsgatan 52A', area: 'Södermalm', type: 'bar', lat: 59.315647, lng: 18.052746, closing: '23:00', pace: 'fast' },
-      { id: 'savant-bar', name: 'savant bar', address: 'Tegnérgatan 4', area: 'Vasastan', type: 'bar', lat: 59.340566, lng: 18.063347, closing: ['23:00', '00:00', '00:00', '00:00', '00:00', '00:00', '23:00'], pace: 'fast' },
-      { id: 'shotluckan', name: 'Shotluckan', address: 'Götgatan 68', area: 'Södermalm', type: 'bar', lat: 59.313227, lng: 18.073608, closing: [false, '01:00', '02:00', '02:00', '03:00', '03:00', '01:00'], pace: 'fast' },
-      { id: 'side-track', name: 'Side Track', address: 'Wollmar Yxkullsgatan 7', area: 'Södermalm', type: 'bar', lat: 59.316758, lng: 18.063267, closing: [false, false, '01:00', '01:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'skeppsbar', name: 'Skeppsbar', address: 'Skeppsbron 44', area: 'Gamla Stan', type: 'bar', lat: 59.322318, lng: 18.074082, closing: '03:00', pace: 'fast' },
-      { id: 'skybar', name: 'SkyBar', address: 'Vasagatan 1', area: 'Norrmalm', type: 'bar', lat: 59.331453, lng: 18.057959, closing: ['00:00', '00:00', '02:00', '02:00', '02:00', '02:00', '00:00'], pace: 'fast' },
-      { id: 'slakthuset', name: 'Slakthuset', address: 'Slakthusgatan 6', area: 'Johanneshov', type: 'klubb', lat: 59.291641, lng: 18.079502, closing: null, pace: 'normal' },
-      { id: 'slaktkyrkan', name: 'Slaktkyrkan', address: 'Styckmästargatan 10', area: 'Johanneshov', type: 'klubb', lat: 59.292423, lng: 18.080131, closing: null, pace: 'normal' },
-      { id: 'slm-stockholm', name: 'SLM Stockholm', address: 'Wollmar Yxkullsgatan 18', area: 'Södermalm', type: 'klubb', lat: 59.316737, lng: 18.061479, closing: null, pace: 'normal' },
-      { id: 'snabba-katten', name: 'Snabba Katten', address: 'Tegnérgatan 16', area: 'Vasastan', type: 'bar', lat: 59.339881, lng: 18.060757, closing: [false, '01:00', '01:00', '01:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'snaps', name: 'Snaps', address: 'Götgatan 48', area: 'Södermalm', type: 'bar', lat: 59.315457, lng: 18.072364, closing: [false, false, false, false, '03:15', '03:15', false], pace: 'fast' },
-      { id: 'snovit', name: 'Snövit', address: 'Ringvägen 147', area: 'Södermalm', type: 'bar', lat: 59.309008, lng: 18.082257, closing: [false, false, '01:00', '01:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'sofia-common', name: 'Sofia common', address: 'Bondegatan 57', area: 'Södermalm', type: 'bar', lat: 59.313783, lng: 18.090643, closing: ['22:00', '22:00', '22:00', '22:00', '23:00', '23:00', '22:00'], pace: 'fast' },
-      { id: 'sommarbaren', name: 'Sommarbaren', address: 'Långa Gatan 10A', area: 'Djurgården', type: 'bar', lat: 59.323558, lng: 18.098189, closing: null, pace: 'fast' },
-      { id: 'southside-pub', name: 'Southside Pub', address: 'Ringvägen 10', area: 'Södermalm', type: 'bar', lat: 59.317447, lng: 18.050052, closing: '01:00', pace: 'fast' },
-      { id: 'st-andrews-inn', name: 'St Andrews Inn', address: 'Nybrogatan 46', area: 'Östermalm', type: 'bar', lat: 59.338825, lng: 18.080816, closing: ['00:00', '00:00', '00:00', '00:00', '01:00', '01:00', '00:00'], pace: 'fast' },
-      { id: 'stampen', name: 'Stampen', address: 'Stora Gråmunkegränd 7', area: 'Gamla Stan', type: 'bar', lat: 59.325271, lng: 18.067693, closing: [false, '01:00', '01:00', '01:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'staybar', name: 'Staybar', address: 'Götgatan 101', area: 'Södermalm', type: 'klubb', lat: 59.307346, lng: 18.077068, closing: null, pace: 'normal' },
-      { id: 'stigbergets-fot', name: 'Stigbergets Fot', address: 'Götgatan 5', area: 'Södermalm', type: 'bar', lat: 59.319136, lng: 18.070954, closing: '01:00', pace: 'fast' },
-      { id: 'stockholm-under-stjarnorna', name: 'Stockholm under Stjärnorna', address: 'Regeringsgatan 19', area: 'Norrmalm', type: 'bar', lat: 59.330753, lng: 18.067958, closing: null, pace: 'fast' },
-      { id: 'strandbryggan', name: 'Strandbryggan', address: 'Strandvägskajen 27', area: 'Östermalm', type: 'bar', lat: 59.331384, lng: 18.092824, closing: '00:00', pace: 'fast' },
-      { id: 'strandhaxan', name: 'Strandhäxan', address: 'Galärvarvsvägen 2', area: 'Östermalm', type: 'bar', lat: 59.33087, lng: 18.093051, closing: null, pace: 'fast' },
-      { id: 'stringfellows', name: 'Stringfellows', address: 'Torsgatan 48B', area: 'Vasastan', type: 'bar', lat: 59.341819, lng: 18.037525, closing: ['23:00', '00:00', '00:00', '00:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'soder-bar', name: 'Söder Bar', address: 'Ringvägen 125', area: 'Södermalm', type: 'bar', lat: 59.308125, lng: 18.077472, closing: '01:00', pace: 'fast' },
-      { id: 'soder-biljarden', name: 'Söder Biljarden', address: 'Bondegatan 18', area: 'Södermalm', type: 'bar', lat: 59.312755, lng: 18.078687, closing: ['23:00', '00:00', '00:00', '00:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'soderhallen-biljard', name: 'Söderhallen Biljard', address: 'Hornsgatan 59B', area: 'Södermalm', type: 'bar', lat: 59.317742, lng: 18.05451, closing: '03:00', pace: 'fast' },
-      { id: 'soderkallaren', name: 'Söderkällaren', address: 'Tjärhovsgatan 12', area: 'Södermalm', type: 'bar', lat: 59.31503, lng: 18.075783, closing: '01:00', pace: 'fast' },
-      { id: 'sodra-bar', name: 'Södra Bar', address: 'Mosebacke Torg 4', area: 'Södermalm', type: 'klubb', lat: 59.318369, lng: 18.07426, closing: [false, false, false, false, '03:00', '03:00', false], pace: 'normal' },
-      { id: 'sodra-hornan', name: 'Södra hörnan', address: 'Swedenborgsgatan 24', area: 'Södermalm', type: 'bar', lat: 59.313745, lng: 18.064836, closing: '01:00', pace: 'fast' },
-      { id: 'sodra-sidan', name: 'Södra sidan', address: 'Folkungagatan 57', area: 'Södermalm', type: 'bar', lat: 59.314645, lng: 18.075791, closing: '18:00', pace: 'fast' },
-      { id: 'takpark-by-urban-deli', name: 'Takpark by Urban Deli', address: 'Sveavägen 46', area: 'Norrmalm', type: 'bar', lat: 59.337182, lng: 18.06276, closing: [false, false, false, false, '22:00', '22:00', false], pace: 'fast' },
-      { id: 'tekniska-hogskolans-studentkar', name: 'Tekniska Högskolans Studentkår', address: 'Drottning Kristinas Väg', area: 'Norra Djurgården', type: 'bar', lat: 59.347227, lng: 18.070974, closing: null, pace: 'fast' },
-      { id: 'television-brewing-co', name: 'Television Brewing Co.', address: 'Västmannagatan 69', area: 'Vasastan', type: 'bar', lat: 59.343582, lng: 18.045543, closing: [false, '22:00', '22:00', '22:00', '22:00', '22:00', false], pace: 'fast' },
-      { id: 'the-auld-dub', name: 'The Auld Dub', address: 'Holländargatan 1', area: 'Norrmalm', type: 'bar', lat: 59.335403, lng: 18.061441, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '23:00'], pace: 'fast' },
-      { id: 'the-big-ben', name: 'The Big Ben', address: 'Renstiernas Gata 16', area: 'Södermalm', type: 'bar', lat: 59.315627, lng: 18.083509, closing: ['00:00', '00:00', '00:00', '00:00', '03:00', '03:00', '00:00'], pace: 'fast' },
-      { id: 'the-bishops-arms-bellmansgatan', name: 'The Bishops Arms, Bellmansgatan', address: 'Bellmansgatan 12', area: 'Södermalm', type: 'bar', lat: 59.320033, lng: 18.064697, closing: ['22:00', '23:00', '23:00', '23:00', '01:00', '01:00', '22:00'], pace: 'fast' },
-      { id: 'the-bishops-arms-odengatan', name: 'The Bishops Arms, Odengatan', address: 'Odengatan 41', area: 'Vasastan', type: 'bar', lat: 59.344492, lng: 18.05821, closing: ['22:00', '23:00', '23:00', '00:00', '01:00', '01:00', '21:00'], pace: 'fast' },
-      { id: 'the-bishops-arms-sankt-eriksgatan', name: 'The Bishops Arms, Sankt Eriksgatan', address: 'Sankt Eriksgatan 115', area: 'Vasastan', type: 'bar', lat: 59.346607, lng: 18.039749, closing: ['23:00', '23:00', '23:00', '23:00', '00:00', '00:00', '22:00'], pace: 'fast' },
-      { id: 'the-bishops-arms-tyska-brinken', name: 'The Bishops Arms, Tyska Brinken', address: 'Tyska Brinken 36', area: 'Gamla Stan', type: 'bar', lat: 59.323164, lng: 18.069063, closing: ['22:00', '23:00', '23:00', '23:00', '01:00', '00:00', '22:00'], pace: 'fast' },
-      { id: 'the-bishops-arms-vasagatan', name: 'The Bishops Arms, Vasagatan', address: 'Vasagatan 7', area: 'Norrmalm', type: 'bar', lat: 59.332146, lng: 18.057523, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '23:00'], pace: 'fast' },
-      { id: 'the-bull-and-bear-inn', name: 'The Bull and Bear Inn', address: 'Grev Turegatan 1', area: 'Östermalm', type: 'bar', lat: 59.335194, lng: 18.074611, closing: '03:00', pace: 'fast' },
-      { id: 'the-capital', name: 'The Capital', address: 'Vasagatan 22', area: 'Norrmalm', type: 'bar', lat: 59.330973, lng: 18.059408, closing: ['00:00', '00:00', '00:00', '00:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'the-central-bar-folkungagatan', name: 'The Central Bar, Folkungagatan', address: 'Folkungagatan 59', area: 'Södermalm', type: 'bar', lat: 59.314677, lng: 18.076039, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '01:00'], pace: 'fast' },
-      { id: 'the-central-bar-gotgatan', name: 'The Central Bar, Götgatan', address: 'Götgatan 84', area: 'Södermalm', type: 'bar', lat: 59.311137, lng: 18.074517, closing: '01:00', pace: 'fast' },
-      { id: 'the-churchill-arms', name: 'The Churchill Arms', address: 'Rehnsgatan 8', area: 'Vasastan', type: 'bar', lat: 59.343297, lng: 18.060981, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '20:00'], pace: 'fast' },
-      { id: 'the-doors', name: 'The Doors', address: 'Odengatan 35', area: 'Vasastan', type: 'bar', lat: 59.344831, lng: 18.059517, closing: ['00:00', '01:00', '01:00', '01:00', '03:00', '03:00', '00:00'], pace: 'fast' },
-      { id: 'the-flying-dog', name: 'The Flying Dog', address: 'Vasagatan 52', area: 'Norrmalm', type: 'bar', lat: 59.334745, lng: 18.055901, closing: '03:00', pace: 'fast' },
-      { id: 'the-flying-horse', name: 'The Flying Horse', address: 'Odengatan 44', area: 'Vasastan', type: 'bar', lat: 59.344574, lng: 18.057114, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '01:00'], pace: 'fast' },
-      { id: 'the-golden-bar', name: 'The Golden Bar', address: 'Norrmalmstorg 4', area: 'Norrmalm', type: 'bar', lat: 59.333519, lng: 18.073967, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', '00:00'], pace: 'fast' },
-      { id: 'the-king-s-fox', name: "The King's Fox", address: 'Kungsgatan 24', area: 'Norrmalm', type: 'bar', lat: 59.336065, lng: 18.067184, closing: [false, '23:00', '01:00', '01:00', '03:00', '03:00', '23:00'], pace: 'fast' },
-      { id: 'the-liffey', name: 'The Liffey', address: 'Stora Nygatan 40-42', area: 'Gamla Stan', type: 'bar', lat: 59.323516, lng: 18.070204, closing: ['23:00', '00:00', '01:00', '01:00', '01:00', '01:00', '00:00'], pace: 'fast' },
-      { id: 'the-londoner', name: 'The Londoner', address: 'Karlavägen 52', area: 'Östermalm', type: 'bar', lat: 59.339212, lng: 18.081461, closing: '01:00', pace: 'fast' },
-      { id: 'the-mad-hatter', name: 'The Mad Hatter', address: 'Skånegatan 73', area: 'Södermalm', type: 'bar', lat: 59.312668, lng: 18.081739, closing: [false, '23:00', '23:00', '23:00', '00:00', '00:00', '21:00'], pace: 'fast' },
-      { id: 'the-oaken-inn', name: 'The Oaken Inn', address: 'Birger Jarlsgatan 33', area: 'Norrmalm', type: 'bar', lat: 59.337846, lng: 18.069077, closing: ['23:00', '23:00', '23:00', '23:00', '03:00', '03:00', '23:00'], pace: 'fast' },
-      { id: 'the-old-brewer', name: 'The Old Brewer', address: 'Luntmakargatan 98', area: 'Vasastan', type: 'bar', lat: 59.34409, lng: 18.057229, closing: ['23:00', '23:00', '23:00', '23:00', '23:00', '23:00', '22:00'], pace: 'fast' },
-      { id: 'the-picts-bar', name: 'The Picts Bar', address: 'Hammarby Allé 125', area: 'Hammarby Sjöstad', type: 'bar', lat: 59.303502, lng: 18.099435, closing: ['23:00', '23:00', '00:00', '00:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'the-ship', name: 'The Ship', address: 'Sankt Eriksgatan 38', area: 'Kungsholmen', type: 'bar', lat: 59.333869, lng: 18.032518, closing: '00:00', pace: 'fast' },
-      { id: 'the-temple-bar', name: 'The Temple Bar', address: 'Kornhamnstorg 55-57', area: 'Gamla Stan', type: 'bar', lat: 59.322704, lng: 18.071814, closing: '03:00', pace: 'fast' },
-      { id: 'time', name: 'Time', address: 'Hornsgatan 174', area: 'Södermalm', type: 'bar', lat: 59.315357, lng: 18.033311, closing: '03:00', pace: 'fast' },
-      { id: 'tolvan', name: 'Tolvan', address: 'Osquars Backe 12', area: 'Norra Djurgården', type: 'bar', lat: 59.347671, lng: 18.073135, closing: null, pace: 'fast' },
-      { id: 'tritonia', name: 'Tritonia', address: 'Stora Nygatan 20', area: 'Gamla Stan', type: 'bar', lat: 59.324591, lng: 18.068481, closing: ['22:00', '22:00', '22:00', '22:00', '00:00', '00:00', '21:00'], pace: 'fast' },
-      { id: 'tudor-arms', name: 'Tudor Arms', address: 'Grevgatan 31', area: 'Östermalm', type: 'bar', lat: 59.334894, lng: 18.085346, closing: ['22:00', '22:00', '23:00', '23:00', '23:00', '23:00', '20:00'], pace: 'fast' },
-      { id: 'tullen', name: 'Tullen', address: 'Sveavägen 64', area: 'Norrmalm', type: 'bar', lat: 59.338961, lng: 18.060657, closing: '03:00', pace: 'fast' },
-      { id: 'tweed', name: 'Tweed', address: 'Lilla Nygatan 5', area: 'Gamla Stan', type: 'bar', lat: 59.324393, lng: 18.067999, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'tyge-och-sessil', name: 'Tyge & Sessil', address: 'Brahegatan 4', area: 'Östermalm', type: 'bar', lat: 59.337084, lng: 18.075603, closing: '01:00', pace: 'fast' },
-      { id: 'udda', name: 'Udda', address: 'Kocksgatan 19', area: 'Södermalm', type: 'bar', lat: 59.314073, lng: 18.07759, closing: [false, false, '22:00', '22:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'ugglan-boule-och-bar', name: 'Ugglan Boule & Bar', address: 'Närkesgatan 6', area: 'Södermalm', type: 'bar', lat: 59.311962, lng: 18.082117, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'viking-bar', name: 'Viking Bar', address: 'Hornsgatan 35', area: 'Södermalm', type: 'bar', lat: 59.31858, lng: 18.061263, closing: ['00:00', '00:00', '00:00', '00:00', '01:00', '01:00', '23:00'], pace: 'fast' },
-      { id: 'vinfolket-drottninggatan', name: 'Vinfolket, Drottninggatan', address: 'Drottninggatan 73A', area: 'Norrmalm', type: 'bar', lat: 59.336789, lng: 18.058347, closing: ['23:00', '23:00', '23:00', '23:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'vinfolket-scheelegatan', name: 'Vinfolket, Scheelegatan', address: 'Scheelegatan 2', area: 'Kungsholmen', type: 'bar', lat: 59.329202, lng: 18.043483, closing: ['23:00', '23:00', '23:00', '23:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'vita-aperitivo', name: 'Vita Aperitivo', address: 'Fleminggatan 91', area: 'Kungsholmen', type: 'bar', lat: 59.33462, lng: 18.030358, closing: [false, '22:00', '22:00', '22:00', '23:00', '23:00', false], pace: 'fast' },
-      { id: 'voisine', name: 'Voisine', address: 'Erstagatan 21', area: 'Södermalm', type: 'bar', lat: 59.313991, lng: 18.090407, closing: [false, '22:00', '22:00', '22:00', '23:00', '23:00', '22:00'], pace: 'fast' },
-      { id: 'vastra-skogen', name: 'Västra Skogen', address: 'Johan Enbergs väg 12', area: 'Västra skogen', type: 'bar', lat: 59.347807, lng: 18.003948, closing: '22:00', pace: 'fast' },
-      { id: 'waku-waku', name: 'Waku waku', address: 'Drottninggatan 108', area: 'Vasastan', type: 'bar', lat: 59.338937, lng: 18.056554, closing: ['14:30', '14:30', '22:00', '22:00', '01:00', '01:00', false], pace: 'fast' },
-      { id: 'wirstroms', name: 'Wirströms', address: 'Stora Nygatan 13', area: 'Gamla Stan', type: 'bar', lat: 59.32489, lng: 18.0683, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', '00:00'], pace: 'fast' },
-      { id: 'wirstroms-pub', name: 'Wirströms Pub', address: 'Kungsgatan 7', area: 'Norrmalm', type: 'bar', lat: 59.335954, lng: 18.070218, closing: ['23:00', '23:00', '00:00', '00:00', '03:00', '03:00', '21:00'], pace: 'fast' },
-      { id: 'yttons', name: 'Yttons', address: 'Skånegatan 90', area: 'Södermalm', type: 'bar', lat: 59.312479, lng: 18.081892, closing: '01:00', pace: 'fast' },
-      { id: 'zinkens-krog', name: 'Zinkens Krog', address: 'Ringvägen 14', area: 'Södermalm', type: 'bar', lat: 59.316886, lng: 18.050352, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', '00:00'], pace: 'fast' },
-      { id: 'asens-krog', name: 'Åsens krog', address: 'Sedelvägen 11', area: 'Hägerstensåsen', type: 'bar', lat: 59.296126, lng: 17.983847, closing: ['22:00', '22:00', '22:00', '22:00', '23:00', '23:00', '22:00'], pace: 'fast' },
-      { id: 'algen', name: 'Älgen', address: 'Långholmsgatan 42', area: 'Södermalm', type: 'bar', lat: 59.314877, lng: 18.033889, closing: null, pace: 'fast' },
-      { id: 'olbaronerna', name: 'Ölbaronerna', address: 'Österlånggatan 28', area: 'Gamla Stan', type: 'bar', lat: 59.32376, lng: 18.073627, closing: ['21:00', '23:00', '23:00', '23:00', '23:00', '01:00', '20:30'], pace: 'fast' },
-      { id: 'olkontainen', name: 'Ölkontainen', address: 'Djurgårdsvägen 38', area: 'Djurgården', type: 'bar', lat: 59.326824, lng: 18.093806, closing: null, pace: 'fast' },
-      { id: 'olstugan', name: 'Ölstugan', address: 'Gullmarsplan 8', area: 'Johanneshov', type: 'bar', lat: 59.298145, lng: 18.079215, closing: ['00:00', '00:00', '01:00', '01:00', '01:00', '01:00', '00:00'], pace: 'fast' },
-      { id: 'olstugan-tullen-hantverkargatan', name: 'Ölstugan Tullen, Hantverkargatan', address: 'Hantverkargatan 26', area: 'Kungsholmen', type: 'bar', lat: 59.329139, lng: 18.042826, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '01:00'], pace: 'fast' },
-      { id: 'olstugan-tullen-hornsgatan', name: 'Ölstugan Tullen, Hornsgatan', address: 'Hornsgatan 143', area: 'Södermalm', type: 'bar', lat: 59.31515, lng: 18.034956, closing: '01:00', pace: 'fast' }
+      { id: 'umganget', name: 'Umgänget', address: 'Birger Jarlsgatan 23', area: 'Östermalm', type: 'klubb', lat: 59.336635, lng: 18.071256, closing: [false, false, false, false, '05:00', '05:00', false], opening: [false, false, false, false, '00:00', '00:00', false], pace: 'normal' },
+      { id: 'kyoto', name: 'KYOTO', address: 'Linnégatan 18', area: 'Östermalm', type: 'klubb', lat: 59.33756, lng: 18.078238, closing: [false, false, '03:00', false, '03:00', '03:00', false], opening: [false, false, '23:00', false, '23:00', '23:00', false], pace: 'normal' },
+      { id: 'ego', name: 'EGO', address: 'Kungsgatan 24', area: 'Norrmalm', type: 'klubb', lat: 59.336051, lng: 18.067226, closing: [false, false, false, false, '02:00', '02:00', false], opening: [false, false, false, false, '20:00', '20:00', false], pace: 'normal' },
+      { id: 'sense-hyde', name: 'Sense / HYDE', address: 'Jakobsbergsgatan 15', area: 'Norrmalm', type: 'klubb', lat: 59.334639, lng: 18.069846, closing: [false, false, false, false, '03:00', '03:00', false], opening: [false, false, false, false, '23:00', '23:00', false], pace: 'normal' },
+      { id: 'boqueria', name: 'Boqueria', address: 'Jakobsbergsgatan 17', area: 'Norrmalm', type: 'klubb', lat: 59.334701, lng: 18.069002, closing: ['22:30', '22:30', '23:00', '00:00', '01:00', '01:00', false], opening: ['11:30', '11:30', '11:30', '11:30', '11:30', '12:00', false], pace: 'normal' },
+      { id: 'sodra-teatern', name: 'Södra Teatern', address: 'Mosebacke torg 1', area: 'Södermalm', type: 'klubb', lat: 59.317856, lng: 18.07486, closing: [false, false, false, false, '03:00', '03:00', false], opening: [false, false, false, false, '22:00', '22:00', false], pace: 'normal' },
+      { id: 'hallwylska', name: 'Hallwylska', address: 'Hamngatan 4', area: 'Norrmalm', type: 'klubb', lat: 59.333252, lng: 18.0744, closing: [null, null, null, '02:00', '02:00', '02:00', null], opening: [null, null, null, '18:00', '18:00', '18:00', null], pace: 'normal' },
+      { id: 'rigoletto', name: 'Rigoletto', address: 'Kungsgatan 16', area: 'Norrmalm', type: 'klubb', lat: 59.336107, lng: 18.068319, closing: [false, false, '03:00', '03:00', '03:00', '03:00', false], opening: [false, false, '19:00', '19:00', '19:00', '19:00', false], pace: 'normal' },
+      { id: 'lokal', name: 'LOKAL', address: 'Scheelegatan 8', area: 'Kungsholmen', type: 'klubb', lat: 59.329647, lng: 18.043695, closing: [false, false, false, false, '03:00', '03:00', false], opening: [false, false, false, false, '22:00', '22:00', false], pace: 'normal' },
+      { id: 'biblioteket-live', name: 'Biblioteket Live', address: 'Medborgarplatsen 2', area: 'Södermalm', type: 'klubb', lat: 59.314555, lng: 18.071853, closing: ['23:00', '23:00', '01:00', '01:00', '03:00', '03:00', false], opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '12:00', false], pace: 'normal' },
+      { id: 'spice99', name: 'Spice99', address: 'Götgatan 99', area: 'Södermalm', type: 'klubb', lat: 59.307477, lng: 18.076974, closing: null, opening: null, pace: 'normal' },
+      { id: 'casa', name: 'CASA', address: 'Mäster Samuelsgatan 17', area: 'Norrmalm', type: 'klubb', lat: 59.334074, lng: 18.070122, closing: [false, false, '03:00', false, false, false, false], opening: [false, false, '22:00', false, false, false, false], pace: 'normal' },
+      { id: 'mister-french', name: 'Mister French', address: 'Skeppsbron 23', area: 'Gamla Stan', type: 'klubb', lat: 59.325917, lng: 18.075338, closing: ['22:00', '22:00', '22:00', '22:00', '01:00', '01:00', '20:00'], opening: '11:30', pace: 'normal' },
+      { id: 'sturecompagniet', name: 'Sturecompagniet', address: 'Sturegatan 4', area: 'Östermalm', type: 'klubb', lat: 59.3365, lng: 18.0735, closing: [false, false, false, '03:00', '03:00', '03:00', false], opening: [false, false, false, '22:00', '22:00', '22:00', false], pace: 'slow' },
+      { id: 'kristall', name: 'Kristall', address: 'Kungsgatan 56', area: 'Norrmalm', type: 'klubb', lat: 59.3346308, lng: 18.0595252, closing: [false, false, false, false, '05:00', '05:00', false], opening: [false, false, false, false, '23:00', '23:00', false], pace: 'normal' },
+      { id: 'golden-hits', name: 'Golden Hits', address: 'Kungsgatan 26', area: 'Norrmalm', type: 'klubb', lat: 59.335798, lng: 18.066863, closing: [false, false, '01:00', '02:00', '03:00', '03:00', false], opening: [false, false, '17:30', '17:30', '17:30', '17:30', false], pace: 'normal' },
+      { id: 'neu', name: 'Neu', address: 'Berzelii Park', area: 'Norrmalm', type: 'klubb', lat: 59.3321598, lng: 18.0737828, closing: [false, false, false, false, '05:00', '05:00', false], opening: [false, false, false, false, '00:00', '00:00', false], pace: 'normal' },
+      { id: 'end-nightclub', name: 'END Nightclub', address: 'Gustav Adolfs torg 2', area: 'Norrmalm', type: 'klubb', lat: 59.329523, lng: 18.069534, closing: '05:00', opening: null, pace: 'normal' },
+      { id: 'nalen', name: 'Nalen', address: 'Regeringsgatan 74', area: 'Norrmalm', type: 'klubb', lat: 59.337163, lng: 18.067552, closing: ['14:30', '14:30', '23:00', '23:00', '00:00', '23:00', '03:00'], opening: ['11:00', '11:00', '17:00', '17:00', '17:00', '16:00', null], pace: 'normal' },
+      { id: 'mosebacke', name: 'Mosebacke Etablissement', address: 'Mosebacke Torg 3', area: 'Södermalm', type: 'klubb', lat: 59.3184, lng: 18.0743, closing: '03:00', opening: [null, null, null, null, '22:00', '22:00', null], pace: 'normal' },
+      { id: 'patricia', name: 'Patricia', address: 'Söder Mälarstrand', area: 'Södermalm', type: 'klubb', lat: 59.321397, lng: 18.052765, closing: [false, false, '00:00', '00:00', '05:00', '05:00', '05:00'], opening: [false, false, '17:00', '17:00', '18:00', '18:00', '18:00'], pace: 'normal' },
+      { id: 'pharmarium', name: 'Pharmarium', address: 'Stortorget 7', area: 'Gamla Stan', type: 'bar', lat: 59.3252, lng: 18.0716, closing: ['23:00', '23:00', '00:00', '00:00', '01:00', '01:00', '23:00'], opening: ['17:00', '17:00', '16:00', '16:00', '15:00', '15:00', '17:00'], pace: 'fast' },
+      { id: 'tak', name: 'TAK Stockholm', address: 'Brunkebergstorg 2', area: 'Norrmalm', type: 'bar', lat: 59.330711, lng: 18.067169, closing: ['00:00', '00:00', '00:00', '00:00', '01:00', '01:00', false], opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '15:00', false], pace: 'fast' },
+      { id: 'drama', name: 'Drama', address: 'Stureplan 4', area: 'Östermalm', type: 'klubb', lat: 59.3363, lng: 18.0731, closing: '05:00', opening: null, pace: 'slow' },
+      { id: 'hells-kitchen', name: "Hell's Kitchen", address: 'Sturegatan 4', area: 'Östermalm', type: 'klubb', lat: 59.336484, lng: 18.073468, closing: [false, false, '05:00', false, '05:00', '05:00', false], opening: [false, false, '23:00', false, '23:00', '23:00', false], pace: 'normal' },
+      { id: '20hundra5', name: '20hundra5', address: 'Sankt Eriksgatan 104', area: 'Vasastan', type: 'bar', lat: 59.344145, lng: 18.039707, closing: '00:00', opening: '17:00', pace: 'fast' },
+      { id: '360', name: '360°', address: 'Tegelbacken 6', area: 'Norrmalm', type: 'bar', lat: 59.32881, lng: 18.061346, closing: null, opening: null, pace: 'fast' },
+      { id: 'afterglow', name: 'Afterglow', address: 'Erstagatan 17', area: 'Södermalm', type: 'bar', lat: 59.314304, lng: 18.090381, closing: [false, '00:00', '00:00', '00:00', '00:00', '00:00', false], opening: [false, '17:00', '17:00', '17:00', '17:00', '17:00', false], pace: 'fast' },
+      { id: 'alphabar', name: 'Alphabar', address: 'Instrumentvägen 4', area: 'Hägersten', type: 'bar', lat: 59.305894, lng: 17.986228, closing: ['22:00', '22:00', '22:00', '22:00', '22:00', '22:00', '18:00'], opening: ['14:00', '14:00', '14:00', '14:00', '14:00', '10:00', '10:00'], pace: 'fast' },
+      { id: 'american-bar', name: 'American Bar', address: 'Arenatorget', area: 'Johanneshov', type: 'bar', lat: 59.293237, lng: 18.082146, closing: null, opening: null, pace: 'fast' },
+      { id: 'amici-nostri', name: 'Amici Nostri', address: 'Ringvägen 104', area: 'Södermalm', type: 'bar', lat: 59.307606, lng: 18.077191, closing: ['01:00', '01:00', '03:00', '01:00', '03:00', '03:00', '01:00'], opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'backdoor', name: 'Backdoor', address: 'Arenavägen 69', area: 'Johanneshov', type: 'klubb', lat: 59.290819, lng: 18.083944, closing: [false, false, false, false, '05:00', '05:00', false], opening: [false, false, false, false, '23:00', '23:00', false], pace: 'normal' },
+      { id: 'backstreet', name: 'Backstreet', address: 'Konstgjutarvägen 42', area: 'Johanneshov', type: 'bar', lat: 59.294714, lng: 18.073593, closing: ['22:00', '22:00', '22:00', '22:00', '00:00', '00:00', '22:00'], opening: '11:00', pace: 'fast' },
+      { id: 'bagpipers-s-inn', name: 'Bagpipers Inn', address: 'Rörstrandsgatan 21', area: 'Vasastan', type: 'bar', lat: 59.340356, lng: 18.031135, closing: ['23:00', '00:00', '01:00', '01:00', '01:00', '01:00', '23:00'], opening: ['16:00', '16:00', '16:00', '16:00', '15:00', '14:00', '14:00'], pace: 'fast' },
+      { id: 'balthazar', name: 'Balthazar', address: 'Högbergsgatan 33', area: 'Södermalm', type: 'bar', lat: 59.316572, lng: 18.072775, closing: '01:00', opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '13:00', '17:00'], pace: 'fast' },
+      { id: 'bar-a-vins', name: 'Bar à Vins', address: 'Narvavägen 34', area: 'Östermalm', type: 'bar', lat: 59.33675, lng: 18.09109, closing: [false, '23:00', '23:00', '23:00', '23:00', '23:00', false], opening: [false, '17:00', '17:00', '17:00', '17:00', '17:00', false], pace: 'fast' },
+      { id: 'bar-abrovinsch', name: 'Bar Abrovinsch', address: 'Inedalsgatan 15', area: 'Kungsholmen', type: 'bar', lat: 59.335389, lng: 18.036058, closing: ['23:00', '23:00', '23:00', '23:00', '00:00', '00:00', false], opening: ['17:00', '17:00', '17:00', '17:00', '17:00', '17:00', false], pace: 'fast' },
+      { id: 'bar-agrikultur', name: 'Bar Agrikultur', address: 'Skånegatan 79', area: 'Södermalm', type: 'bar', lat: 59.312865, lng: 18.083234, closing: [false, false, '00:00', '00:00', '00:00', '23:00', '23:00'], opening: [false, false, '17:00', '17:00', '17:00', '13:00', '13:00'], pace: 'fast' },
+      { id: 'bar-brooklyn', name: 'Bar Brooklyn', address: 'Hornstulls Strand 11', area: 'Södermalm', type: 'bar', lat: 59.314336, lng: 18.032789, closing: null, opening: null, pace: 'fast' },
+      { id: 'bar-elisabeth', name: 'Bar Elisabeth', address: 'Tegnérgatan 11', area: 'Norrmalm', type: 'bar', lat: 59.34034, lng: 18.06338, closing: [false, false, '23:00', '23:00', '23:00', '23:00', false], opening: [false, false, '16:00', '16:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'bar-ingrid', name: 'Bar Ingrid', address: 'Olofsgatan 7A', area: 'Norrmalm', type: 'bar', lat: 59.336322, lng: 18.06149, closing: [false, '22:00', '22:00', '22:00', '23:00', '23:00', false], opening: [false, '16:00', '16:00', '16:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'bar-kaja', name: 'Bar Kaja', address: 'Repslagargatan 8', area: 'Södermalm', type: 'bar', lat: 59.317873, lng: 18.07005, closing: [false, '23:00', '23:00', '23:00', '21:45', '21:45', false], opening: [false, '16:00', '16:00', '16:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'bar-libertin', name: 'Bar Libertin', address: 'Vapengatan 2', area: 'Aspudden', type: 'bar', lat: 59.306153, lng: 17.997585, closing: [false, false, '22:00', '22:00', '22:00', '22:00', '21:00'], opening: [false, false, '17:00', '17:00', '16:00', '16:00', '16:00'], pace: 'fast' },
+      { id: 'bar-nacka', name: 'Bar Nacka', address: 'Södermannagatan 45', area: 'Södermalm', type: 'bar', lat: 59.309674, lng: 18.082601, closing: [false, false, '23:00', '23:00', '23:00', '23:00', false], opening: [false, false, '17:00', '17:00', '17:00', '13:00', false], pace: 'fast' },
+      { id: 'bar-nimes', name: 'Bar Nîmes', address: 'Rådmansgatan 25', area: 'Östermalm', type: 'bar', lat: 59.342377, lng: 18.065468, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '23:00'], opening: ['17:00', '17:00', '17:00', '17:00', '17:00', '13:00', '13:00'], pace: 'fast' },
+      { id: 'bar-nordic', name: 'Bar Nordic', address: 'Vasagatan 52', area: 'Norrmalm', type: 'bar', lat: 59.334601, lng: 18.056055, closing: [false, '22:00', '22:00', '22:00', '00:00', '00:00', false], opening: [false, '17:00', '17:00', '17:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'bar-oas', name: 'Bar oas', address: 'Drottninggatan 73B', area: 'Norrmalm', type: 'bar', lat: 59.337013, lng: 18.058136, closing: ['23:00', '23:00', '23:00', '23:00', '23:00', '23:00', false], opening: ['16:00', '16:00', '16:00', '16:00', '15:00', '14:00', false], pace: 'fast' },
+      { id: 'bar-talea', name: 'Bar Talea', address: 'Österlånggatan 18', area: 'Gamla Stan', type: 'bar', lat: 59.324361, lng: 18.07381, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '21:00'], opening: ['15:00', '15:00', '15:00', '15:00', '12:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'bar08', name: 'Bar08', address: 'Fridhemsgatan 18', area: 'Kungsholmen', type: 'bar', lat: 59.331689, lng: 18.028697, closing: '01:00', opening: ['13:00', '13:00', '13:00', '13:00', '12:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'bara-2-noll', name: 'Bara 2.Noll', address: 'Götgatan 103', area: 'Södermalm', type: 'bar', lat: 59.307035, lng: 18.077228, closing: [null, null, '01:00', '01:00', '01:00', '01:00', null], opening: [null, null, '15:00', '15:00', '15:00', '15:00', null], pace: 'fast' },
+      { id: 'baras-backe', name: 'Baras Backe', address: 'Götgatan 33', area: 'Södermalm', type: 'bar', lat: 59.316504, lng: 18.072315, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', null], opening: ['14:00', '14:00', '14:00', '14:00', '14:00', '13:00', null], pace: 'fast' },
+      { id: 'baras-gemenskap', name: 'Baras Gemenskap', address: 'Götgatan 22A', area: 'Södermalm', type: 'bar', lat: 59.318674, lng: 18.070511, closing: [false, null, '01:00', '01:00', '01:00', '01:00', null], opening: [false, null, '14:00', '14:00', '14:00', '14:00', null], pace: 'fast' },
+      { id: 'baras-stalle', name: 'Baras ställe', address: 'Västgötagatan 2', area: 'Södermalm', type: 'klubb', lat: 59.313323, lng: 18.070565, closing: [false, false, false, false, '03:00', '03:00', false], opening: [false, false, false, false, '20:00', '20:00', false], pace: 'normal' },
+      { id: 'batard', name: 'Bâtard', address: 'Nybrogatan 7', area: 'Östermalm', type: 'bar', lat: 59.333919, lng: 18.076641, closing: [false, '00:00', '00:00', '01:00', '01:00', '01:00', false], opening: [false, '16:00', '16:00', '16:00', '16:00', '12:00', false], pace: 'fast' },
+      { id: 'beer-n-play', name: "Beer n' Play", address: 'Hornsgatan 138', area: 'Södermalm', type: 'bar', lat: 59.316448, lng: 18.041519, closing: '01:00', opening: ['16:00', '16:00', '16:00', '16:00', '15:00', '13:00', '13:00'], pace: 'fast' },
+      { id: 'belgobaren', name: 'Belgobaren', address: 'Bryggargatan 12', area: 'Norrmalm', type: 'bar', lat: 59.332765, lng: 18.058176, closing: ['00:00', '00:00', '00:00', '01:00', '01:00', '01:00', '23:00'], opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'biljardpalatset', name: 'Biljardpalatset', address: 'Sankt Eriksgatan 50B', area: 'Kungsholmen', type: 'bar', lat: 59.335748, lng: 18.033854, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '01:00'], opening: '11:00', pace: 'fast' },
+      { id: 'birka-bowling', name: 'Birka Bowling', address: 'Birkagatan 16', area: 'Vasastan', type: 'bar', lat: 59.340288, lng: 18.03509, closing: ['22:00', '23:00', '23:00', '23:00', '00:00', '22:00', false], opening: ['16:00', '12:00', '12:00', '12:00', '12:00', '12:00', false], pace: 'fast' },
+      { id: 'bistro-aspen', name: 'Bistro Aspen', address: 'Hägerstensvägen 100A', area: 'Aspudden', type: 'bar', lat: 59.306057, lng: 18.006624, closing: '22:00', opening: ['17:00', '17:00', '17:00', '17:00', '17:00', '11:00', '11:00'], pace: 'fast' },
+      { id: 'bistro-doma', name: 'Bistro Doma', address: 'Nybrogatan 48', area: 'Östermalm', type: 'bar', lat: 59.339029, lng: 18.080974, closing: [false, '23:00', '23:00', '23:00', '00:00', '00:00', false], opening: [false, '17:00', '17:00', '17:00', '17:00', '17:00', false], pace: 'fast' },
+      { id: 'black-och-brown-inn', name: 'Black & Brown Inn', address: 'Hornsgatan 50B', area: 'Södermalm', type: 'bar', lat: 59.319099, lng: 18.063226, closing: ['23:00', '00:00', '00:00', '00:00', '01:00', '01:00', '23:00'], opening: ['16:00', '16:00', '16:00', '16:00', '15:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'black-elk', name: 'Black Elk', address: 'Sveavägen 61', area: 'Vasastan', type: 'bar', lat: 59.340916, lng: 18.058078, closing: ['23:00', '23:00', '01:00', '01:00', '01:00', '01:00', '23:00'], opening: '11:00', pace: 'fast' },
+      { id: 'blues-kok-och-bar', name: 'Blues Kök & Bar', address: 'Arenatorget', area: 'Johanneshov', type: 'bar', lat: 59.293018, lng: 18.081839, closing: ['19:00', '19:00', '19:00', '19:00', '19:00', '17:00', '17:00'], opening: ['09:30', '09:30', '09:30', '09:30', '09:30', '10:00', '11:00'], pace: 'fast' },
+      { id: 'boule-bar', name: 'Boule Bar', address: 'Liljeholmsvägen 14', area: 'Liljeholmen', type: 'bar', lat: 59.312739, lng: 18.027437, closing: ['23:00', '23:00', '23:00', '23:00', '00:00', '00:00', '17:00'], opening: ['11:30', '11:30', '11:30', '11:30', '11:30', '11:00', '11:00'], pace: 'fast' },
+      { id: 'bron', name: 'Bron', address: 'Sankt Eriksgatan 64', area: 'Vasastan', type: 'bar', lat: 59.337982, lng: 18.035653, closing: '01:00', opening: '15:00', pace: 'fast' },
+      { id: 'brother-tuck', name: 'Brother Tuck', address: 'Götgatan 85', area: 'Södermalm', type: 'bar', lat: 59.309821, lng: 18.075844, closing: ['00:00', '00:00', '01:00', '01:00', '03:00', '03:00', '00:00'], opening: ['14:00', '14:00', '14:00', '14:00', '14:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'brannerian', name: 'Brännerian', address: 'Folkungagatan 136', area: 'Södermalm', type: 'bar', lat: 59.315466, lng: 18.089099, closing: [false, false, '23:00', '23:00', '00:00', '00:00', false], opening: [false, false, '17:00', '17:00', '17:00', '17:00', false], pace: 'fast' },
+      { id: 'branneriet', name: 'Bränneriet', address: 'Årstavägen 49', area: 'Östberga', type: 'bar', lat: 59.296641, lng: 18.051509, closing: [false, false, '23:00', '23:00', '00:00', '00:00', false], opening: [false, false, '17:00', '17:00', '15:00', '15:00', false], pace: 'fast' },
+      { id: 'cachette', name: 'Cachette', address: 'Regeringsgatan 111', area: 'Norrmalm', type: 'bar', lat: 59.340534, lng: 18.065365, closing: [false, '00:00', '01:00', '01:00', '01:00', '01:00', false], opening: [false, '17:00', '17:00', '17:00', '17:00', '17:00', false], pace: 'fast' },
+      { id: 'cadierbaren', name: 'Cadierbaren', address: 'Södra Blasieholmshamnen 8', area: 'Norrmalm', type: 'bar', lat: 59.329552, lng: 18.075611, closing: ['01:00', '01:00', '01:00', '02:00', '02:00', '02:00', '01:00'], opening: ['07:00', '07:00', '07:00', '07:00', '07:00', '08:00', '08:00'], pace: 'fast' },
+      { id: 'cafe-caminito', name: 'Café Caminito', address: 'Strandpromenad Årstaviken', area: 'Södermalm', type: 'bar', lat: 59.307254, lng: 18.055846, closing: ['20:00', '20:00', '20:00', '20:00', '21:00', '21:00', '20:00'], opening: '12:00', pace: 'fast' },
+      { id: 'charles-dickens', name: 'Charles Dickens', address: 'Folkungagatan 55', area: 'Södermalm', type: 'bar', lat: 59.314626, lng: 18.075642, closing: '03:00', opening: ['15:00', '15:00', '15:00', '15:00', '13:00', '13:00', '13:00'], pace: 'fast' },
+      { id: 'chewie-s-bar', name: "Chewie's Bar", address: 'Norr Mälarstrand 32', area: 'Kungsholmen', type: 'bar', lat: 59.326899, lng: 18.042942, closing: [false, '22:00', '22:00', '22:00', '23:00', '19:00', false], opening: [false, '15:00', '15:00', '15:00', '15:00', '13:00', false], pace: 'fast' },
+      { id: 'city-biljard', name: 'City Biljard', address: 'Götgatan 101', area: 'Södermalm', type: 'bar', lat: 59.307315, lng: 18.077084, closing: ['00:00', '00:00', '00:00', '00:00', '01:00', '01:00', false], opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'combo-vinbaren', name: 'Combo vinbaren', address: 'Odengatan 52', area: 'Vasastan', type: 'bar', lat: 59.343984, lng: 18.054758, closing: [false, '22:00', '22:00', '22:00', '23:00', '23:00', false], opening: [false, '15:00', '15:00', '15:00', '13:00', '13:00', false], pace: 'fast' },
+      { id: 'compagniet-bar', name: 'Compagniet Bar', address: 'Katarinavägen 18', area: 'Södermalm', type: 'bar', lat: 59.318891, lng: 18.074193, closing: '00:30', opening: '16:00', pace: 'fast' },
+      { id: 'continental-bar', name: 'Continental Bar', address: 'Nytorgsgatan 33', area: 'Södermalm', type: 'bar', lat: 59.31296, lng: 18.082728, closing: '01:00', opening: ['15:00', '15:00', '15:00', '15:00', '15:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'coquetel-social', name: 'Coquetel social', address: 'Birger Jarlsgatan 20', area: 'Östermalm', type: 'bar', lat: 59.336602, lng: 18.07204, closing: '03:00', opening: ['20:00', '17:00', '17:00', '17:00', '17:00', '17:00', '20:00'], pace: 'fast' },
+      { id: 'cork', name: 'Cork', address: 'Stora Nygatan 20', area: 'Gamla Stan', type: 'bar', lat: 59.324499, lng: 18.068642, closing: [false, '22:00', '22:00', '22:00', '00:00', '00:00', false], opening: [false, '16:00', '16:00', '16:00', '14:00', '14:00', false], pace: 'fast' },
+      { id: 'corner-bar', name: 'Corner Bar', address: 'Västerlånggatan 66', area: 'Gamla Stan', type: 'bar', lat: 59.323235, lng: 18.071865, closing: null, opening: null, pace: 'fast' },
+      { id: 'corner-club', name: 'Corner Club', address: 'Lilla Nygatan 16', area: 'Gamla Stan', type: 'bar', lat: 59.323281, lng: 18.069327, closing: [false, '00:00', '01:00', '01:00', '01:00', '01:00', '01:00'], opening: [false, '17:00', '17:00', '17:00', '17:00', '17:00', '17:00'], pace: 'fast' },
+      { id: 'corno-strada', name: 'Corno Strada', address: 'Hornsgatan 37', area: 'Södermalm', type: 'bar', lat: 59.318502, lng: 18.060638, closing: ['00:00', '00:00', '00:00', '00:00', '01:00', '01:00', '01:00'], opening: ['10:00', '10:00', '10:00', '10:00', '10:00', '11:00', '11:00'], pace: 'fast' },
+      { id: 'corvina', name: 'Corvina', address: 'Stora Nygatan 47', area: 'Gamla Stan', type: 'bar', lat: 59.323142, lng: 18.071065, closing: [false, '22:00', '22:00', '22:00', '00:00', '00:00', false], opening: [false, '16:00', '16:00', '16:00', '16:00', '14:00', false], pace: 'fast' },
+      { id: 'crazy-horse', name: 'Crazy Horse', address: 'Götgatan 44', area: 'Södermalm', type: 'bar', lat: 59.316103, lng: 18.072198, closing: '01:00', opening: '11:00', pace: 'fast' },
+      { id: 'd-pub-och-bar', name: 'D. Pub & Bar', address: 'Sankt Eriksgatan 53', area: 'Kungsholmen', type: 'bar', lat: 59.335538, lng: 18.033113, closing: '01:00', opening: '11:00', pace: 'fast' },
+      { id: 'debaser', name: 'Debaser', address: 'Hornstulls Strand 9', area: 'Södermalm', type: 'klubb', lat: 59.314459, lng: 18.032438, closing: ['22:00', '22:00', '22:00', '22:00', '03:00', '03:00', null], opening: ['15:00', '15:00', '15:00', '15:00', '15:00', '15:00', null], pace: 'normal' },
+      { id: 'debaser-pontonen', name: 'Debaser Pontonen', address: 'Hornstulls Strand 9', area: 'Södermalm', type: 'bar', lat: 59.314407, lng: 18.032376, closing: null, opening: null, pace: 'fast' },
+      { id: 'demi', name: 'demi', address: 'Katarina Bangata 21', area: 'Södermalm', type: 'bar', lat: 59.312039, lng: 18.076638, closing: [false, '23:00', '23:00', '23:00', '23:00', '23:00', false], opening: [false, '16:00', '16:00', '16:00', '15:00', '15:00', false], pace: 'fast' },
+      { id: 'den-grone-jagaren', name: 'Den Gröne Jägaren', address: 'Götgatan 62', area: 'Södermalm', type: 'bar', lat: 59.313467, lng: 18.073486, closing: '01:00', opening: '11:00', pace: 'fast' },
+      { id: 'diset', name: 'Diset', address: 'Örnsbergsvägen 2', area: 'Aspudden', type: 'bar', lat: 59.305546, lng: 17.988657, closing: '01:00', opening: ['14:00', '14:00', '14:00', '13:00', '13:00', '13:00', '13:00'], pace: 'fast' },
+      { id: 'dovas', name: 'Dovas', address: 'Hornsgatan 90', area: 'Södermalm', type: 'bar', lat: 59.317869, lng: 18.053301, closing: '03:00', opening: ['13:00', '13:00', '13:00', '13:00', '13:00', '11:00', '11:00'], pace: 'fast' },
+      { id: 'dryck', name: 'Dryck', address: 'Swedenborgsgatan 1', area: 'Södermalm', type: 'bar', lat: 59.317352, lng: 18.06351, closing: [false, '22:00', '22:00', '22:00', '23:00', '23:00', false], opening: [false, '16:00', '16:00', '16:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'eken', name: 'Eken', address: 'Södermalmstorg 4', area: 'Södermalm', type: 'bar', lat: 59.320504, lng: 18.070018, closing: ['00:00', '00:00', '00:00', '00:00', '01:00', '01:00', '00:00'], opening: '11:30', pace: 'fast' },
+      { id: 'embargo', name: 'Embargo', address: 'Bergsunds Strand 33', area: 'Södermalm', type: 'bar', lat: 59.315597, lng: 18.030258, closing: ['23:30', '01:00', '01:00', '01:00', '01:00', '01:00', '23:30'], opening: '08:00', pace: 'fast' },
+      { id: 'engelen', name: 'Engelen', address: 'Triewaldsgränd 2', area: 'Gamla Stan', type: 'bar', lat: 59.32244, lng: 18.072279, closing: '00:00', opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '14:00', '16:00'], pace: 'fast' },
+      { id: 'enoteca-la-mela', name: 'Enoteca La Mela', address: 'Hornsgatan 149', area: 'Södermalm', type: 'bar', lat: 59.315026, lng: 18.032831, closing: [false, '22:00', '22:00', '22:00', '23:00', '23:00', false], opening: [false, '16:00', '16:00', '16:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'erlands', name: 'Erlands', address: 'Gästrikegatan 1', area: 'Vasastan', type: 'bar', lat: 59.340483, lng: 18.040297, closing: [false, '00:00', '00:00', '00:00', '01:00', '01:00', false], opening: [false, '18:00', '18:00', '18:00', '18:00', '18:00', false], pace: 'fast' },
+      { id: 'fabelbar', name: 'Fabelbar', address: 'Hägerstensvägen 132', area: 'Aspudden', type: 'bar', lat: 59.30569, lng: 18.000587, closing: [false, '22:00', '22:00', '22:00', '22:00', '22:00', false], opening: [false, '16:00', '16:00', '16:00', '16:00', '15:00', false], pace: 'fast' },
+      { id: 'florabaren', name: 'Florabaren', address: 'Birger Jarlsgatan 35', area: 'Norrmalm', type: 'bar', lat: 59.338118, lng: 18.068649, closing: null, opening: null, pace: 'fast' },
+      { id: 'flygsektionen-t-centralen', name: 'Flygsektionen T-centralen', address: 'Drottning Kristinas Väg 29', area: 'Norra Djurgården', type: 'bar', lat: 59.348117, lng: 18.068723, closing: null, opening: null, pace: 'fast' },
+      { id: 'flying-scotsman-inn', name: 'Flying Scotsman Inn', address: 'Fleminggatan 28', area: 'Kungsholmen', type: 'bar', lat: 59.333999, lng: 18.037233, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '22:00'], opening: '15:00', pace: 'fast' },
+      { id: 'fou', name: 'Fou', address: 'Hamngatan 2', area: 'Norrmalm', type: 'klubb', lat: 59.333102, lng: 18.07519, closing: null, opening: null, pace: 'normal' },
+      { id: 'fox-and-badger', name: 'Fox and Badger', address: 'Norrbackagatan 56', area: 'Vasastan', type: 'bar', lat: 59.343403, lng: 18.03198, closing: ['23:00', '23:00', '23:00', '23:00', '23:00', '23:00', false], opening: ['14:00', '14:00', '14:00', '14:00', '14:00', '12:00', false], pace: 'fast' },
+      { id: 'gamestreet-1', name: 'Gamestreet 1', address: 'Magnus Ladulåsgatan 1', area: 'Södermalm', type: 'bar', lat: 59.311703, lng: 18.05859, closing: ['14:00', '14:00', '21:00', '14:00', '23:00', false, false], opening: ['11:00', '11:00', '11:00', '11:00', '11:00', false, false], pace: 'fast' },
+      { id: 'glada-hornan', name: 'Glada hörnan', address: 'Hövdingagatan 39', area: 'Aspudden', type: 'bar', lat: 59.306813, lng: 17.988593, closing: '22:00', opening: '11:00', pace: 'fast' },
+      { id: 'golf-baren-aspudden', name: 'Golf Baren Aspudden', address: 'Hövdingagatan 14', area: 'Aspudden', type: 'bar', lat: 59.307408, lng: 17.99484, closing: '22:00', opening: '11:00', pace: 'fast' },
+      { id: 'goma', name: 'Goma', address: 'Sturegatan 22', area: 'Östermalm', type: 'bar', lat: 59.338397, lng: 18.07516, closing: ['23:00', '23:00', '00:00', '00:00', '01:00', '01:00', '22:00'], opening: ['11:30', '11:30', '11:30', '11:30', '11:30', '15:00', '17:00'], pace: 'fast' },
+      { id: 'grain-cafe', name: 'Grain café', address: 'Hantverkargatan 32', area: 'Kungsholmen', type: 'bar', lat: 59.32926, lng: 18.04195, closing: '15:00', opening: ['07:00', '07:00', '07:00', '07:00', '07:00', '08:00', '09:00'], pace: 'fast' },
+      { id: 'grus-grus', name: 'Grus Grus', address: 'Karlbergsvägen 14', area: 'Vasastan', type: 'bar', lat: 59.343183, lng: 18.04912, closing: ['23:00', '23:00', '23:00', '23:00', '00:00', '01:00', false], opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'grattan', name: 'Gråttan', address: 'Osquars Backe 8', area: 'Norra Djurgården', type: 'bar', lat: 59.347434, lng: 18.072933, closing: null, opening: null, pace: 'fast' },
+      { id: 'guldapan', name: 'Guldapan', address: 'Mariatorget 1A', area: 'Södermalm', type: 'klubb', lat: 59.318806, lng: 18.063368, closing: [false, false, '03:00', null, '03:00', '03:00', false], opening: [false, false, '22:00', null, '22:00', '22:00', false], pace: 'normal' },
+      { id: 'gullmarssons', name: 'Gullmarssons', address: 'Gullmarsplan 6A', area: 'Johanneshov', type: 'bar', lat: 59.298286, lng: 18.079681, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '23:00'], opening: '11:00', pace: 'fast' },
+      { id: 'haket', name: 'Haket', address: 'Folkungagatan 69-71', area: 'Södermalm', type: 'bar', lat: 59.314942, lng: 18.078183, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '23:00'], opening: ['14:00', '14:00', '14:00', '14:00', '13:00', '13:00', '13:00'], pace: 'fast' },
+      { id: 'half-way-inn', name: 'Half Way Inn', address: 'Swedenborgsgatan 6', area: 'Södermalm', type: 'bar', lat: 59.316771, lng: 18.063372, closing: '00:00', opening: '15:00', pace: 'fast' },
+      { id: 'hallen-sodermalm', name: 'Hallen Södermalm', address: 'Götgatan 85', area: 'Södermalm', type: 'bar', lat: 59.309925, lng: 18.075786, closing: '01:00', opening: ['15:00', '15:00', '15:00', '15:00', '11:00', '11:00', '11:00'], pace: 'fast' },
+      { id: 'harvest-home', name: 'Harvest Home', address: 'Bondegatan 50', area: 'Södermalm', type: 'bar', lat: 59.313389, lng: 18.083905, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '23:00'], opening: '16:00', pace: 'fast' },
+      { id: 'herno-gin-bar', name: 'Hernö Gin Bar', address: 'Hornsgatan 1', area: 'Södermalm', type: 'bar', lat: 59.319736, lng: 18.070381, closing: '01:00', opening: [null, null, null, null, '16:00', '14:00', null], pace: 'fast' },
+      { id: 'hilma', name: 'Hilma', address: 'Torsgatan 10', area: 'Norrmalm', type: 'klubb', lat: 59.335774, lng: 18.05115, closing: ['13:30', '23:00', '23:00', '23:00', '00:00', '00:00', false], opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '15:00', false], pace: 'fast' },
+      { id: 'hirschenkeller-gotgatan', name: 'Hirschenkeller, Götgatan', address: 'Götgatan 46', area: 'Södermalm', type: 'bar', lat: 59.316001, lng: 18.072252, closing: '01:00', opening: '11:00', pace: 'fast' },
+      { id: 'hirschenkeller-sankt-eriksgatan', name: 'Hirschenkeller, Sankt Eriksgatan', address: 'Sankt Eriksgatan 22', area: 'Kungsholmen', type: 'bar', lat: 59.331527, lng: 18.031173, closing: '01:00', opening: '11:00', pace: 'fast' },
+      { id: 'hirschenkeller-sveavagen', name: 'Hirschenkeller, Sveavägen', address: 'Sveavägen 61', area: 'Vasastan', type: 'bar', lat: 59.341039, lng: 18.057964, closing: ['01:15', '01:15', '03:15', '01:15', '03:15', '03:15', '01:15'], opening: '11:00', pace: 'fast' },
+      { id: 'holly-bush-bar-and-restaurant', name: 'Holly Bush Bar and Restaurant', address: 'Götgatan 82', area: 'Södermalm', type: 'bar', lat: 59.311415, lng: 18.07437, closing: '01:00', opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'hommage', name: 'Hommage', address: 'Krukmakargatan 22', area: 'Södermalm', type: 'bar', lat: 59.317418, lng: 18.055947, closing: [false, '23:00', '23:00', '23:00', '01:00', '01:00', false], opening: [false, '18:00', '18:00', '18:00', '18:00', '18:00', false], pace: 'fast' },
+      { id: 'honeyhoney', name: 'HoneyHoney', address: 'Folkungagatan 59', area: 'Södermalm', type: 'bar', lat: 59.314711, lng: 18.076306, closing: '01:00', opening: '12:00', pace: 'fast' },
+      { id: 'hop-och-vine', name: 'Hop & Vine', address: 'Sveavägen 14', area: 'Norrmalm', type: 'bar', lat: 59.333964, lng: 18.065233, closing: ['21:00', '23:00', '23:00', '23:00', '23:00', '23:00', '21:00'], opening: ['14:00', '14:00', '14:00', '14:00', '14:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'hosoi', name: 'Hosoi', address: 'Hallgränd 43', area: 'Johanneshov', type: 'bar', lat: 59.292284, lng: 18.078687, closing: [false, false, '23:00', '23:00', '01:00', '01:00', null], opening: [false, false, '17:00', '17:00', '17:00', '17:00', null], pace: 'fast' },
+      { id: 'house-of-q', name: 'House of Q', address: 'Malmvägen 1', area: 'Gärdet', type: 'klubb', lat: 59.347455, lng: 18.110776, closing: [false, '18:00', '18:00', '18:00', '18:00', false, false], opening: [false, '10:00', '10:00', '10:00', '10:00', false, false], pace: 'normal' },
+      { id: 'humble-och-frank', name: 'Humble & Frank', address: 'Sankt Eriksgatan 93', area: 'Vasastan', type: 'bar', lat: 59.342898, lng: 18.038316, closing: '20:00', opening: '10:00', pace: 'fast' },
+      { id: 'humlan', name: 'Humlan', address: 'Sturegatan 10', area: 'Östermalm', type: 'bar', lat: 59.337403, lng: 18.073431, closing: null, opening: null, pace: 'fast' },
+      { id: 'hus-7', name: 'Hus 7', address: 'Styckmästargatan 10', area: 'Johanneshov', type: 'klubb', lat: 59.29257, lng: 18.079904, closing: null, opening: null, pace: 'normal' },
+      { id: 'icebar', name: 'IceBar', address: 'Vasaplan 4', area: 'Norrmalm', type: 'bar', lat: 59.332085, lng: 18.05709, closing: ['23:00', '23:00', '23:00', '23:00', '00:00', '00:00', '21:00'], opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '11:00', '14:00'], pace: 'fast' },
+      { id: 'indigo', name: 'Indigo', address: 'Götgatan 19', area: 'Södermalm', type: 'bar', lat: 59.317744, lng: 18.071676, closing: '01:00', opening: '16:00', pace: 'fast' },
+      { id: 'international', name: 'International', address: 'Drottninggatan 79', area: 'Norrmalm', type: 'bar', lat: 59.337793, lng: 18.057363, closing: '01:00', opening: ['15:00', '15:00', '15:00', '15:00', '15:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'international-bar-hantverkargatan', name: 'International Bar, Hantverkargatan', address: 'Hantverkargatan 36', area: 'Kungsholmen', type: 'bar', lat: 59.329458, lng: 18.040495, closing: '01:00', opening: ['15:00', '15:00', '15:00', '15:00', '15:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'international-bar-norrlandsgatan', name: 'International Bar, Norrlandsgatan', address: 'Norrlandsgatan 23', area: 'Norrmalm', type: 'bar', lat: 59.335653, lng: 18.070925, closing: '03:00', opening: ['15:00', '15:00', '15:00', '15:00', '15:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'japanese-pub-mix', name: 'Japanese Pub Mix', address: 'Norrlandsgatan 18', area: 'Norrmalm', type: 'bar', lat: 59.335033, lng: 18.07132, closing: ['22:00', '00:00', '00:00', '00:00', '01:00', '01:00', false], opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'john-scott-s-kungsgatan', name: 'John Scott’s Kungsgatan', address: 'Kungsgatan 37', area: 'Norrmalm', type: 'bar', lat: 59.335568, lng: 18.064679, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '22:00'], opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '11:00', '12:00'], pace: 'fast' },
+      { id: 'john-scott-s-kungstradgarden', name: 'John Scott’s Kungsträdgården', address: 'Hamngatan 19', area: 'Norrmalm', type: 'bar', lat: 59.332580, lng: 18.071129, closing: ['23:00', '01:00', '03:00', '01:00', '03:00', '03:00', '23:00'], opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '11:00', '11:30'], pace: 'fast' },
+      { id: 'jolo', name: 'Jolo', address: 'Västmannagatan 50', area: 'Vasastan', type: 'bar', lat: 59.341165, lng: 18.048428, closing: ['00:00', '00:00', '00:00', '00:00', '01:00', '01:00', false], opening: ['14:00', '14:00', '14:00', '14:00', '14:00', '13:00', false], pace: 'fast' },
+      { id: 'karamell', name: 'Karamell', address: 'Skeppsbron 36', area: 'Gamla Stan', type: 'bar', lat: 59.323368, lng: 18.075512, closing: ['23:30', '23:30', '23:30', '23:30', '01:00', '01:00', '23:30'], opening: '11:30', pace: 'fast' },
+      { id: 'katarina-olkafe', name: 'Katarina Ölkafé', address: 'Katarina Bangata 27', area: 'Södermalm', type: 'bar', lat: 59.311691, lng: 18.079458, closing: ['00:00', '00:00', '00:00', '00:00', '00:00', '00:00', '22:00'], opening: '16:00', pace: 'fast' },
+      { id: 'kelly-s', name: "Kelly's", address: 'Folkungagatan 49', area: 'Södermalm', type: 'bar', lat: 59.314488, lng: 18.074555, closing: '03:00', opening: '11:00', pace: 'fast' },
+      { id: 'klosters-pub', name: 'Klosters pub', address: 'Hornsgatan 84', area: 'Södermalm', type: 'bar', lat: 59.318016, lng: 18.054478, closing: ['01:00', '03:00', '03:00', '03:00', '03:00', '03:00', '01:00'], opening: ['13:00', '13:00', '13:00', '13:00', '13:00', '11:00', '11:00'], pace: 'fast' },
+      { id: 'klow', name: 'Klow', address: 'Ringvägen 145', area: 'Södermalm', type: 'bar', lat: 59.308987, lng: 18.082133, closing: [false, '23:00', '01:00', '01:00', '01:00', '01:00', '21:00'], opening: [false, '16:00', '16:00', '16:00', '16:00', '16:00', '14:00'], pace: 'fast' },
+      { id: 'kolingen', name: 'Kolingen', address: 'Kornhamnstorg 59', area: 'Gamla Stan', type: 'klubb', lat: 59.322508, lng: 18.072163, closing: [false, false, false, false, '03:00', '03:00', false], opening: [false, false, false, false, '21:00', '21:00', false], pace: 'normal' },
+      { id: 'kollektivet-livet', name: 'Kollektivet Livet', address: 'Stadsgårdsleden', area: 'Södermalm', type: 'bar', lat: 59.31931, lng: 18.078308, closing: [false, '23:00', '01:00', '01:00', '03:00', '03:00', false], opening: [false, '16:00', '16:00', '16:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'krogen-soldaten-svejk', name: 'Krogen Soldaten Švejk', address: 'Östgötagatan 35', area: 'Södermalm', type: 'bar', lat: 59.31442, lng: 18.076731, closing: ['23:00', '23:00', '23:00', '23:00', '00:00', '00:00', '23:00'], opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '15:00', '16:00'], pace: 'fast' },
+      { id: 'krukan', name: 'Krukan', address: 'Rosenlundsgatan 18', area: 'Södermalm', type: 'bar', lat: 59.317119, lng: 18.055328, closing: '01:00', opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'kallaren-peder-muur', name: 'Källaren Peder Muur', address: 'Surbrunnsgatan 27', area: 'Vasastan', type: 'bar', lat: 59.34587, lng: 18.059722, closing: null, opening: null, pace: 'fast' },
+      { id: 'l-a-bar', name: 'L.A. Bar', address: 'Hjälmarsvägen 2', area: 'Östberga', type: 'bar', lat: 59.299809, lng: 18.056677, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '23:00'], opening: ['14:00', '14:00', '14:00', '14:00', '14:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'laika', name: 'Laika', address: 'Långholmsgatan 15', area: 'Södermalm', type: 'bar', lat: 59.316713, lng: 18.033617, closing: [false, false, false, false, '03:00', '03:00', false], opening: [false, false, false, false, '18:00', '18:00', false], pace: 'fast' },
+      { id: 'le-hibou', name: 'Le Hibou', address: 'Arsenalsgatan 6', area: 'Norrmalm', type: 'bar', lat: 59.331486, lng: 18.074699, closing: ['23:00', '23:00', '01:00', '01:00', '01:00', '01:00', '23:00'], opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '15:00', '16:00'], pace: 'fast' },
+      { id: 'legends', name: 'Legends', address: 'Globentorget', area: 'Johanneshov', type: 'bar', lat: 59.294282, lng: 18.083632, closing: null, opening: null, pace: 'fast' },
+      { id: 'lemon', name: 'Lemon', address: 'Scheelegatan 8', area: 'Kungsholmen', type: 'bar', lat: 59.329598, lng: 18.043721, closing: [false, '03:00', '03:00', '03:00', '03:00', '03:00', false], opening: [false, '17:00', '17:00', '17:00', '17:00', '19:00', false], pace: 'fast' },
+      { id: 'leoparden', name: 'Leoparden', address: 'Tegnérgatan 16', area: 'Vasastan', type: 'bar', lat: 59.339907, lng: 18.060858, closing: [false, '23:00', '23:00', '23:00', '01:00', '01:00', false], opening: [false, '17:00', '17:00', '17:00', '16:00', '17:00', false], pace: 'fast' },
+      { id: 'liebling-im-park', name: 'Liebling im Park', address: 'Sankt Paulsgatan 37', area: 'Södermalm', type: 'bar', lat: 59.317395, lng: 18.060812, closing: null, opening: null, pace: 'fast' },
+      { id: 'lilla-hotellbaren', name: 'Lilla hotellbaren', address: 'Götgatan 49-51', area: 'Södermalm', type: 'bar', lat: 59.314411, lng: 18.073954, closing: [false, false, '02:00', '02:00', '02:00', '02:00', false], opening: [false, false, '19:00', '19:00', '17:00', '17:00', false], pace: 'fast' },
+      { id: 'lilla-wien', name: 'Lilla Wien', address: 'Swedenborgsgatan 20', area: 'Södermalm', type: 'bar', lat: 59.314111, lng: 18.064289, closing: '01:00', opening: '11:00', pace: 'fast' },
+      { id: 'lion-bar-hornsgatan', name: 'Lion Bar, Hornsgatan 154', address: 'Hornsgatan 154', area: 'Södermalm', type: 'bar', lat: 59.315877, lng: 18.037475, closing: '01:00', opening: '14:00', pace: 'fast' },
+      { id: 'lion-bar-hornsgatan-55', name: 'Lion Bar, Hornsgatan 55', address: 'Hornsgatan 55', area: 'Södermalm', type: 'bar', lat: 59.31794, lng: 18.056139, closing: [false, false, '23:00', '23:00', '01:00', '01:00', false], opening: [false, false, '14:00', '14:00', '14:00', '14:00', false], pace: 'fast' },
+      { id: 'lion-bar-roslagsgatan', name: 'Lion Bar, Roslagsgatan', address: 'Roslagsgatan 20', area: 'Vasastan', type: 'bar', lat: 59.346468, lng: 18.060087, closing: '01:00', opening: '12:00', pace: 'fast' },
+      { id: 'lion-bar-sveavagen', name: 'Lion Bar, Sveavägen', address: 'Sveavägen 74', area: 'Vasastan', type: 'bar', lat: 59.339789, lng: 18.059881, closing: '03:00', opening: '13:00', pace: 'fast' },
+      { id: 'local-pub-och-eatery', name: 'Local Pub & Eatery', address: 'Ynglingagatan 24', area: 'Vasastan', type: 'bar', lat: 59.348597, lng: 18.045132, closing: null, opening: null, pace: 'fast' },
+      { id: 'loch-ness-taverna', name: 'Loch Ness Taverna', address: 'Wollmar Yxkullsgatan 5B', area: 'Södermalm', type: 'bar', lat: 59.316871, lng: 18.064201, closing: ['23:00', '00:00', '00:00', '00:00', '00:00', '00:00', false], opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'loulou', name: 'Loulou', address: 'Katarinavägen 3', area: 'Södermalm', type: 'bar', lat: 59.319626, lng: 18.07304, closing: [null, null, null, null, null, null, false], opening: [null, null, null, null, null, null, false], pace: 'fast' },
+      { id: 'lucy-s-flower-shop', name: 'Lucy’s Flower Shop', address: 'Birger Jarlsgatan 20', area: 'Östermalm', type: 'bar', lat: 59.336632, lng: 18.071957, closing: [false, '01:00', '01:00', '01:00', '01:00', '01:00', '01:00'], opening: [false, '17:00', '17:00', '17:00', '17:00', '17:00', '17:00'], pace: 'fast' },
+      { id: 'mackinlay-s-inn', name: "MacKinlay's Inn", address: 'Fleminggatan 85', area: 'Kungsholmen', type: 'bar', lat: 59.334431, lng: 18.031795, closing: ['23:00', '00:00', '00:00', '00:00', '01:00', '01:00', '22:00'], opening: ['15:00', '15:00', '15:00', '15:00', '15:00', '15:00', '14:00'], pace: 'fast' },
+      { id: 'map-petite-maison', name: 'MAP Petite Maison', address: 'Vasagatan 38', area: 'Norrmalm', type: 'bar', lat: 59.33287, lng: 18.057633, closing: ['23:00', '23:00', '23:00', '01:00', '01:00', '01:00', '23:00'], opening: ['15:00', '15:00', '15:00', '15:00', '15:00', '13:00', '13:00'], pace: 'fast' },
+      { id: 'medis-kok-och-bar', name: 'Medis kök & bar', address: 'Noe Arksfaret 1', area: 'Södermalm', type: 'bar', lat: 59.315373, lng: 18.071747, closing: ['00:00', '00:00', '00:00', '00:00', '01:30', '01:30', '00:00'], opening: '11:00', pace: 'fast' },
+      { id: 'meta', name: 'Meta', address: 'Osquars Backe 21', area: 'Norra Djurgården', type: 'bar', lat: 59.348058, lng: 18.071402, closing: null, opening: null, pace: 'fast' },
+      { id: 'mikkeller-sodermalm', name: 'Mikkeller Södermalm', address: 'Östgötagatan 33', area: 'Södermalm', type: 'bar', lat: 59.314913, lng: 18.076487, closing: [false, '23:00', '23:00', '23:00', '01:00', '01:00', '22:00'], opening: [false, '15:00', '15:00', '15:00', '15:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'mister-plankstek', name: 'Mister Plankstek', address: 'Folkungagatan 100', area: 'Södermalm', type: 'bar', lat: 59.315225, lng: 18.082415, closing: [null, null, null, null, '01:00', '01:00', null], opening: null, pace: 'fast' },
+      { id: 'moderna-bar', name: 'Moderna bar', address: 'Slupskjulsvägen', area: 'Skeppsholmen', type: 'bar', lat: 59.326139, lng: 18.085084, closing: null, opening: null, pace: 'fast' },
+      { id: 'molly-malone-s', name: "Molly Malone's", address: 'Odengatan 83', area: 'Vasastan', type: 'bar', lat: 59.341932, lng: 18.047822, closing: ['00:00', '01:00', '01:00', '01:00', '01:00', '01:00', '00:00'], opening: '13:00', pace: 'fast' },
+      { id: 'mondo', name: 'Mondo', address: 'Odengatan 47', area: 'Vasastan', type: 'bar', lat: 59.344101, lng: 18.056627, closing: ['22:00', '22:00', '22:30', '22:30', '23:30', '23:30', false], opening: ['17:00', '17:00', '17:00', '17:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'marthas', name: 'Märthas', address: 'Söder Mälarstrandskajen 16', area: 'Södermalm', type: 'bar', lat: 59.321371, lng: 18.056323, closing: ['23:00', '23:00', '23:00', '00:00', '01:00', '01:00', '22:00'], opening: ['16:00', '16:00', '16:00', '16:00', '15:00', '15:00', '14:00'], pace: 'fast' },
+      { id: 'n3rds-video-game-bar', name: 'N3rds Video Game Bar', address: 'Bondegatan 1D', area: 'Södermalm', type: 'bar', lat: 59.312471, lng: 18.075299, closing: '01:00', opening: [null, null, null, null, '17:00', '17:00', null], pace: 'fast' },
+      { id: 'noppe-bar', name: 'Noppe Bar', address: 'Nybrogatan 3', area: 'Östermalm', type: 'klubb', lat: 59.333734, lng: 18.076205, closing: [false, '01:00', '01:00', '02:00', '02:00', '02:00', false], opening: [false, '18:00', '18:00', '18:00', '17:00', '18:00', false], pace: 'normal' },
+      { id: 'norra-brunn', name: 'Norra brunn', address: 'Surbrunnsgatan 33', area: 'Vasastan', type: 'bar', lat: 59.345404, lng: 18.057916, closing: [false, '23:00', '23:00', '23:00', '23:00', '23:00', false], opening: [false, '17:30', '17:30', '17:30', '17:30', '17:30', false], pace: 'fast' },
+      { id: 'norrport', name: 'Norrport', address: 'Roslagsgatan 38', area: 'Vasastan', type: 'bar', lat: 59.348414, lng: 18.05823, closing: ['23:00', '23:00', '23:00', '23:00', '00:00', '00:00', '23:00'], opening: '16:00', pace: 'fast' },
+      { id: 'o-connells', name: "O'Connells", address: 'Stora Nygatan 21C', area: 'Gamla Stan', type: 'bar', lat: 59.324415, lng: 18.069055, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', '00:00'], opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '11:00', '12:00'], pace: 'fast' },
+      { id: 'o-learys-bowling', name: "O'Learys Bowling", address: 'Arenavägen 69', area: 'Johanneshov', type: 'bar', lat: 59.291541, lng: 18.08448, closing: ['23:00', '23:00', '23:00', '00:00', '01:00', '01:00', '23:00'], opening: ['10:30', '10:30', '10:30', '10:30', '10:30', '11:00', '11:00'], pace: 'fast' },
+      { id: 'o-learys-tolv', name: "O'Learys Tolv", address: 'Arenavägen 69', area: 'Johanneshov', type: 'bar', lat: 59.291787, lng: 18.083654, closing: ['23:00', '23:00', '00:00', '00:00', '01:00', '01:00', '23:00'], opening: '11:00', pace: 'fast' },
+      { id: 'o-learys-centralplan', name: "O'Learys, Centralplan", address: 'Centralplan 13', area: 'Norrmalm', type: 'bar', lat: 59.330082, lng: 18.059049, closing: ['22:00', '23:00', '23:00', '23:00', '23:00', '23:00', '22:00'], opening: '11:00', pace: 'fast' },
+      { id: 'o-learys-slojdgatan', name: "O'Learys, Slöjdgatan", address: 'Slöjdgatan 11', area: 'Norrmalm', type: 'bar', lat: 59.334312, lng: 18.061951, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '23:00'], opening: '11:00', pace: 'fast' },
+      { id: 'o-learys-sveavagen', name: "O'Learys, Sveavägen", address: 'Sveavägen 143', area: 'Vasastan', type: 'bar', lat: 59.349863, lng: 18.048807, closing: ['22:00', '22:00', '23:00', '23:00', '01:00', '01:00', '22:00'], opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '11:00', '11:00'], pace: 'fast' },
+      { id: 'old-beefeater-inn', name: 'Old Beefeater Inn', address: 'Götgatan 11', area: 'Södermalm', type: 'bar', lat: 59.31854, lng: 18.071272, closing: ['00:00', '01:00', '01:00', '01:00', '03:00', '03:00', '00:00'], opening: ['14:00', '14:00', '14:00', '14:00', '12:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'old-george-inn', name: 'Old George Inn', address: 'Scheelegatan 12', area: 'Kungsholmen', type: 'bar', lat: 59.3302, lng: 18.044052, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', false], opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'oliver-twist', name: 'Oliver Twist', address: 'Sankt Paulsgatan 7A-B', area: 'Södermalm', type: 'bar', lat: 59.318347, lng: 18.06981, closing: ['22:00', '00:00', '00:00', '01:00', '01:00', '01:00', '22:00'], opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '12:00', '13:00'], pace: 'fast' },
+      { id: 'omnipollos-hatt', name: 'Omnipollos hatt', address: 'Hökens Gata 1A', area: 'Södermalm', type: 'bar', lat: 59.318061, lng: 18.072234, closing: '01:00', opening: '12:00', pace: 'fast' },
+      { id: 'one-tap-bar-och-food', name: 'One Tap Bar & Food', address: 'Katarinavägen 19', area: 'Södermalm', type: 'bar', lat: 59.318917, lng: 18.07698, closing: ['14:00', '14:00', '22:00', '22:00', '23:00', '23:00', false], opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '17:00', false], pace: 'fast' },
+      { id: 'oskar-s-kok-och-bar', name: "Oskar's kök & bar", address: 'Kungstensgatan 27', area: 'Vasastan', type: 'bar', lat: 59.34189, lng: 18.060168, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', false], opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'oxid-bar', name: 'Oxid Bar', address: 'Birger Jarlsgatan 33', area: 'Norrmalm', type: 'klubb', lat: 59.337816, lng: 18.069137, closing: [false, false, '03:00', '03:00', '03:00', '03:00', false], opening: [false, false, '22:00', '22:00', '22:00', '22:00', false], pace: 'fast' },
+      { id: 'paradiso', name: 'Paradiso', address: 'Timmermansgatan 24', area: 'Södermalm', type: 'bar', lat: 59.317508, lng: 18.060243, closing: '01:00', opening: ['17:00', '17:00', '17:00', '17:00', '16:00', '17:00', '17:00'], pace: 'fast' },
+      { id: 'parken-soder', name: 'Parken Söder', address: 'Fatbursgatan 3', area: 'Södermalm', type: 'bar', lat: 59.314531, lng: 18.066601, closing: ['23:00', '01:00', '01:00', '01:00', '01:00', '01:00', '01:00'], opening: ['16:00', '16:00', '16:00', '16:00', '15:00', '14:00', '14:00'], pace: 'fast' },
+      { id: 'paulas', name: 'Paulas', address: 'Humlegårdsgatan 3', area: 'Östermalm', type: 'bar', lat: 59.336046, lng: 18.078169, closing: ['19:00', '19:00', '19:00', '19:00', '19:00', '17:00', false], opening: ['07:30', '07:30', '07:30', '07:30', '07:30', '09:30', false], pace: 'fast' },
+      { id: 'pet-sounds-bar', name: 'Pet Sounds Bar', address: 'Stadsgården 6', area: 'Södermalm', type: 'bar', lat: 59.319572, lng: 18.073467, closing: ['13:30', '23:00', '23:00', '23:00', '01:00', '01:00', false], opening: ['11:30', '16:00', '16:00', '16:00', '16:00', '17:00', false], pace: 'fast' },
+      { id: 'pinocchio-kok-och-bar', name: 'Pinocchio kök och bar', address: 'Östgötagatan 34', area: 'Södermalm', type: 'bar', lat: 59.312992, lng: 18.077167, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', false], opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'pitcher-s', name: "Pitcher's", address: 'Tegnérgatan 1', area: 'Norrmalm', type: 'bar', lat: 59.340792, lng: 18.065108, closing: ['23:00', '00:00', '00:00', '00:00', '01:00', '01:00', '23:00'], opening: ['16:00', '16:00', '16:00', '16:00', '15:00', '13:00', '14:00'], pace: 'fast' },
+      { id: 'polhem', name: 'Polhem', address: 'Ringvägen 153', area: 'Södermalm', type: 'bar', lat: 59.309497, lng: 18.083885, closing: '01:00', opening: ['15:00', '15:00', '15:00', '15:00', '15:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'printz-olhall', name: 'Printz Ölhall', address: 'Arenavägen 69', area: 'Johanneshov', type: 'bar', lat: 59.291193, lng: 18.083836, closing: null, opening: null, pace: 'fast' },
+      { id: 'pub-anchor', name: 'Pub Anchor', address: 'Sveavägen 90', area: 'Vasastan', type: 'bar', lat: 59.34126, lng: 18.058515, closing: '03:00', opening: ['12:30', '12:30', '12:30', '12:30', '12:00', '12:00', '12:30'], pace: 'fast' },
+      { id: 'pub-international', name: 'Pub International', address: 'Mälartorget 13', area: 'Gamla Stan', type: 'bar', lat: 59.323304, lng: 18.068619, closing: '01:00', opening: ['15:00', '15:00', '15:00', '15:00', '15:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'qbm', name: 'QBM', address: 'Brinellvägen 1', area: 'Norra Djurgården', type: 'bar', lat: 59.350075, lng: 18.069182, closing: null, opening: null, pace: 'fast' },
+      { id: 'queen-s-head', name: "Queen's Head", address: 'Drottninggatan 87', area: 'Vasastan', type: 'bar', lat: 59.338814, lng: 18.056701, closing: '01:00', opening: ['16:00', '16:00', '16:00', '16:00', '15:00', '13:00', '13:00'], pace: 'fast' },
+      { id: 'racamaca', name: 'Racamaca', address: 'Wollmar Yxkullsgatan 5B', area: 'Södermalm', type: 'bar', lat: 59.316844, lng: 18.063973, closing: ['22:00', '22:00', '22:00', '22:00', '23:00', '23:00', false], opening: ['17:00', '17:00', '17:00', '17:00', '17:00', '17:00', false], pace: 'fast' },
+      { id: 'replik', name: 'Replik', address: 'Hornsgatan 70', area: 'Södermalm', type: 'bar', lat: 59.318494, lng: 18.058518, closing: [false, '23:00', '23:00', '23:00', '01:00', '01:00', '21:00'], opening: [false, '15:00', '15:00', '15:00', '15:00', '15:00', '13:00'], pace: 'fast' },
+      { id: 'restaurang-carmen', name: 'Restaurang Carmen', address: 'Tjärhovsgatan 14', area: 'Södermalm', type: 'bar', lat: 59.315069, lng: 18.076131, closing: '01:00', opening: '16:00', pace: 'fast' },
+      { id: 'restaurang-hjalmaren', name: 'Restaurang Hjälmaren', address: 'Hjälmarsvägen 43', area: 'Östberga', type: 'bar', lat: 59.296566, lng: 18.052602, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '00:00'], opening: ['10:00', '10:00', '10:00', '10:00', '10:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'retro-bar-och-restaurant-sodermalm-hornstull', name: 'Retro Bar & Restaurant Södermalm/Hornstull', address: 'Hornsgatan 136', area: 'Södermalm', type: 'bar', lat: 59.316503, lng: 18.041899, closing: '01:00', opening: [null, null, '17:00', '17:00', '16:00', '13:00', null], pace: 'fast' },
+      { id: 'retro-bondegatan', name: 'Retro, Bondegatan', address: 'Bondegatan 25', area: 'Södermalm', type: 'bar', lat: 59.313418, lng: 18.082489, closing: '01:00', opening: [null, null, '15:00', '15:00', '15:00', '13:00', null], pace: 'fast' },
+      { id: 'retro-sankt-eriksgatan', name: 'Retro, Sankt Eriksgatan', address: 'Sankt Eriksgatan 22', area: 'Kungsholmen', type: 'bar', lat: 59.33161, lng: 18.031228, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '01:00'], opening: ['14:00', '14:00', '14:00', '14:00', '12:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'retro-sveavagen', name: 'Retro, Sveavägen', address: 'Sveavägen 120', area: 'Vasastan', type: 'bar', lat: 59.344888, lng: 18.055091, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', '00:00'], opening: ['13:00', '13:00', '13:00', '13:00', '12:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'riche-fenix', name: 'Riche Fenix', address: 'Götgatan 40', area: 'Södermalm', type: 'bar', lat: 59.316738, lng: 18.071873, closing: '01:00', opening: [null, '16:00', '16:00', '16:00', '14:00', '12:00', null], pace: 'fast' },
+      { id: 'rock-och-bowl', name: 'Rock & Bowl', address: 'Hornsgatan 54', area: 'Södermalm', type: 'bar', lat: 59.318994, lng: 18.062409, closing: '00:00', opening: '12:00', pace: 'fast' },
+      { id: 'roq', name: 'RoQ', address: 'Gyldéngatan 2', area: 'Vasastan', type: 'bar', lat: 59.34248, lng: 18.052374, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '01:00'], opening: ['17:00', '17:00', '17:00', '17:00', '16:00', '16:00', '17:00'], pace: 'fast' },
+      { id: 'rose', name: 'Rose', address: 'Hamngatan 2', area: 'Norrmalm', type: 'klubb', lat: 59.3331, lng: 18.074938, closing: [false, false, '03:00', false, null, '05:00', '05:00'], opening: [false, false, '22:00', false, null, '23:00', '23:00'], pace: 'normal' },
+      { id: 'rost', name: 'Rost', address: 'Wollmar Yxkullsgatan 52A', area: 'Södermalm', type: 'bar', lat: 59.315647, lng: 18.052746, closing: '23:00', opening: [null, null, null, null, '16:00', '16:00', null], pace: 'fast' },
+      { id: 'savant-bar', name: 'savant bar', address: 'Tegnérgatan 4', area: 'Vasastan', type: 'bar', lat: 59.340566, lng: 18.063347, closing: ['23:00', '00:00', '00:00', '00:00', '00:00', '00:00', '23:00'], opening: ['15:00', '15:00', '15:00', '15:00', '15:00', '13:00', '13:00'], pace: 'fast' },
+      { id: 'shotluckan', name: 'Shotluckan', address: 'Götgatan 68', area: 'Södermalm', type: 'bar', lat: 59.313227, lng: 18.073608, closing: [false, '01:00', '02:00', '02:00', '03:00', '03:00', '01:00'], opening: [false, '18:00', '18:00', '18:00', '16:00', '16:00', '18:00'], pace: 'fast' },
+      { id: 'side-track', name: 'Side Track', address: 'Wollmar Yxkullsgatan 7', area: 'Södermalm', type: 'bar', lat: 59.316758, lng: 18.063267, closing: [false, false, '01:00', '01:00', '01:00', '01:00', false], opening: [false, false, '18:00', '18:00', '18:00', '18:00', false], pace: 'fast' },
+      { id: 'skeppsbar', name: 'Skeppsbar', address: 'Skeppsbron 44', area: 'Gamla Stan', type: 'bar', lat: 59.322318, lng: 18.074082, closing: '03:00', opening: '15:00', pace: 'fast' },
+      { id: 'skybar', name: 'SkyBar', address: 'Vasagatan 1', area: 'Norrmalm', type: 'bar', lat: 59.331453, lng: 18.057959, closing: ['00:00', '00:00', '02:00', '02:00', '02:00', '02:00', '00:00'], opening: ['16:00', '16:00', '16:00', '16:00', '14:00', '14:00', '16:00'], pace: 'fast' },
+      { id: 'slakthuset', name: 'Slakthuset', address: 'Slakthusgatan 6', area: 'Johanneshov', type: 'klubb', lat: 59.291641, lng: 18.079502, closing: [null, null, null, null, '03:00', '03:00', null], opening: [null, null, null, null, '22:00', '22:00', null], pace: 'normal' },
+      { id: 'slaktkyrkan', name: 'Slaktkyrkan', address: 'Styckmästargatan 10', area: 'Johanneshov', type: 'klubb', lat: 59.292423, lng: 18.080131, closing: null, opening: null, pace: 'normal' },
+      { id: 'slm-stockholm', name: 'SLM Stockholm', address: 'Wollmar Yxkullsgatan 18', area: 'Södermalm', type: 'klubb', lat: 59.316737, lng: 18.061479, closing: [false, false, '23:00', false, '02:00', '02:00', false], opening: [false, false, '19:00', false, '22:00', '22:00', false], pace: 'normal' },
+      { id: 'snabba-katten', name: 'Snabba Katten', address: 'Tegnérgatan 16', area: 'Vasastan', type: 'bar', lat: 59.339881, lng: 18.060757, closing: [false, '01:00', '01:00', '01:00', '01:00', '01:00', false], opening: [false, '16:00', '16:00', '16:00', '14:00', '16:00', false], pace: 'fast' },
+      { id: 'snaps', name: 'Snaps', address: 'Götgatan 48', area: 'Södermalm', type: 'bar', lat: 59.315457, lng: 18.072364, closing: [false, false, false, false, '03:15', '03:15', false], opening: [false, false, false, false, '19:00', '19:00', false], pace: 'fast' },
+      { id: 'snovit', name: 'Snövit', address: 'Ringvägen 147', area: 'Södermalm', type: 'bar', lat: 59.309008, lng: 18.082257, closing: [false, '01:00', '01:00', '01:00', '01:00', '01:00', '22:00'], opening: [false, '16:00', '16:00', '16:00', '16:00', '16:00', '16:00'], pace: 'fast' },
+      { id: 'sofia-common', name: 'Sofia common', address: 'Bondegatan 57', area: 'Södermalm', type: 'bar', lat: 59.313783, lng: 18.090643, closing: ['22:00', '22:00', '22:00', '22:00', '23:00', '23:00', '22:00'], opening: ['16:00', '16:00', '16:00', '16:00', '14:00', '14:00', '16:00'], pace: 'fast' },
+      { id: 'sommarbaren', name: 'Sommarbaren', address: 'Långa Gatan 10A', area: 'Djurgården', type: 'bar', lat: 59.323558, lng: 18.098189, closing: null, opening: null, pace: 'fast' },
+      { id: 'southside-pub', name: 'Southside Pub', address: 'Ringvägen 10', area: 'Södermalm', type: 'bar', lat: 59.317447, lng: 18.050052, closing: '01:00', opening: [null, null, null, null, '16:00', '13:00', null], pace: 'fast' },
+      { id: 'st-andrews-inn', name: 'St Andrews Inn', address: 'Nybrogatan 46', area: 'Östermalm', type: 'bar', lat: 59.338825, lng: 18.080816, closing: ['00:00', '00:00', '00:00', '00:00', '01:00', '01:00', '00:00'], opening: ['15:00', '15:00', '15:00', '15:00', '14:00', '13:00', '13:00'], pace: 'fast' },
+      { id: 'stampen', name: 'Stampen', address: 'Stora Gråmunkegränd 7', area: 'Gamla Stan', type: 'bar', lat: 59.325271, lng: 18.067693, closing: [false, '01:00', '01:00', '01:00', '01:00', '01:00', false], opening: [false, '17:00', '17:00', '17:00', '17:00', '14:00', false], pace: 'fast' },
+      { id: 'staybar', name: 'Staybar', address: 'Götgatan 101', area: 'Södermalm', type: 'klubb', lat: 59.307346, lng: 18.077068, closing: null, opening: null, pace: 'normal' },
+      { id: 'stigbergets-fot', name: 'Stigbergets Fot', address: 'Götgatan 5', area: 'Södermalm', type: 'bar', lat: 59.319136, lng: 18.070954, closing: '01:00', opening: [null, null, null, null, '11:30', '12:00', null], pace: 'fast' },
+      { id: 'stockholm-under-stjarnorna', name: 'Stockholm under Stjärnorna', address: 'Regeringsgatan 19', area: 'Norrmalm', type: 'bar', lat: 59.330753, lng: 18.067958, closing: null, opening: null, pace: 'fast' },
+      { id: 'strandbryggan', name: 'Strandbryggan', address: 'Strandvägskajen 27', area: 'Östermalm', type: 'bar', lat: 59.331384, lng: 18.092824, closing: '00:00', opening: '11:30', pace: 'fast' },
+      { id: 'strandhaxan', name: 'Strandhäxan', address: 'Galärvarvsvägen 2', area: 'Östermalm', type: 'bar', lat: 59.33087, lng: 18.093051, closing: null, opening: null, pace: 'fast' },
+      { id: 'stringfellows', name: 'Stringfellows', address: 'Torsgatan 48B', area: 'Vasastan', type: 'bar', lat: 59.341819, lng: 18.037525, closing: ['23:00', '00:00', '00:00', '00:00', '01:00', '01:00', '23:00'], opening: '15:00', pace: 'fast' },
+      { id: 'soder-bar', name: 'Söder Bar', address: 'Ringvägen 125', area: 'Södermalm', type: 'bar', lat: 59.308125, lng: 18.077472, closing: '01:00', opening: '11:00', pace: 'fast' },
+      { id: 'soder-biljarden', name: 'Söder Biljarden', address: 'Bondegatan 18', area: 'Södermalm', type: 'bar', lat: 59.312755, lng: 18.078687, closing: ['23:00', '00:00', '00:00', '00:00', '01:00', '01:00', false], opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'soderhallen-biljard', name: 'Söderhallen Biljard', address: 'Hornsgatan 59B', area: 'Södermalm', type: 'bar', lat: 59.317742, lng: 18.05451, closing: '03:00', opening: '12:00', pace: 'fast' },
+      { id: 'soderkallaren', name: 'Söderkällaren', address: 'Tjärhovsgatan 12', area: 'Södermalm', type: 'bar', lat: 59.31503, lng: 18.075783, closing: '01:00', opening: '16:00', pace: 'fast' },
+      { id: 'sodra-bar', name: 'Södra Bar', address: 'Mosebacke Torg 4', area: 'Södermalm', type: 'klubb', lat: 59.318369, lng: 18.07426, closing: [false, false, false, false, '03:00', '03:00', false], opening: [false, false, false, false, '22:00', '22:00', false], pace: 'normal' },
+      { id: 'sodra-hornan', name: 'Södra hörnan', address: 'Swedenborgsgatan 24', area: 'Södermalm', type: 'bar', lat: 59.313745, lng: 18.064836, closing: '01:00', opening: [null, null, null, null, '15:00', '12:00', null], pace: 'fast' },
+      { id: 'sodra-sidan', name: 'Södra sidan', address: 'Folkungagatan 57', area: 'Södermalm', type: 'bar', lat: 59.314645, lng: 18.075791, closing: '18:00', opening: '11:00', pace: 'fast' },
+      { id: 'takpark-by-urban-deli', name: 'Takpark by Urban Deli', address: 'Sveavägen 46', area: 'Norrmalm', type: 'bar', lat: 59.337182, lng: 18.06276, closing: [false, false, false, false, '22:00', '22:00', false], opening: [false, false, false, false, '16:00', '16:00', false], pace: 'fast' },
+      { id: 'tekniska-hogskolans-studentkar', name: 'Tekniska Högskolans Studentkår', address: 'Drottning Kristinas Väg', area: 'Norra Djurgården', type: 'bar', lat: 59.347227, lng: 18.070974, closing: '23:00', opening: '07:30', pace: 'fast' },
+      { id: 'television-brewing-co', name: 'Television Brewing Co.', address: 'Västmannagatan 69', area: 'Vasastan', type: 'bar', lat: 59.343582, lng: 18.045543, closing: [false, '22:00', '22:00', '22:00', '22:00', '22:00', false], opening: [false, '16:00', '16:00', '16:00', '16:00', '16:00', false], pace: 'fast' },
+      { id: 'the-auld-dub', name: 'The Auld Dub', address: 'Holländargatan 1', area: 'Norrmalm', type: 'bar', lat: 59.335403, lng: 18.061441, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '23:00'], opening: ['15:00', '15:00', '15:00', '15:00', '14:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'the-big-ben', name: 'The Big Ben', address: 'Renstiernas Gata 16', area: 'Södermalm', type: 'bar', lat: 59.315627, lng: 18.083509, closing: ['00:00', '00:00', '00:00', '00:00', '03:00', '03:00', '00:00'], opening: ['11:00', '11:00', '11:00', '11:00', '12:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'the-bishops-arms-bellmansgatan', name: 'The Bishops Arms, Bellmansgatan', address: 'Bellmansgatan 12', area: 'Södermalm', type: 'bar', lat: 59.320033, lng: 18.064697, closing: ['22:00', '23:00', '23:00', '23:00', '01:00', '01:00', '22:00'], opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '15:00', '15:00'], pace: 'fast' },
+      { id: 'the-bishops-arms-odengatan', name: 'The Bishops Arms, Odengatan', address: 'Odengatan 41', area: 'Vasastan', type: 'bar', lat: 59.344492, lng: 18.05821, closing: ['22:00', '23:00', '23:00', '00:00', '01:00', '01:00', '21:00'], opening: ['16:00', '16:00', '16:00', '16:00', '15:00', '15:00', '15:00'], pace: 'fast' },
+      { id: 'the-bishops-arms-sankt-eriksgatan', name: 'The Bishops Arms, Sankt Eriksgatan', address: 'Sankt Eriksgatan 115', area: 'Vasastan', type: 'bar', lat: 59.346607, lng: 18.039749, closing: ['23:00', '23:00', '23:00', '23:00', '00:00', '00:00', '22:00'], opening: ['16:00', '16:00', '16:00', '16:00', '15:00', '16:00', '17:00'], pace: 'fast' },
+      { id: 'the-bishops-arms-tyska-brinken', name: 'The Bishops Arms, Tyska Brinken', address: 'Tyska Brinken 36', area: 'Gamla Stan', type: 'bar', lat: 59.323164, lng: 18.069063, closing: ['22:00', '23:00', '23:00', '23:00', '01:00', '00:00', '22:00'], opening: '16:00', pace: 'fast' },
+      { id: 'the-bishops-arms-vasagatan', name: 'The Bishops Arms, Vasagatan', address: 'Vasagatan 7', area: 'Norrmalm', type: 'bar', lat: 59.332146, lng: 18.057523, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '23:00'], opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'the-bull-and-bear-inn', name: 'The Bull and Bear Inn', address: 'Grev Turegatan 1', area: 'Östermalm', type: 'bar', lat: 59.335194, lng: 18.074611, closing: '03:00', opening: ['16:00', '16:00', '16:00', '16:00', '15:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'the-capital', name: 'The Capital', address: 'Vasagatan 22', area: 'Norrmalm', type: 'bar', lat: 59.330973, lng: 18.059408, closing: ['00:00', '00:00', '00:00', '00:00', '01:00', '01:00', '23:00'], opening: '14:00', pace: 'fast' },
+      { id: 'the-central-bar-folkungagatan', name: 'The Central Bar, Folkungagatan', address: 'Folkungagatan 59', area: 'Södermalm', type: 'bar', lat: 59.314677, lng: 18.076039, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '01:00'], opening: '11:00', pace: 'fast' },
+      { id: 'the-central-bar-gotgatan', name: 'The Central Bar, Götgatan', address: 'Götgatan 84', area: 'Södermalm', type: 'bar', lat: 59.311137, lng: 18.074517, closing: '01:00', opening: '11:00', pace: 'fast' },
+      { id: 'the-churchill-arms', name: 'The Churchill Arms', address: 'Rehnsgatan 8', area: 'Vasastan', type: 'bar', lat: 59.343297, lng: 18.060981, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '20:00'], opening: ['15:00', '15:00', '15:00', '15:00', '15:00', '13:00', '13:00'], pace: 'fast' },
+      { id: 'the-doors', name: 'The Doors', address: 'Odengatan 35', area: 'Vasastan', type: 'bar', lat: 59.344831, lng: 18.059517, closing: ['00:00', '01:00', '01:00', '01:00', '03:00', '03:00', '00:00'], opening: ['15:00', '15:00', '15:00', '15:00', '14:00', '14:00', '14:00'], pace: 'fast' },
+      { id: 'the-flying-dog', name: 'The Flying Dog', address: 'Vasagatan 52', area: 'Norrmalm', type: 'bar', lat: 59.334745, lng: 18.055901, closing: '03:00', opening: ['15:00', '15:00', '15:00', '15:00', '13:00', '13:00', '15:00'], pace: 'fast' },
+      { id: 'the-flying-horse', name: 'The Flying Horse', address: 'Odengatan 44', area: 'Vasastan', type: 'bar', lat: 59.344574, lng: 18.057114, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '01:00'], opening: '11:00', pace: 'fast' },
+      { id: 'the-golden-bar', name: 'The Golden Bar', address: 'Norrmalmstorg 4', area: 'Norrmalm', type: 'bar', lat: 59.333519, lng: 18.073967, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', '00:00'], opening: ['17:00', '17:00', '17:00', '17:00', '16:00', '16:00', '17:00'], pace: 'fast' },
+      { id: 'the-king-s-fox', name: "The King's Fox", address: 'Kungsgatan 24', area: 'Norrmalm', type: 'bar', lat: 59.336065, lng: 18.067184, closing: [false, '23:00', '01:00', '01:00', '03:00', '03:00', '23:00'], opening: [false, '16:00', '16:00', '16:00', '15:00', '13:00', '16:00'], pace: 'fast' },
+      { id: 'the-liffey', name: 'The Liffey', address: 'Stora Nygatan 40-42', area: 'Gamla Stan', type: 'bar', lat: 59.323516, lng: 18.070204, closing: ['23:00', '00:00', '01:00', '01:00', '01:00', '01:00', '00:00'], opening: ['15:00', '15:00', '15:00', '15:00', '11:00', '11:00', '12:00'], pace: 'fast' },
+      { id: 'the-londoner', name: 'The Londoner', address: 'Karlavägen 52', area: 'Östermalm', type: 'bar', lat: 59.339212, lng: 18.081461, closing: '01:00', opening: ['10:00', '10:00', '10:00', '10:00', '10:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'the-mad-hatter', name: 'The Mad Hatter', address: 'Skånegatan 73', area: 'Södermalm', type: 'bar', lat: 59.312668, lng: 18.081739, closing: [false, '22:00', '22:00', '22:00', '00:00', '00:00', '21:00'], opening: [false, '17:00', '17:00', '17:00', '16:00', '15:00', null], pace: 'fast' },
+      { id: 'the-oaken-inn', name: 'The Oaken Inn', address: 'Birger Jarlsgatan 33', area: 'Norrmalm', type: 'bar', lat: 59.337846, lng: 18.069077, closing: ['23:00', '23:00', '23:00', '23:00', '03:00', '03:00', '23:00'], opening: ['16:00', '16:00', '16:00', '16:00', '15:00', '16:00', '16:00'], pace: 'fast' },
+      { id: 'the-old-brewer', name: 'The Old Brewer', address: 'Luntmakargatan 98', area: 'Vasastan', type: 'bar', lat: 59.34409, lng: 18.057229, closing: ['23:00', '23:00', '23:00', '23:00', '23:00', '23:00', '22:00'], opening: ['11:30', '11:30', '11:30', '11:30', '11:30', '12:00', '12:00'], pace: 'fast' },
+      { id: 'the-picts-bar', name: 'The Picts Bar', address: 'Hammarby Allé 125', area: 'Hammarby Sjöstad', type: 'bar', lat: 59.303502, lng: 18.099435, closing: ['23:00', '23:00', '00:00', '00:00', '01:00', '01:00', '23:00'], opening: ['15:00', '15:00', '15:00', '15:00', '15:00', '13:00', '13:00'], pace: 'fast' },
+      { id: 'the-ship', name: 'The Ship', address: 'Sankt Eriksgatan 38', area: 'Kungsholmen', type: 'bar', lat: 59.333869, lng: 18.032518, closing: '00:00', opening: '11:00', pace: 'fast' },
+      { id: 'the-temple-bar', name: 'The Temple Bar', address: 'Kornhamnstorg 55-57', area: 'Gamla Stan', type: 'bar', lat: 59.322704, lng: 18.071814, closing: '03:00', opening: '11:00', pace: 'fast' },
+      { id: 'time', name: 'Time', address: 'Hornsgatan 174', area: 'Södermalm', type: 'bar', lat: 59.315357, lng: 18.033311, closing: '03:00', opening: ['15:00', '15:00', '15:00', '15:00', '15:00', '14:00', '15:00'], pace: 'fast' },
+      { id: 'tolvan', name: 'Tolvan', address: 'Osquars Backe 12', area: 'Norra Djurgården', type: 'bar', lat: 59.347671, lng: 18.073135, closing: null, opening: null, pace: 'fast' },
+      { id: 'tritonia', name: 'Tritonia', address: 'Stora Nygatan 20', area: 'Gamla Stan', type: 'bar', lat: 59.324591, lng: 18.068481, closing: ['22:00', '22:00', '22:00', '22:00', '00:00', '00:00', '21:00'], opening: ['16:00', '16:00', '16:00', '16:00', '11:30', '11:30', '11:30'], pace: 'fast' },
+      { id: 'tudor-arms', name: 'Tudor Arms', address: 'Grevgatan 31', area: 'Östermalm', type: 'bar', lat: 59.334894, lng: 18.085346, closing: ['22:00', '22:00', '23:00', '23:00', '23:00', '23:00', '20:00'], opening: ['16:00', '16:00', '16:00', '16:00', '15:00', '15:00', '15:00'], pace: 'fast' },
+      { id: 'tullen', name: 'Tullen', address: 'Sveavägen 64', area: 'Norrmalm', type: 'bar', lat: 59.338961, lng: 18.060657, closing: '03:00', opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'tweed', name: 'Tweed', address: 'Lilla Nygatan 5', area: 'Gamla Stan', type: 'bar', lat: 59.324393, lng: 18.067999, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', false], opening: ['17:00', '17:00', '17:00', '17:00', '17:00', '17:00', false], pace: 'fast' },
+      { id: 'tyge-och-sessil', name: 'Tyge & Sessil', address: 'Brahegatan 4', area: 'Östermalm', type: 'bar', lat: 59.337084, lng: 18.075603, closing: ['23:00', '01:00', '01:00', '01:00', '01:00', '01:00', '23:00'], opening: '16:00', pace: 'fast' },
+      { id: 'udda', name: 'Udda', address: 'Kocksgatan 19', area: 'Södermalm', type: 'bar', lat: 59.314073, lng: 18.07759, closing: [false, false, '22:00', '22:00', '23:00', '23:00', false], opening: [false, false, '15:00', '15:00', '15:00', '15:00', false], pace: 'fast' },
+      { id: 'ugglan-boule-och-bar', name: 'Ugglan Boule & Bar', address: 'Närkesgatan 6', area: 'Södermalm', type: 'bar', lat: 59.311962, lng: 18.082117, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', false], opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '12:00', false], pace: 'fast' },
+      { id: 'viking-bar', name: 'Viking Bar', address: 'Hornsgatan 35', area: 'Södermalm', type: 'bar', lat: 59.31858, lng: 18.061263, closing: ['00:00', '00:00', '00:00', '00:00', '01:00', '01:00', '23:00'], opening: '14:00', pace: 'fast' },
+      { id: 'vinfolket-drottninggatan', name: 'Vinfolket, Drottninggatan', address: 'Drottninggatan 73A', area: 'Norrmalm', type: 'bar', lat: 59.336789, lng: 18.058347, closing: ['23:00', '23:00', '23:00', '23:00', '23:00', '23:00', false], opening: ['15:00', '15:00', '15:00', '15:00', '13:00', '13:00', false], pace: 'fast' },
+      { id: 'vinfolket-scheelegatan', name: 'Vinfolket, Scheelegatan', address: 'Scheelegatan 2', area: 'Kungsholmen', type: 'bar', lat: 59.329202, lng: 18.043483, closing: ['23:00', '23:00', '23:00', '23:00', '23:00', '23:00', false], opening: ['15:00', '15:00', '15:00', '15:00', '13:00', '13:00', false], pace: 'fast' },
+      { id: 'vita-aperitivo', name: 'Vita Aperitivo', address: 'Fleminggatan 91', area: 'Kungsholmen', type: 'bar', lat: 59.33462, lng: 18.030358, closing: [false, '22:00', '22:00', '22:00', '23:00', '23:00', false], opening: [false, '16:00', '16:00', '16:00', '16:00', '14:00', false], pace: 'fast' },
+      { id: 'voisine', name: 'Voisine', address: 'Erstagatan 21', area: 'Södermalm', type: 'bar', lat: 59.313991, lng: 18.090407, closing: [false, '22:00', '22:00', '22:00', '23:00', '23:00', '22:00'], opening: [false, '17:00', '17:00', '17:00', '17:00', '17:00', '17:00'], pace: 'fast' },
+      { id: 'vastra-skogen', name: 'Västra Skogen', address: 'Johan Enbergs väg 12', area: 'Västra skogen', type: 'bar', lat: 59.347807, lng: 18.003948, closing: '22:00', opening: ['11:30', '11:30', '11:30', '11:30', '12:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'waku-waku', name: 'Waku waku', address: 'Drottninggatan 108', area: 'Vasastan', type: 'bar', lat: 59.338937, lng: 18.056554, closing: ['14:30', '14:30', '22:00', '22:00', '01:00', '01:00', false], opening: ['11:00', '11:00', '17:00', '17:00', '17:00', '11:00', false], pace: 'fast' },
+      { id: 'wirstroms', name: 'Wirströms', address: 'Stora Nygatan 13', area: 'Gamla Stan', type: 'bar', lat: 59.32489, lng: 18.0683, closing: ['01:00', '01:00', '01:00', '01:00', '01:00', '01:00', '00:00'], opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '11:00', '12:00'], pace: 'fast' },
+      { id: 'wirstroms-pub', name: 'Wirströms Pub', address: 'Kungsgatan 7', area: 'Norrmalm', type: 'bar', lat: 59.335954, lng: 18.070218, closing: ['23:00', '23:00', '00:00', '00:00', '03:00', '03:00', '21:00'], opening: ['10:30', '10:30', '10:30', '10:30', '10:30', '12:00', '13:00'], pace: 'fast' },
+      { id: 'yttons', name: 'Yttons', address: 'Skånegatan 90', area: 'Södermalm', type: 'bar', lat: 59.312479, lng: 18.081892, closing: '01:00', opening: '16:00', pace: 'fast' },
+      { id: 'zinkens-krog', name: 'Zinkens Krog', address: 'Ringvägen 14', area: 'Södermalm', type: 'bar', lat: 59.316886, lng: 18.050352, closing: ['00:00', '01:00', '01:00', '01:00', '01:00', '01:00', '00:00'], opening: ['15:00', '15:00', '15:00', '15:00', '13:00', '12:00', '13:00'], pace: 'fast' },
+      { id: 'asens-krog', name: 'Åsens krog', address: 'Sedelvägen 11', area: 'Hägerstensåsen', type: 'bar', lat: 59.296126, lng: 17.983847, closing: ['22:00', '22:00', '22:00', '22:00', '23:00', '23:00', '22:00'], opening: ['10:00', '10:00', '10:00', '10:00', '10:00', '10:00', '12:00'], pace: 'fast' },
+      { id: 'algen', name: 'Älgen', address: 'Långholmsgatan 42', area: 'Södermalm', type: 'bar', lat: 59.314877, lng: 18.033889, closing: null, opening: null, pace: 'fast' },
+      { id: 'olbaronerna', name: 'Ölbaronerna', address: 'Österlånggatan 28', area: 'Gamla Stan', type: 'bar', lat: 59.32376, lng: 18.073627, closing: ['21:00', '23:00', '23:00', '23:00', '23:00', '01:00', '20:30'], opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '12:00', '16:00'], pace: 'fast' },
+      { id: 'olkontainen', name: 'Ölkontainen', address: 'Djurgårdsvägen 38', area: 'Djurgården', type: 'bar', lat: 59.326824, lng: 18.093806, closing: null, opening: null, pace: 'fast' },
+      { id: 'olstugan', name: 'Ölstugan', address: 'Gullmarsplan 8', area: 'Johanneshov', type: 'bar', lat: 59.298145, lng: 18.079215, closing: ['00:00', '00:00', '01:00', '01:00', '01:00', '01:00', '00:00'], opening: ['13:00', '13:00', '13:00', '13:00', '11:00', '11:00', '13:00'], pace: 'fast' },
+      { id: 'olstugan-tullen-hantverkargatan', name: 'Ölstugan Tullen, Hantverkargatan', address: 'Hantverkargatan 26', area: 'Kungsholmen', type: 'bar', lat: 59.329139, lng: 18.042826, closing: ['01:00', '01:00', '01:00', '01:00', '03:00', '03:00', '01:00'], opening: ['16:00', '16:00', '16:00', '16:00', '16:00', '12:00', '12:00'], pace: 'fast' },
+      { id: 'olstugan-tullen-hornsgatan', name: 'Ölstugan Tullen, Hornsgatan', address: 'Hornsgatan 143', area: 'Södermalm', type: 'bar', lat: 59.31515, lng: 18.034956, closing: '01:00', opening: ['15:00', '15:00', '15:00', '15:00', '15:00', '12:00', '12:00'], pace: 'fast' }
     ];
 
     // Stängda för säsong, ombyggnad eller oklart läge (uppgifter från användaren 2026-11-03). Döljs överallt: karta,
@@ -501,7 +506,11 @@ import './style.css';
       'cafe-opera': 'Stänger vid nyår 2026/27 till 2032: Operahuset renoveras (koket.se, metromode.se, 2026-11-22)',
       'end-nightclub': 'Stänger vid nyår 2026/27 till 2032: Operahuset renoveras (koket.se, 2026-11-22)',
       'tradgarden': 'Sommarklubb, säsongstängd; vintertid är det Under Bron (thatsup.se, nightli.se, 2026-11-22)',
-      'drama': 'Oklart: ingen aktuell källa hittades (2026-11-22)'
+      'drama': 'Oklart: ingen aktuell källa hittades (2026-11-22)',
+      'bar-brooklyn': 'Stängt för gott: lokalen är nu Debaser Nova (Mitt i, 2025; kontrollerat 2026-11-30)',
+      'florabaren': 'Stängt för gott enligt Google (kontrollerat 2026-11-30)',
+      'mister-plankstek': 'Stängt för gott enligt Thatsup, juli 2026 (kontrollerat 2026-11-30)',
+      'spice99': 'Stängt på Götgatan 99, öppnar vid Mälarterrassen i december 2026 (thatsup.se, 2026-11-30)'
     };
     for (var _hv = VENUES.length - 1; _hv >= 0; _hv--) if (HIDDEN_VENUES[VENUES[_hv].id]) VENUES.splice(_hv, 1);
     // Uppslag per id: getVenueById körs tusentals gånger per omritning, VENUES.find gick igenom ~300 ställen varje gång.
@@ -598,6 +607,39 @@ import './style.css';
         return k.dow === key.dow && Math.min(dh, 24 - dh) <= 1;
       }).map(function(x) { return x.rate; });
       return matching.length >= 3 ? { rate: median(matching), n: matching.length } : null;
+    }
+
+    // Kvällens köstart ("Brukar få kö runt 23:30 på fredagar"): första halvtimmen räknat från 12:00 kvällen `dow`
+    // (0 = måndag, natten hör till dagen den började, som nightIndex) där kön var minst medellång i minst hälften av de
+    // kvällar som har mätningar i den halvtimmen, och i minst två kvällar — en enda kväll är ingen vana. Kräver mätningar
+    // från minst 3 kvällar den veckodagen, annars null. Nivån räknas ur antalet och takten, som "Brukar vara …".
+    // rows: report_history-rader (venue_id, people_ahead, created_at) från tidigare kvällar.
+    function queueStartFor(venueId, dow, rows) {
+      var v = getVenueById(venueId);
+      if (!v) return null;
+      var nights = {}, slots = [];
+      rows.forEach(function(r) {
+        if (r.venue_id !== venueId || r.people_ahead == null) return;
+        var t = new Date(r.created_at), start = new Date(t.getTime() - 12 * 3600 * 1000);
+        if ((start.getDay() + 6) % 7 !== dow) return;
+        var night = start.toDateString(), slot = Math.floor(((t.getHours() + 12) % 24 * 60 + t.getMinutes()) / 30);
+        var lvl = waitToStatus({ ahead: r.people_ahead, mins: r.people_ahead / PACE_RATE[v.pace], full: false });
+        var c = (slots[slot] = slots[slot] || {})[night] = slots[slot][night] || { q: 0, n: 0 };
+        c.n++;
+        if (lvl === 'medium' || lvl === 'long') c.q++;
+        nights[night] = true;
+      });
+      if (Object.keys(nights).length < 3) return null;
+      for (var i = 0; i < 48; i++) {
+        if (!slots[i]) continue;
+        var perNight = Object.values(slots[i]);
+        var queued = perNight.filter(function(c) { return c.q * 2 >= c.n && c.q > 0; }).length;
+        if (queued >= 2 && queued * 2 >= perNight.length) {
+          var m = (i * 30 + 12 * 60) % 1440;
+          return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+        }
+      }
+      return null;
     }
 
     // now/hist kan anges för att räkna om en tidigare tidpunkt (kalibrering); annars just nu. Utan angiven tid tåls två
@@ -830,8 +872,8 @@ import './style.css';
     function timeAgo(dateString) {
       var mins = Math.floor((new Date() - new Date(dateString)) / 60000);
       if (mins < 1) return 'nyss';
-      if (mins < 60) return mins + ' min sedan';
-      return Math.floor(mins / 60) + ' tim sedan';
+      if (mins < 60) return 'för ' + mins + ' min sedan';
+      return 'för ' + Math.floor(mins / 60) + ' tim sedan';
     }
 
     function showToast(msg) {
@@ -878,6 +920,7 @@ import './style.css';
 
     var favorites = JSON.parse(localStorage.getItem('qb_favorites') || '[]');
     function isFavorite(venueId) { return favorites.indexOf(venueId) > -1; }
+    var shortAlerts = JSON.parse(localStorage.getItem('qb_short_alerts') || '[]'); // "Säg till när kön är kort", se vcToggleShortAlert
 
     var activeVenue = null;
     var _vcReturnFocus = null; // elementet som hade fokus innan venue-kortet öppnades
@@ -885,28 +928,72 @@ import './style.css';
 
     // Kvällens stängningstid: 'HH:MM', false = stängt hela kvällen, null = okänd. `closing` i VENUES är en tid för alla
     // dagar eller sju värden måndag–söndag (ur OSM:s opening_hours). Natten hör till dagen den började: lördag 02:00 är
-    // fredagens natt, samma gräns vid lunch som minutesToClose. Testläget föreställer en fredagskväll.
+    // fredagens natt, samma gräns vid lunch som minutesToClose. Testläget föreställer en fredagskväll. Ett ställe som
+    // redan öppnat för dagen före lunch (morningOpen) är i dagens kväll, inte gårdagens natt.
     function closingTonight(venue) {
       if (!venue || !Array.isArray(venue.closing)) return venue ? venue.closing : null;
-      var d = new Date();
-      if (_testNightMin !== null) return venue.closing[4];
-      if (d.getHours() < 12) d.setDate(d.getDate() - 1);
-      return venue.closing[(d.getDay() + 6) % 7];
+      return venue.closing[venueNight(venue) % 7];
     }
-    // "Stängde 03:00", eller bara "Stängt" en kväll stället inte öppnar alls.
+    function venueNight(venue) { return nightIndex() + (morningOpen(venue) ? 1 : 0); }
+    // Kvällens öppningstid, samma form och samma kväll som closingTonight. isClosed använder den via opensLater och
+    // morningOpen; okänd (null) ändrar ingenting.
+    function openingTonight(venue) { return openingOn(venue, venueNight(venue)); }
+    // Öppning en viss kväll (0 = måndag, 7 = nästa måndag). Objekt utan `opening` (testernas) ger null.
+    function openingOn(venue, i) {
+      var o = venue ? venue.opening : null;
+      return Array.isArray(o) ? o[i % 7] : o == null ? null : o;
+    }
+    // 'HH:MM' som minuter efter midnatt; före 06:00 räknas som nästa dygn (Neu öppnar '00:00' = 24:00), som stängningen.
+    function clockToMin(t) {
+      if (typeof t !== 'string') return null;
+      var h = parseInt(t, 10), m = parseInt(t.slice(3), 10) || 0;
+      return isNaN(h) ? null : (h < 6 ? h + 24 : h) * 60 + m;
+    }
+    // Ikväll, före den kända öppningen: tiden ('17:00'), annars null. Från lunch; före lunch hör klockan till gårdagens natt.
+    // Testläget (fredag 23:00) räknar inte öppningen: testdatans Neu öppnar först 00:00 och skulle stå stängd.
+    function opensLater(venue) {
+      var o = openingTonight(venue), at = clockToMin(o), now = clockMinutes();
+      return _testNightMin === null && at !== null && now >= 12 * 60 && now < at ? o : null;
+    }
+    // Öppnar före lunch (Cadierbaren 07:00) och har redan öppnat idag. Natten hör annars till gårdagen, vars stängning
+    // sedan länge passerat: klockan 10 stod den stängd fast den var öppen.
+    function morningOpen(venue) {
+      var at = clockToMin(openingOn(venue, nightIndex() + 1)), now = clockMinutes();
+      return at !== null && at < 12 * 60 && now < 12 * 60 && now >= at;
+    }
+    // Veckodagen (0 = måndag) för kvällen vi är i: före lunch hör klockan till gårdagens natt. Testläget är en fredag.
+    function nightIndex() {
+      if (_testNightMin !== null) return 4;
+      var d = new Date();
+      if (d.getHours() < 12) d.setDate(d.getDate() - 1);
+      return (d.getDay() + 6) % 7;
+    }
+    // "Öppnar 17:00" före kvällens öppning, "Stängde 03:00", eller bara "Stängt" en kväll stället inte öppnar alls.
     function closedText(venue) {
+      var later = opensLater(venue);
+      if (later) return 'Öppnar ' + later;
       if (clubDaytime(venue) && clockMinutes() >= 12 * 60) return 'Öppnar ikväll';
       var c = closingTonight(venue);
       return c ? 'Stängde ' + c : 'Stängt';
+    }
+    // Kortets tillägg till closedText. Före kvällens öppning: när kvällen slutar ("Öppnar 17:00 · stänger 03:00", en rad
+    // i stället för en till om öppningen). Annars nästa kvälls öppning, om tiden är känd; en stängd morgondag ger ingen tid.
+    function nextOpeningText(venue) {
+      var c = closingTonight(venue);
+      if (opensLater(venue)) return c ? ' · stänger ' + c : '';
+      if (clubDaytime(venue) && clockMinutes() >= 12 * 60) return '';
+      var o = openingOn(venue, nightIndex() + 1);
+      return o ? ' · öppnar ' + o : '';
     }
     function clockMinutes() {
       var d = new Date();
       return _testNightMin !== null ? _testNightMin : d.getHours() * 60 + d.getMinutes();
     }
-    // Vi vet bara när ställena stänger, inte när de öppnar. En nattklubb (stänger efter midnatt) har ingen kö 06–20, men
-    // räknades som öppen hela dagen: "Bäst nu: Drama · Ingen kö" klockan 14. Barer kan ha öppet på dagen och lämnas.
+    // Klubbar utan känd öppning (den saknas för många): en nattklubb (stänger efter midnatt) har ingen kö 06–20, men
+    // räknades som öppen hela dagen: "Bäst nu: Drama · Ingen kö" klockan 14. Med känd öppning gäller den (opensLater).
+    // Barer kan ha öppet på dagen och lämnas.
     function clubDaytime(venue) {
-      if (!venue || venue.type !== 'klubb') return false;
+      if (!venue || venue.type !== 'klubb' || openingTonight(venue)) return false;
       var c = closingTonight(venue), h = c ? parseInt(c, 10) : NaN;
       var now = clockMinutes();
       return (c === null || h < 6) && now >= 6 * 60 && now < 20 * 60; // utan känd stängningstid: anta nattklubb
@@ -923,7 +1010,7 @@ import './style.css';
       if (isNaN(h)) return null;
       var total = h < 6 ? (h + 24) * 60 + m : h * 60 + m;
       var d = new Date(), nowMin = _testNightMin !== null ? _testNightMin : d.getHours() * 60 + d.getMinutes();
-      if (nowMin < 12 * 60) nowMin += 1440;
+      if (nowMin < 12 * 60 && !morningOpen(venue)) nowMin += 1440; // före lunch: gårdagens natt, om inte dagen börjat
       return total - nowMin;
     }
     // Testläget föreställer en kväll: testdatan är rapporter från "nu", vid barer som stänger 01:00–05:00. Klockan 10 på
@@ -931,17 +1018,21 @@ import './style.css';
     // efter midnatt), satt där testläget slås på. null = verklig klocka.
     var _testNightMin = null;
 
-    // Stängt från stängningstiden fram till lunch, och hela kvällen en dag stället inte öppnar. Ett stängt ställe har
-    // ingen kö att visa: ingen väntetid, ingen pill, ingen "gå hit".
+    // Stängt från stängningstiden fram till lunch, från lunch fram till kvällens kända öppning, och hela kvällen en dag
+    // stället inte öppnar. Ett ställe som öppnar före lunch är öppet från dess öppning (closingTonight/morningOpen). Ett
+    // stängt ställe har ingen kö att visa: ingen väntetid, ingen pill, ingen "gå hit".
     function isClosed(venue) {
       var left = minutesToClose(venue);
-      return (left !== null && left <= 0) || clubDaytime(venue);
+      return (left !== null && left <= 0) || !!opensLater(venue) || clubDaytime(venue);
     }
 
     // Barer/Klubbar: ett val för hela appen (setVenueType). Kartan, listan och "Bäst nu" visar samma ställen, annars såg man
     // 30 klubbar på kartan och 292 rader i listan. Live-flödet filtreras inte: det är vad som händer just nu, överallt.
     var _venueType = 'all'; // 'all' | 'bar' | 'klubb'
     function venueTypeMatches(v) { return _venueType === 'all' || (!!v && v.type === _venueType); }
+    // "Öppet nu" (toggleOpenNow): samma knapp på kartan och i listan, och samma val i båda. Ovanpå Barer/Klubbar.
+    var _openNow = false;
+    function venueShown(v) { return venueTypeMatches(v) && !(_openNow && isClosed(v)); }
 
     // A — vad som hänt. Den senaste mätningen med antal jämförs med den senaste som är minst 10 min äldre, i det som
     // faktiskt rapporterades (antal framför), med klockslag: "23:02 → 23:14 · 10–25 → 25–50". Två personer som rapporterar
@@ -992,7 +1083,7 @@ import './style.css';
       }).join('');
       return '<button class="vc-reps-toggle" aria-expanded="' + _vcListOpen + '" onclick="toggleVcReports()">' +
         '<span>Visa rapporter (' + rows.length + ')</span>' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>' +
         '<ul class="vc-reps"' + (_vcListOpen ? '' : ' hidden') + '>' + body + '</ul>';
     }
 
@@ -1119,6 +1210,8 @@ import './style.css';
     // Öppnar kortet för ett ställe: på kartan som kapsel vid stället, annars under raden (row: den man tryckte på).
     function openVenueCard(venue, source, row) {
       if (_touring && _tourStep === 'venue') tourVenueTapped(venue);
+      // Ett ställe som öppnas ur listan medan man sökt där hamnar under "Senaste".
+      if (source === 'explore' && document.getElementById('explore-search').value.trim()) saveRecent({ kind: 'venue', id: venue.id });
       console.log('[QueueBar] openVenueCard:', venue.id, '| källa:', source || 'lista');
       var card = vcCard(), onMap = currentScreen === 'home';
       if (!onMap) row = row || document.querySelector('#screen-' + currentScreen + ' [data-venue="' + venue.id + '"]');
@@ -1224,15 +1317,22 @@ import './style.css';
         } else if (est.ahead && est.confirmed) subParts.push(aheadBucket(est.ahead).label + ' personer i kö');
         // Färre än CONFIRM_PEOPLE överens: säg hur långt det är kvar till en väntetid (färgen för få rapporter), inte
         // att siffran är osäker. Antal i kö står redan stort ovanför.
-        // "N av 3 rapporter" lästes som antal rapporter och sa emot "Visa rapporter (2)": det är personer som är överens.
-        if (!est.confirmed) { if (!est.conflict) subParts.push(est.agree + (est.agree === 1 ? ' person' : ' personer') + ' överens · minuter när ' + CONFIRM_PEOPLE + ' är det'); }
+        // Kort: hur många som är överens och när minuterna visas. est.agree räknar personer, inte rapporter.
+        if (!est.confirmed) { if (!est.conflict) subParts.push(est.agree + ' av ' + CONFIRM_PEOPLE + ' personer överens'); }
         else subParts.push(nMedian >= 2 ? nMedian + ' rapporter senaste 20 min' : 'enligt senaste rapporten');
       }
       if (est && est.confirmed && !est.full && est.ahead && est.source !== 'live') subParts.push(est.source === 'history' ? 'enligt tidigare kvällar' : 'uppskattning');
       if (reports[0]) subParts.push('senast ' + timeAgo(reports[0].created_at)); // hur gammal siffran är, alltid
       if (minsOld >= 15 && minsOld < 45) subParts.push('kan vara gammal');
-      document.getElementById('vc-sub').textContent = closed ? closedText(venue)
-        : waitText ? subParts.join(' · ') : 'Ingen färsk rapport';
+      // Kvällens köstart ur historiken (queueStartHint). Inte när stället stängt för kvällen; före öppningen hjälper den att
+      // välja tid. Passerad och med färsk data är den bara ett mönster: sist på den lugna raden, annars under siffran.
+      var toClose = minutesToClose(venue);
+      var hint = toClose !== null && toClose <= 0 ? null : queueStartHint(venue);
+      var hintLow = !!hint && !!waitText &&
+        (clockMinutes() + 720) % 1440 >= (parseInt(hint.at, 10) * 60 + parseInt(hint.at.slice(3), 10) + 720) % 1440;
+      var subText = closed ? closedText(venue) + nextOpeningText(venue) : waitText ? subParts.join(' · ') : 'Ingen färsk rapport';
+      if (hint && !hintLow) subText = subText ? subText + ' · ' + hint.text.toLowerCase() : hint.text;
+      document.getElementById('vc-sub').textContent = subText;
 
       // Ställets egen rad, under det besökarna rapporterat. Stängt: kvällens rad gäller inte längre.
       var note = closed ? null : _venueNotes[venue.id];
@@ -1240,20 +1340,26 @@ import './style.css';
       var noteLines = note ? [[note.entry && 'Insläpp ' + lower(note.entry), note.guestlist && 'Gästlista ' + lower(note.guestlist)]
         .filter(Boolean).join(' · '), note.tonight].filter(Boolean) : [];
       document.getElementById('vc-from').innerHTML = noteLines.length
-        ? '<div class="vc-from-label">Från stället <span aria-hidden="true">✓</span></div>' +
+        ? '<div class="vc-from-label">Från stället</div>' +
           noteLines.map(function(l) { return '<div>' + escapeHtml(l) + '</div>'; }).join('')
         : '';
 
-      // Resten på en lugn rad: stängning och hur många som är på väg. Klockslaget för senaste rapporten bara när det
+      // Resten på en lugn rad: kvällens tider och hur många som är på väg. Klockslaget för senaste rapporten bara när det
       // är den enda — med fler står tiderna redan i ändringsraden och listan under.
       var meta = [];
-      var toClose = minutesToClose(venue);
       if (!closed) {
         // Klockslaget för senaste rapporten står redan som "senast N min sedan" under siffran.
-        if (toClose !== null) meta.push('Stänger ' + closingTonight(venue) + (toClose <= 90 ? ' (om ' + toClose + ' min)' : ''));
+        // Kvällens tider: "Öppet 17:00–03:00", utan känd öppning bara stängningen. Före öppningen är kortet stängt och
+        // säger "Öppnar 17:00 · stänger 03:00" under namnet (closedText, nextOpeningText).
+        var c = closingTonight(venue), o = openingTonight(venue);
+        if (toClose !== null) {
+          meta.push(o ? 'Öppet ' + o + '–' + c + (toClose <= 90 ? ' · stänger om ' + toClose + ' min' : '')
+            : 'Stänger ' + c + (toClose <= 90 ? ' (om ' + toClose + ' min)' : ''));
+        }
         var omwN = onMyWayCount(venue.id);
         if (omwN) meta.push(omwN + ' på väg');
       }
+      if (hintLow) meta.push(meta.length ? hint.text.toLowerCase() : hint.text);
       document.getElementById('vc-meta').textContent = meta.join(' · ');
 
       // Om du går nu: när du är framme och kön då. Samma prognos och ordval som "På väg"-bannern. Stänger stället innan
@@ -1299,6 +1405,7 @@ import './style.css';
       document.getElementById('vc-area').textContent = venue.area + ' · ' + venueTypeLabel(venue.type) + (km !== null ? ' · ' + formatDistance(km) : '');
       var favBtn = document.getElementById('vc-fav');
       if (favBtn) { favBtn.classList.toggle('fav', isFavorite(venue.id)); favBtn.setAttribute('aria-pressed', isFavorite(venue.id) ? 'true' : 'false'); }
+      renderShortAlertBtn(venue.id);
     }
 
     // Kortets knappar — activeVenue är modul-lokal, så inline-onclick går via dessa
@@ -1309,6 +1416,33 @@ import './style.css';
       toggleFavorite(event, activeVenue.id);
       event.currentTarget.classList.toggle('fav', isFavorite(activeVenue.id));
       event.currentTarget.setAttribute('aria-pressed', isFavorite(activeVenue.id) ? 'true' : 'false');
+    }
+
+    // "Säg till när kön är kort" (qb_short_alerts): en notis bara när kön på stället BLIR kort eller försvinner
+    // (shortAlertFor i notify-favorites). Servern får listan med favoriterna (savePushSubscription). Intryckt bara när
+    // notiserna är på, för annars kommer ingen notis.
+    function shortAlertOn(id) { return shortAlerts.indexOf(id) > -1 && pushState() === 'on'; }
+    function renderShortAlertBtn(id) {
+      var btn = document.getElementById('vc-short');
+      if (!btn) return;
+      btn.hidden = IS_NATIVE_APP; // shortcut: webbpush finns inte i appskalet (som Notiser i Profil); visa när APNs finns.
+      btn.classList.toggle('fav', shortAlertOn(id)); // samma ifyllda stil som stjärnan (.vc-fav.fav)
+      btn.setAttribute('aria-pressed', shortAlertOn(id) ? 'true' : 'false');
+    }
+    async function vcToggleShortAlert() {
+      var v = activeVenue;
+      if (!v) return;
+      var was = shortAlertOn(v.id), msg = was ? 'Ingen notis om ' + v.name + ' längre' : 'Vi säger till när kön på ' + v.name + ' är kort';
+      shortAlerts = shortAlerts.filter(function(id) { return id !== v.id; });
+      if (!was) shortAlerts.push(v.id);
+      if (was || pushState() === 'on') { showToast(msg); syncPushFavorites(); }
+      else {
+        // Samma väg som Notiser i Profil: tillåtelse, prenumeration och listorna sparas; msg blir bekräftelsen.
+        await togglePushNotifications(msg);
+        if (pushState() !== 'on') shortAlerts.pop(); // nekad, inte på hemskärmen osv.: togglePushNotifications sa varför
+      }
+      try { localStorage.setItem('qb_short_alerts', JSON.stringify(shortAlerts)); } catch(e) {}
+      renderShortAlertBtn(v.id);
     }
 
     // Stänger: kapseln krymper tillbaka in i pillen (eller tonar ut om stället inte syns), raden fälls ihop.
@@ -1346,7 +1480,8 @@ import './style.css';
       _vcMode = null;
       card.classList.remove('vc--map', 'vc--inline', 'vc--open');
       // Ljus vred kartan, och den går inte att vrida tillbaka med fingrarna (dragRotate är av).
-      if (wasMap && map) { unlightBuildings(); if (map.getBearing()) map.easeTo({ bearing: 0, duration: 500 }); }
+      // Lutningen tillbaka till startkamerans 28°: kartan blev annars kvar på 45–60° resten av kvällen, med fler hus att rita.
+      if (wasMap && map) { unlightBuildings(); if (map.getBearing() || map.getPitch() > 28) map.easeTo({ bearing: 0, pitch: Math.min(map.getPitch(), 28), duration: 500 }); }
       document.body.appendChild(card);
       // Fokus tillbaka dit det kom ifrån: knappen eller kartan som öppnade kapseln, raden som fälldes ut.
       if (wasMap && _vcReturnFocus && document.contains(_vcReturnFocus)) _vcReturnFocus.focus({ preventScroll: true });
@@ -1399,15 +1534,16 @@ import './style.css';
       if (!card) return;
       var best = computeBestNow();
       if (!best) {
-        var text = _loadState === 'error' ? 'Ingen kontakt med servern'
+        // Toasten säger redan "Får ingen kontakt"; här bara det den inte säger.
+        var text = _loadState === 'error' ? (allReports.length ? 'Köerna kan vara gamla' : 'Inga köer att visa')
           : _loadState !== 'ok' ? 'Hämtar rapporter…'
           // "Bäst nu" kräver att tre är överens (en person ska inte kunna skicka alla dit): säg det, i stället för att
           // påstå att ingen rapporterat kort kö när listan visar "Ingen kö" från två personer.
-          : allReports.some(isQueueReport) ? 'Ingen kort kö som tre personer är överens om just nu' : 'Inga rapporter senaste 45 min';
+          : allReports.some(isQueueReport) ? 'Ingen säker kort kö just nu' : 'Inga rapporter senaste 45 min';
         card.innerHTML = '<button class="bn-card" onclick="showScreen(\'explore\')">' +
           '<span class="bn-eyebrow">Bäst nu</span>' +
           '<span class="bn-empty-text">' + text + '</span>' +
-          '<span class="bn-cta">Se alla ställen →</span>' +
+          '<span class="bn-cta">Öppna listan</span>' +
           '</button>';
         return;
       }
@@ -1433,6 +1569,95 @@ import './style.css';
 
     renderBestNowCard();
 
+    // ── Senaste sökningar ───────────────────────────────────────────────────
+    // En gemensam historik för kartans, listans och Rapporteras sök: det man valde ur en sökning, nyast först. Bara på
+    // telefonen (qb_recent_searches); "Radera min data" tömmer den med resten av localStorage.
+    var RECENT_KEY = 'qb_recent_searches';
+    function readRecent() {
+      try {
+        var list = JSON.parse(localStorage.getItem(RECENT_KEY));
+        return Array.isArray(list) ? list.filter(function(r) { return r && (r.kind === 'venue' ? typeof r.id === 'string' : r.kind === 'area' && typeof r.area === 'string'); }) : [];
+      } catch (e) { return []; } // trasig JSON: börja om tomt i stället för att sökfälten slutar fungera
+    }
+    function saveRecent(entry) {
+      if (_touring) return; // rundturens övningsval är inga riktiga sökningar
+      var same = function(r) { return r.kind === entry.kind && (r.id || r.area) === (entry.id || entry.area); };
+      var list = [entry].concat(readRecent().filter(function(r) { return !same(r); })).slice(0, 5);
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+    // Raderna under "Senaste", i samma stil som kartans träffar. Ställen som inte längre finns (dolda) hoppas över; tom
+    // sträng när inget finns att visa, och alltid under rundturen.
+    function recentHtml(idPrefix, venuesOnly) {
+      if (_touring) return '';
+      var rows = readRecent().map(function(r) {
+        if (r.kind === 'area') {
+          return venuesOnly ? '' : '<div class="msearch-row" data-kind="area" data-key="' + escapeHtml(r.area) + '" onmousedown="pickRecent(this)">' +
+            '<div class="msearch-dot msearch-dot--area"></div><div class="msearch-name">' + escapeHtml(r.area) + '</div>' +
+            '<div class="msearch-meta">Område</div></div>';
+        }
+        var v = getVenueById(r.id);
+        return !v ? '' : '<div class="msearch-row" data-kind="venue" data-key="' + v.id + '" onmousedown="pickRecent(this)">' +
+          '<div class="msearch-dot" style="background:' + getStatusColor(computeStatus(v.id, allReports)) + '"></div>' +
+          '<div class="msearch-name">' + v.name + '</div><div class="msearch-meta">' + v.area + ' · ' + venueTypeLabel(v.type) + '</div></div>';
+      }).filter(Boolean);
+      if (!rows.length) return '';
+      return '<div class="msearch-head"><span>Senaste</span><button class="msearch-clear" onmousedown="clearRecent(this)">Rensa</button></div>' +
+        rows.map(function(row, i) { return row.replace('<div class="msearch-row"', '<div class="msearch-row" role="option" id="' + idPrefix + i + '"'); }).join('');
+    }
+    function recentInput(box) { return document.querySelector('[aria-controls="' + box.id + '"]'); }
+    function hideRecentBox(box) {
+      box.style.display = 'none';
+      var inp = recentInput(box);
+      inp.setAttribute('aria-expanded', 'false');
+      inp.removeAttribute('aria-activedescendant');
+    }
+    function clearRecent(btn) {
+      try { localStorage.removeItem(RECENT_KEY); } catch (e) {}
+      hideRecentBox(btn.closest('[role="listbox"]'));
+    }
+    // Ett val ur historiken flyttar bara posten först och gör det fältets val gör.
+    function pickRecent(row) {
+      var box = row.parentNode, kind = row.dataset.kind, key = row.dataset.key, inp = recentInput(box);
+      saveRecent(kind === 'area' ? { kind: 'area', area: key } : { kind: 'venue', id: key });
+      if (box.id === 'map-search-results') {
+        if (kind === 'area') { _mapAreaHits = [{ area: key }]; selectMapSearchArea(0); } else selectMapSearchVenue(key);
+        return;
+      }
+      hideRecentBox(box);
+      inp.blur();
+      if (box.id === 'rs-recent') pickRV(key);
+      else if (kind === 'venue') openVenueFromNotification(key); // listan öppnar stället under sin rad, filter nollade
+      else { inp.value = key; renderExploreVenues(); }
+    }
+    // Listans och Rapporteras "Senaste": visas när fältet är tomt och har fokus, stängs när man skriver.
+    function showRecentBox(inp) {
+      var box = document.getElementById(inp.getAttribute('aria-controls'));
+      var html = inp.value || document.activeElement !== inp ? '' : recentHtml(box.id + '-', box.id === 'rs-recent');
+      box.innerHTML = html;
+      if (!html) { hideRecentBox(box); return; }
+      box.style.display = 'block';
+      inp.setAttribute('aria-expanded', 'true');
+    }
+    function onRecentBlur(inp) {
+      // Som kartan: vänta så att ett tryck på en rad hinner registreras. Fick fältet fokus igen står rutan kvar.
+      setTimeout(function() { if (document.activeElement !== inp) hideRecentBox(document.getElementById(inp.getAttribute('aria-controls'))); }, 200);
+    }
+    // Pil upp/ned och Enter i listans och Rapporteras "Senaste", som i kartans sök.
+    function onRecentKey(e) {
+      var box = document.getElementById(e.target.getAttribute('aria-controls'));
+      var rows = box.style.display === 'block' ? [].slice.call(box.querySelectorAll('.msearch-row')) : [];
+      if (!rows.length) return;
+      var cur = rows.findIndex(function(r) { return r.classList.contains('is-active'); });
+      if (e.key === 'Escape') hideRecentBox(box);
+      else if (e.key === 'Enter' && cur >= 0) { e.preventDefault(); rows[cur].dispatchEvent(new MouseEvent('mousedown')); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        cur = e.key === 'ArrowDown' ? (cur + 1) % rows.length : (cur <= 0 ? rows.length : cur) - 1;
+        rows.forEach(function(r, i) { r.classList.toggle('is-active', i === cur); r.setAttribute('aria-selected', i === cur); });
+        e.target.setAttribute('aria-activedescendant', rows[cur].id);
+      }
+    }
+
     // ── Kartans inline-sökning ──────────────────────────────────────────────
     var _mapSearchActive = false;
 
@@ -1449,9 +1674,9 @@ import './style.css';
     }
 
     function onMapSearchBlur() {
-      // Delay to allow click on result to fire first
+      // Delay to allow click on result to fire first. Fick fältet fokus igen (rensa-knappen) står listan kvar.
       setTimeout(function() {
-        if (!_mapSearchActive) return;
+        if (!_mapSearchActive || document.activeElement === document.getElementById('map-search-input')) return;
         _mapSearchActive = false;
         document.getElementById('map-search-results').style.display = 'none';
         document.getElementById('map-search-float').style.borderRadius = '12px';
@@ -1483,8 +1708,7 @@ import './style.css';
       var inp = document.getElementById('map-search-input');
       if (inp) { inp.value = ''; inp.focus(); }
       document.getElementById('map-search-clear').style.display = 'none';
-      document.getElementById('map-search-results').style.display = 'none';
-      document.getElementById('map-search-float').style.borderRadius = '12px';
+      renderMapSearchResults(''); // "Senaste" om det finns, annars stängd
     }
 
     function renderMapSearchResults(query) {
@@ -1498,7 +1722,11 @@ import './style.css';
       inp.setAttribute('aria-expanded', query.length > 0 ? 'true' : 'false');
 
       if (query.length < 1) {
-        resultsEl.style.display = 'none';
+        _mapAreaHits = []; // Enter i tomt fält ska inte öppna förra sökningens område
+        var recent = document.activeElement === inp ? recentHtml('msr-') : '';
+        resultsEl.innerHTML = recent;
+        resultsEl.style.display = recent ? 'block' : 'none';
+        inp.setAttribute('aria-expanded', recent ? 'true' : 'false');
         floatEl.style.borderRadius = '12px';
         return;
       }
@@ -1557,6 +1785,7 @@ import './style.css';
       // Clear search
       var inp = document.getElementById('map-search-input');
       if (inp) inp.blur();
+      if (inp && inp.value.trim()) saveRecent({ kind: 'venue', id: v.id });
       document.getElementById('map-search-results').style.display = 'none';
       document.getElementById('map-search-float').style.borderRadius = '12px';
 
@@ -1572,6 +1801,7 @@ import './style.css';
       _mapSearchActive = false;
       var inp = document.getElementById('map-search-input');
       if (inp) inp.blur();
+      if (hit && inp && inp.value.trim()) saveRecent({ kind: 'area', area: hit.area });
       document.getElementById('map-search-results').style.display = 'none';
       document.getElementById('map-search-float').style.borderRadius = '12px';
       if (hit) selectArea(hit.area);
@@ -1582,7 +1812,7 @@ import './style.css';
     function flyToArea(area) {
       if (!map) return;
       var inArea = VENUES.filter(function(v) { return v.area === area || placeOf(v) === area; });
-      var shown = inArea.filter(venueTypeMatches);
+      var shown = inArea.filter(venueShown);
       if (!inArea.length) return;
       var bounds = new mapboxgl.LngLatBounds();
       (shown.length ? shown : inArea).forEach(function(v) { bounds.extend([v.lng, v.lat]); });
@@ -1659,6 +1889,17 @@ import './style.css';
       { id: 'satellite', name: 'Satellit', url: 'mapbox://styles/mapbox/standard-satellite', light: 'day', maxZoom: 18,
         config: { showRoadsAndTransit: false, showAdminBoundaries: false, showPedestrianRoads: false } }
     ];
+    // Standards ljus per läge (värdena ur mapbox/standard 2026-11-26), men utan skuggor: med skuggor ritades varje 3D-hus en
+    // gång till i varje bildruta, och kartan hackade på iPhone. Satellit har samma dagsljus. Stilens egna ljus gäller
+    // inte längre: ändrar Mapbox Standard sitt ljus följer det inte med hit.
+    var MAP_LIGHTS = {
+      night: [{ id: 'ambient', type: 'ambient', properties: { color: 'hsl(217, 100%, 11%)', intensity: 0.5 } },
+        { id: 'directional', type: 'directional', properties: { direction: [270, 20], color: 'hsl(225, 15%, 29%)',
+          intensity: ['interpolate', ['linear'], ['zoom'], 13, 0, 14, 0.5], 'cast-shadows': false } }],
+      day: [{ id: 'ambient', type: 'ambient', properties: { color: 'hsl(0, 0%, 100%)', intensity: 0.8 } },
+        { id: 'directional', type: 'directional', properties: { direction: [180, 20], color: 'hsl(0, 0%, 100%)',
+          intensity: 0.2, 'cast-shadows': false } }]
+    };
     var MAP_STYLE_KEY = 'qb_map_style';
     function mapStyle() {
       var id;
@@ -1700,6 +1941,8 @@ import './style.css';
           // bytte bara adressen och behöll förra lägets config, så satelliten fick nattljus och vägar. En import ritas
           // under stilens egna lager, så nålar och pillar ligger kvar ovanpå. Samma stil: bara configen (ljuset).
           var cfg = mapStyleConfig(next);
+          // Före importbytet: medan den nya grundkartan laddar kastar setLights "Style is not done loading".
+          map.setLights(MAP_LIGHTS[next.light]);
           if (next.url !== prev.url) {
             map.removeImport('basemap');
             map.addImport({ id: 'basemap', url: next.url, config: cfg });
@@ -1744,16 +1987,16 @@ import './style.css';
         '<button class="explore-err-btn" onclick="location.reload()">Försök igen</button></div>';
     }
 
-    // Kartan startar när introts ring har fyllts. Ringen ritas om på huvudtråden i varje bildruta, och kartans start
-    // (shaders, stil, första bilden) tog hela huvudtråden samma sekund, så ringen hackade. Resten av introt är bara
+    // Kartan startar när introts glas är ritat. Draget ritas om på huvudtråden i varje bildruta, och kartans start
+    // (shaders, stil, första bilden) tog hela huvudtråden samma sekund, så draget hackade. Resten av introt är bara
     // transform/opacity, som webbläsaren animerar utan huvudtråden. Utan intro, eller om det trycks bort, startar kartan direkt.
-    function afterRing(fn) {
-      var arc = document.querySelector('#splash .sq-arc');
-      var anim = arc && arc.getAnimations ? arc.getAnimations()[0] : null;
+    function afterDraw(fn) {
+      var glass = document.querySelector('#splash .sm-glass');
+      var anim = glass && glass.getAnimations ? glass.getAnimations()[0] : null;
       if (anim && anim.playState !== 'finished') anim.finished.then(function() { fn(); }, function() { fn(); });
       else fn();
     }
-    Promise.all([_mapboxLoad, new Promise(afterRing)]).then(function() {
+    Promise.all([_mapboxLoad, new Promise(afterDraw)]).then(function() {
       console.log('[QueueBar] Initierar Mapbox-karta');
       try {
         // Högst 2×: på en iPhone (3×) ritade kartan 2,25 gånger fler pixlar per bildruta än vid 2×, med knappt synlig
@@ -1763,7 +2006,11 @@ import './style.css';
         map = new mapboxgl.Map({
           container: 'map',
           // Grundkartan är en import ('basemap'), så att den kan bytas (setMapStyle) utan att våra lager försvinner.
-          style: { version: 8, imports: [{ id: 'basemap', url: mapStyle().url, config: mapStyleConfig(mapStyle()) }], sources: {}, layers: [] },
+          // Egna lights i roten vinner över grundkartans (roten slås ihop sist): samma ljus, inga skuggor (MAP_LIGHTS).
+          // terrain: null: Standard höjer marken upp till zoom 13,7, just där kartan startar. Stockholm är nästan platt,
+          // men höjddata hämtades och allt ritades om över den. null i roten vinner över grundkartans terräng, även vid byte.
+          style: { version: 8, imports: [{ id: 'basemap', url: mapStyle().url, config: mapStyleConfig(mapStyle()) }],
+            lights: MAP_LIGHTS[mapStyle().light], terrain: null, sources: {}, layers: [] },
           center: [18.0686, 59.3293],
           zoom: 12.5,
           minZoom: 11,
@@ -1914,7 +2161,7 @@ import './style.css';
         // Ringen runt en brådskande pill: samma mått som pillen plus 5 px utanför, bara en tunn linje i statusfärgen.
         // Namn: ring|<pillens text>, eftersom bredden följer texten.
         function drawRing(map, name) {
-          // ring|text = ringen kring lång, färsk kö (röd); focus|text = ditt val eller "Bäst nu" (accentblå).
+          // ring|text = ringen kring lång, färsk kö (röd); focus|text = ditt val eller "Bäst nu" (vit).
           var focus = name.indexOf('focus|') === 0;
           var text = name.slice(name.indexOf('|') + 1);
           var PR = 2, H = 28, OUT = 2, PAD = 9, GLYPH = 13, GAP = 5, EXTRA = 6;
@@ -1930,7 +2177,9 @@ import './style.css';
           var ctx = canvas.getContext('2d', { willReadFrequently: true });
           ctx.scale(PR, PR);
           roundedPath(ctx, 1.5, 1.5, W - 3, TH - 3, (TH - 3) / 2);
-          ctx.lineWidth = focus ? 2.5 : 2; ctx.strokeStyle = focus ? '#5B9BFF' : PIN_STATUS_COLORS.long; ctx.stroke();
+          // Mörk kontur under den vita, annars försvinner fokusringen på kartan Ljus.
+          if (focus) { ctx.lineWidth = 5; ctx.strokeStyle = '#0B0B0D'; ctx.stroke(); }
+          ctx.lineWidth = focus ? 2.5 : 2; ctx.strokeStyle = focus ? '#F5F5F4' : PIN_STATUS_COLORS.long; ctx.stroke();
           var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
           if (map.hasImage(name)) map.removeImage(name);
           map.addImage(name, { width: canvas.width, height: canvas.height, data: imageData.data }, { pixelRatio: PR });
@@ -1986,12 +2235,7 @@ import './style.css';
             }
           }, firstLabel);
 
-          // Du är här. Accentblått = ditt läge (designsystemet). Tom tills positionen finns, se updateMeOnMap.
-          map.addSource('me', { type: 'geojson', data: meGeoJSON() });
-          map.addLayer({ id: 'me-halo', type: 'circle', source: 'me',
-            paint: { 'circle-color': '#5B9BFF', 'circle-radius': 16, 'circle-opacity': 0.18, 'circle-pitch-alignment': 'map' } });
-          map.addLayer({ id: 'me-dot', type: 'circle', source: 'me',
-            paint: { 'circle-color': '#5B9BFF', 'circle-radius': 6, 'circle-stroke-width': 2.5, 'circle-stroke-color': '#F5F5F4' } });
+          updateMeOnMap(); // positionen kan ha kommit före kartan
 
           // Våg vid ny rapport: en ring i statusfärgen som växer ut från stället och tonar bort (stepMapMotion).
           map.addSource('ripples', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -2036,13 +2280,23 @@ import './style.css';
           // visar färgen var kvällen händer; siffrorna kommer när man zoomar in på ett område. Ikoner och pillar tonar över i
           // varandra på grafikkortet (pillsIn/iconsOut i applyMapFocus), utan JavaScript per bildruta. Alla ställen syns,
           // även de som en pill skulle dölja (hidden): ikonerna är små nog att ligga omlott, längst kö överst.
+          // Mörk ring under den vita fokusringen så den syns på kartan Ljus. Samma filter och tonning (applyMapFocus).
+          map.addLayer({
+            id: 'venues-icon-focus-dark', type: 'circle', source: 'venues', maxzoom: PILL_FULL, filter: ['==', ['get', 'best'], 1],
+            paint: {
+              'circle-color': 'rgba(0,0,0,0)',
+              'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 17 * ICON_SIZE_MIN + 4, PILL_FULL, 17 * ICON_SIZE_MAX + 4],
+              'circle-stroke-width': 5,
+              'circle-stroke-color': '#0B0B0D'
+            }
+          });
           map.addLayer({
             id: 'venues-icon-focus', type: 'circle', source: 'venues', maxzoom: PILL_FULL, filter: ['==', ['get', 'best'], 1],
             paint: {
               'circle-color': 'rgba(0,0,0,0)',
               'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 17 * ICON_SIZE_MIN + 4, PILL_FULL, 17 * ICON_SIZE_MAX + 4],
               'circle-stroke-width': 2.5,
-              'circle-stroke-color': '#5B9BFF'
+              'circle-stroke-color': '#F5F5F4'
             }
           });
           map.addLayer({
@@ -2274,7 +2528,7 @@ import './style.css';
       var el = document.getElementById('explore-list');
       if (!el) return;
       el.innerHTML = '<div class="explore-error-state">' +
-        '<div class="explore-err-title">Köerna gick inte att hämta</div>' + // raden ovanför säger redan "Ingen kontakt med servern"
+        '<div class="explore-err-title">Köerna gick inte att hämta</div>' + // raden ovanför säger redan "Får ingen kontakt"
         '<div class="explore-err-sub">Vi vet inte hur köerna ser ut just nu.</div>' +
         '<button class="explore-err-btn" onclick="loadReports()">Försök igen</button>' +
         '</div>';
@@ -2379,7 +2633,7 @@ import './style.css';
       }
     }
 
-    // "Från stället ✓": raden ett ställe med avtal skriver i krog.html (venue_notes). Bara kvällens rad (sparad efter
+    // "Från stället": raden ett ställe med avtal skriver i krog.html (venue_notes). Bara kvällens rad (sparad efter
     // 06:00) visas, och den påverkar aldrig väntetiden. Texten är stället eget: escapeHtml när den ritas.
     var _venueNotes = {};
     async function loadVenueNotes() {
@@ -2422,11 +2676,17 @@ import './style.css';
       return latest > 0 && (Date.now() - latest) / 60000 < 20;
     }
 
+    var _statusQueued = false, _emptyKey = null;
     function updateMapStatuses() {
       if (!map || !venueGeoJSON) return;
       if (!map.getSource('venues') || !map.getSource('venues-empty')) return;
+      // Inte mitt i en panorering: uträkningen för ~290 ställen och setData blockerade fingret. Görs när kartan står still.
+      if (map.isMoving()) {
+        if (!_statusQueued) { _statusQueued = true; map.once('moveend', function() { _statusQueued = false; updateMapStatuses(); }); }
+        return;
+      }
       var best = computeBestNow(), bestId = best ? best.venue.id : null;
-      var updated = venueGeoJSON.features.filter(function(f) { return venueTypeMatches(f.properties); }).map(function(f) {
+      var updated = venueGeoJSON.features.filter(function(f) { return venueShown(getVenueById(f.properties.id)); }).map(function(f) {
         var id = f.properties.id;
         var status = computeStatus(id, allReports);
         var text = pillText(id);
@@ -2449,7 +2709,13 @@ import './style.css';
         });
       });
       _livePills = updated.filter(function(f) { return f.properties.pill_image; });
-      map.getSource('venues-empty').setData({ type: 'FeatureCollection', features: updated.filter(function(f) { return !f.properties.pill_image; }) });
+      // Bara när någon prick ändrats (stället, typfiltret, stängt): varje setData lade ut alla ikoner på nytt.
+      var empty = updated.filter(function(f) { return !f.properties.pill_image; });
+      var emptyKey = empty.map(function(f) { return f.properties.id + ':' + f.properties.closed; }).join();
+      if (emptyKey !== _emptyKey) {
+        map.getSource('venues-empty').setData({ type: 'FeatureCollection', features: empty });
+        _emptyKey = emptyKey;
+      }
       trackMapChanges(updated);
       applyMapFocus();
     }
@@ -2520,6 +2786,7 @@ import './style.css';
       var focusFilter = ['all', ['!=', ['get', 'focus_image'], ''], sel ? isSel : ['==', ['get', 'best'], 1]];
       map.setFilter('venues-focus', focusFilter);
       map.setFilter('venues-icon-focus', focusFilter);
+      map.setFilter('venues-icon-focus-dark', focusFilter);
       map.setFilter('venues-name-focus', sel ? isSel : none);
       map.setFilter('venues-empty-name-focus', sel ? isSel : none);
       // Sorteringsnyckeln är en layoutegenskap: att sätta den tvingar Mapbox att placera om alla symboler. Bara när valet
@@ -2541,6 +2808,7 @@ import './style.css';
       map.setPaintProperty('venues-empty-dots', 'circle-stroke-opacity', emptyDotOpacity);
       map.setPaintProperty('venues-focus', 'icon-opacity', pillsIn(APPEAR));
       map.setPaintProperty('venues-icon-focus', 'circle-stroke-opacity', iconsOut(APPEAR));
+      map.setPaintProperty('venues-icon-focus-dark', 'circle-stroke-opacity', iconsOut(APPEAR));
       map.setPaintProperty('venues-more', 'text-opacity', pillsIn(['*', APPEAR, ['case', dim, 0.3, 1]]));
       // Med öppet kort visas bara det valda namnet (eget lager); grannarnas namn skulle krocka med det.
       // Varje symbollager på källan "venues" måste bero på feature-state (APPEAR), även när värdet är fast. Annars
@@ -2865,7 +3133,7 @@ import './style.css';
       if (msg.indexOf('ip_limited') >= 0) return 'Många rapporter från samma nät just nu. Försök igen om en stund.';
       if (msg.indexOf('too_soon') >= 0) return 'Vänta några minuter innan du uppdaterar igen';
       if (msg.indexOf('session_') >= 0) return 'Din kö-rapport har gått ut. Rapportera på nytt.';
-      return 'Något gick fel. Försök igen.';
+      return 'Rapporten kom inte fram. Försök igen om en stund.';
     }
 
     // ── Kö-session: "Står du kvar?" + "Jag är inne" ──────────────────────────
@@ -3024,9 +3292,12 @@ import './style.css';
     window._userPos = null;
     var _posRendered = null;
     function onPosition(pos) {
+      var prev = window._userPos;
       window._userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy || 0 };
-      updateMeOnMap();
+      // Pricken glider till varje ny position; bara en identisk position (stilla telefon) flyttar den inte.
+      if (!prev || prev.lat !== window._userPos.lat || prev.lng !== window._userPos.lng) updateMeOnMap();
       if (_flyToMe) { _flyToMe = false; flyToMe(); }
+      if (_nearPending) { _nearPending = false; _sortNear = true; syncToggles(); } // "Närmast" väntade på den här; ritas nedan
       // Ny omritning efter ≥25 m förflyttning, eller när noggrannheten ändrats lika mycket — samma plats med 10 m i
       // stället för 100 m osäkerhet kan flytta dig från "vid stället" till "Jag ska dit".
       var acc = Math.min(window._userPos.acc, 100);
@@ -3036,22 +3307,25 @@ import './style.css';
       updateMapStatuses();
       refreshVenueCard();
       updateOnMyWayUI();
-      // Bara listan som syns, och inte medan raderna glider in — annars byttes listan ut mitt i introt och under fingret
-      // var 25:e meter. Övriga skärmar ritas när man går dit (showScreen).
-      if (currentScreen === 'explore' && Date.now() - _listIntroAt > 3000) renderExploreVenues();
+      // Bara listan som syns. Övriga skärmar ritas när man går dit (showScreen).
+      if (currentScreen === 'explore') renderExploreVenues();
       if (currentScreen === 'report' && document.getElementById('rs1').style.display !== 'none') filterReportList();
     }
     // Frågan om plats kommer när den behövs (positionsknappen, Rapportera), inte vid start ovanpå samtyckesrutan. Har du
     // redan sagt ja startar den direkt; då visas ingen fråga. Nekad plats sägs vid trycket i stället för att tyst ge
     // en karta utan avstånd.
-    var _geoWatch = null, _flyToMe = false;
-    // Utan enableHighAccuracy ger Capacitor på iOS bara ~3 km noggrannhet: isAtVenue (150 m) blir fel.
-    var GEO_OPTS = { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 };
+    var _geoWatch = null, _flyToMe = false, _geoRetry = null;
+    // Utan enableHighAccuracy ger Capacitor på iOS bara ~3 km noggrannhet: isAtVenue (150 m) blir fel. maximumAge 0: en
+    // sparad position upp till en minut gammal stod still medan man gick.
+    var GEO_OPTS = { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 };
     function stopLocation(userAsked) {
+      clearTimeout(_geoRetry);
+      _geoRetry = null;
       if (_geoWatch == null) return;
       if (!IS_NATIVE_APP) navigator.geolocation.clearWatch(_geoWatch);
       else if (typeof _geoWatch === 'string') Geolocation.clearWatch({ id: _geoWatch });
       _geoWatch = null;
+      if (_nearPending && userAsked !== false) { _nearPending = false; syncToggles(); } // nekad: "Närmast" slutar leta
       // Inte "Safari": samma text ska stämma i Chrome och på Android, och efter ett nej i rutan (platsen är inte avstängd).
       if (userAsked) showToast(IS_NATIVE_APP ? 'Platsen är avstängd. Slå på den för Qbar i telefonens inställningar.'
         : 'Qbar får inte använda din plats. Tillåt den för webbläsaren i telefonens inställningar.');
@@ -3060,22 +3334,36 @@ import './style.css';
       if (_geoWatch != null) return;
       if (IS_NATIVE_APP) {
         // I iOS-appen via Capacitor: WebKits navigator.geolocation frågade en gång till efter iOS, som "localhost".
-        _geoWatch = true; // tills watchPosition ger sitt id
+        var pending = _geoWatch = {}; // tills watchPosition ger sitt id
         // rejected: watchen startade aldrig, så nästa tryck ska kunna försöka igen även när platsen inte är nekad.
         var onErr = function(rejected) {
           Geolocation.checkPermissions().then(function(p) {
             if (p.location === 'denied') stopLocation(userAsked);
             else if (rejected) stopLocation(false);
+            else retryLocation();
           }, function() { if (rejected) stopLocation(false); });
         };
         Geolocation.watchPosition(GEO_OPTS, function(pos, err) { if (pos) onPosition(pos); else if (err) onErr(false); })
-          .then(function(id) { if (_geoWatch === true) _geoWatch = id; }, function() { onErr(true); });
+          // Ett id efter stopp eller omstart hör till en watch som ingen längre äger: stäng den, annars blir det två.
+          .then(function(id) { if (_geoWatch === pending) _geoWatch = id; else Geolocation.clearWatch({ id: id }); },
+            function() { onErr(true); });
         return;
       }
       if (!navigator.geolocation) return;
       _geoWatch = navigator.geolocation.watchPosition(onPosition, function(err) {
         if (err.code === 1) stopLocation(userAsked); // annars tidsgräns eller ingen GPS-signal: watchPosition försöker igen
       }, GEO_OPTS);
+    }
+    // iOS-pluginen (ion-ios-geolocation) slutar lyssna om ingen position kommit inom timeout och skickar ett fel; efter
+    // det kom inga positioner och pricken stod still för gott. Starta om watchen efter 3 s, en väntande omstart i taget.
+    // Webben behöver det inte: watchPosition fortsätter efter en tidsgräns (spec, WebKit, Chrome, Firefox).
+    function retryLocation() {
+      if (_geoRetry || _geoWatch == null) return;
+      _geoRetry = setTimeout(function() {
+        _geoRetry = null;
+        stopLocation(false);
+        startLocation(false);
+      }, 3000);
     }
     if (IS_NATIVE_APP) {
       Geolocation.checkPermissions().then(function(p) { if (p.location === 'granted') startLocation(); }, function() {});
@@ -3092,12 +3380,41 @@ import './style.css';
       startLocation(true);
     }
 
-    function meGeoJSON() {
-      var p = window._userPos;
-      return { type: 'FeatureCollection', features: p ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: {} }] : [] };
-    }
+    // Du är här: en Marker (DOM-element, utseende i .me-marker) flyttas utan att 3D-kartan ritas om, vilket ett lager
+    // med setData gjorde vid varje position. Den glider linjärt till nästa position över tiden sedan förra (200–1000 ms),
+    // så att den rör sig hela tiden när man går i stället för att hoppa. Direkt vid första positionen, hopp över 150 m
+    // och minskad rörelse. Ingen bildrutsloop när den står still.
+    var _meMarker = null, _meAnim = null, _meLastAt = 0;
     function updateMeOnMap() {
-      if (map && map.getSource('me')) map.getSource('me').setData(meGeoJSON());
+      var p = window._userPos;
+      if (!map || !p) return;
+      var now = performance.now(), since = now - _meLastAt;
+      _meLastAt = now;
+      if (!_meMarker) {
+        var el = document.createElement('div');
+        el.className = 'me-marker';
+        _meMarker = new mapboxgl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map);
+        return;
+      }
+      var from = _meMarker.getLngLat(); // den visade punkten, även mitt i en glidning
+      if (from.lng === p.lng && from.lat === p.lat) return;
+      var dy = (p.lat - from.lat) * 111000, dx = (p.lng - from.lng) * 111000 * Math.cos(p.lat * Math.PI / 180);
+      if (_reduceMotion || dx * dx + dy * dy > 150 * 150) {
+        _meAnim = null; // en pågående stepMe slutar av sig själv
+        _meMarker.setLngLat([p.lng, p.lat]);
+        return;
+      }
+      var running = _meAnim;
+      _meAnim = { from: from, to: p, start: now, dur: Math.min(1000, Math.max(200, since)) };
+      if (!running) requestAnimationFrame(stepMe);
+    }
+    function stepMe(t) {
+      var a = _meAnim;
+      if (!a) return;
+      var k = Math.min(1, Math.max(0, (t - a.start) / a.dur));
+      _meMarker.setLngLat([a.from.lng + (a.to.lng - a.from.lng) * k, a.from.lat + (a.to.lat - a.from.lat) * k]);
+      if (k < 1) requestAnimationFrame(stepMe);
+      else _meAnim = null;
     }
 
     // Avstånd fågelvägen i km, eller null utan position.
@@ -3132,6 +3449,18 @@ import './style.css';
 
     // ── Historiska mönster ───────────────────────────────────────────────────
     var _historicalPatterns = {};
+    // Samma rader som mönstret, för kortets köstart (queueStartFor). Räknas en gång per ställe och kväll och laddning.
+    var _historyRows = [], _queueStarts = {};
+    var NIGHTS_PLURAL = ['måndagar', 'tisdagar', 'onsdagar', 'torsdagar', 'fredagar', 'lördagar', 'söndagar'];
+    // { at: '23:30', text: 'Brukar få kö runt 23:30 på fredagar' }, eller null utan vana.
+    function queueStartHint(venue) {
+      var dow = nightIndex(), key = venue.id + ':' + dow;
+      if (!(key in _queueStarts)) {
+        var at = queueStartFor(venue.id, dow, _historyRows);
+        _queueStarts[key] = at && { at: at, text: 'Brukar få kö runt ' + at + ' på ' + NIGHTS_PLURAL[dow] };
+      }
+      return _queueStarts[key];
+    }
     // Krogsidans påhittade demoställe (supabase/demo-krog.sql) får en rapport var 10:e minut. Det finns inte i VENUES,
     // men utan filtret skulle dess rader ta platsen för riktiga ställen i historikens tak på 1000 rader.
     var DEMO_VENUE_ID = 'qbar-demo';
@@ -3156,6 +3485,8 @@ import './style.css';
           .order('created_at', { ascending: false })
           .limit(1000);
         if (result.error || !result.data) return;
+        _historyRows = result.data.filter(function(r) { return now - new Date(r.created_at).getTime() >= 12 * 3600 * 1000; });
+        _queueStarts = {};
         var byVenue = {};
         result.data.forEach(function(r) {
           var t = new Date(r.created_at).getTime();
@@ -3177,6 +3508,7 @@ import './style.css';
           _historicalPatterns[vid] = { level: modal, count: total };
         });
         renderExploreVenues();
+        refreshVenueCard(); // kortets köstart
       } catch(e) {}
     }
 
@@ -3326,7 +3658,8 @@ import './style.css';
     async function savePushSubscription(sub) {
       var k = sub.toJSON();
       var res = await supabase.rpc('save_push_subscription', {
-        p_endpoint: k.endpoint, p_p256dh: k.keys.p256dh, p_auth: k.keys.auth, p_user_id: getUserId(), p_venue_ids: favorites
+        p_endpoint: k.endpoint, p_p256dh: k.keys.p256dh, p_auth: k.keys.auth, p_user_id: getUserId(), p_venue_ids: favorites,
+        p_short_venue_ids: shortAlerts
       });
       if (res.error) throw res.error;
     }
@@ -3340,14 +3673,15 @@ import './style.css';
         .catch(function(err) { console.error('[QueueBar] notisernas favoriter sparades inte:', err); });
     }
 
-    async function togglePushNotifications() {
+    // okMsg: bekräftelsen när notiserna slagits på från en annan knapp (vcToggleShortAlert).
+    async function togglePushNotifications(okMsg) {
       hidePushPrompt();
       var st = pushState();
       if (st === 'on') return disablePushNotifications();
       if (st === 'install') { showToast('Lägg till Qbar på hemskärmen först: Dela, sedan "Lägg till på hemskärmen".'); return; }
       if (st === 'unsupported') { showToast('Den här webbläsaren kan inte visa notiser.'); return; }
       if (testDataEnabled()) { showToast('Testläge: inget skickas.'); return; }
-      if (!supabase) { showToast('Ingen kontakt med servern. Försök igen.'); return; }
+      if (!supabase) { showToast('Får ingen kontakt. Försök igen.'); return; }
       try {
         var perm = await Notification.requestPermission(); // först, medan trycket räknas (krav i Safari)
         if (perm !== 'granted') {
@@ -3361,7 +3695,7 @@ import './style.css';
           await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
         await savePushSubscription(sub);
         localStorage.setItem(PUSH_ON_KEY, '1');
-        showToast(favorites.length ? 'Notiser på för dina favoriter.' : 'Notiser på. Spara ett ställe med stjärnan.');
+        showToast(okMsg || (favorites.length ? 'Notiser på för dina favoriter.' : 'Notiser på. Spara ett ställe med stjärnan.'));
       } catch (err) {
         console.error('[QueueBar] notiserna gick inte att slå på:', err);
         showToast('Kunde inte slå på notiser. Försök igen.');
@@ -3389,7 +3723,7 @@ import './style.css';
     };
     function renderPushUI() {
       var el = document.getElementById('pf-push-sub'), st = pushState();
-      if (el) el.textContent = st === 'on' && !favorites.length ? 'På · spara ett ställe med stjärnan' : PUSH_SUB_TEXT[st];
+      if (el) el.textContent = st === 'on' && !favorites.length && !shortAlerts.length ? 'På · spara ett ställe med stjärnan' : PUSH_SUB_TEXT[st];
       // shortcut: webbpush finns inte i appskalet, så raden döljs där; visa den igen när APNs är på plats.
       if (el && IS_NATIVE_APP) el.closest('.pf-section').style.display = 'none';
     }
@@ -3417,12 +3751,13 @@ import './style.css';
     }
 
     // En notis öppnar stället i listan, under sin rad: listan finns utan kartan och har alla ställen, även stängda.
-    // Sök, typ och statusfilter nollas, annars kan raden vara bortfiltrerad.
+    // Sök, typ, status, Öppet nu och Mina ställen nollas, annars kan raden vara bortfiltrerad.
     function openVenueFromNotification(id) {
       var v = getVenueById(id);
       if (!v) return;
       var q = document.getElementById('explore-search');
       if (q) q.value = '';
+      if (_openNow || _favOnly) { _openNow = _favOnly = false; syncToggles(); renderReports(); }
       if (_venueType !== 'all') setVenueType('all');
       showScreen('explore');
       setExploreFilter('all');
@@ -3462,6 +3797,9 @@ import './style.css';
       _touring = true;
       tourGuardOn(true);
       _tourVenue = null;
+      // Exemplen ska synas i lista och karta: Mina ställen och Öppet nu kunde dölja dem.
+      _favOnly = _openNow = false;
+      syncToggles();
       document.documentElement.classList.add('qb-testdata', 'qb-tour');
       _testNightMin = 23 * 60; // exemplen är en kväll; annars är allt stängt på dagen
       if (testDataEnabled()) injectTestData(); // sann från _touring = true
@@ -3483,14 +3821,14 @@ import './style.css';
       _tourAllow = null;
       if (step === 'intro') {
         tourOverview();
-        tourNote({ center: true, title: 'Prova Qbar med exempeldata.', text: 'Du väljer ett område, hittar ett ställe och provar att rapportera. Inga riktiga rapporter skickas.',
-          acts: [['Börja', function() { tourGo('area'); }]] });
+        tourNote({ center: true, title: 'Testa på låtsas först.', text: 'Välj ett område, kolla ett ställe och rapportera en kö. Inget skickas.',
+          acts: [['Kör', function() { tourGo('area'); }]] });
       } else if (step === 'area') {
         var i = _areaChips.indexOf(TOUR_AREA), chip = i < 0 ? null : document.querySelector('.fbtn[data-area="' + i + '"]');
         if (!chip || !map || currentScreen !== 'home') { tourGo('venue'); return; } // utan karta: välj i listan
         chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         _tourAllow = chip;
-        tourNote({ n: 1, target: chip, title: 'Börja med ett område.', text: 'Tryck på ' + TOUR_AREA + ' för att utforska.' });
+        tourNote({ n: 1, target: chip, title: 'Börja med ett område.', text: 'Tryck på ' + TOUR_AREA + '.' });
       } else if (step === 'flying') {
         // selectArea har startat flygningen; nästa text när kartan står still.
         tourNote(null);
@@ -3533,21 +3871,21 @@ import './style.css';
         var tab = document.querySelector('.tab--report');
         _tourAllow = tab;
         tab.addEventListener('click', tourReportOpened, { once: true }); // efter flikens egen onclick: skärmen är redan bytt
-        tourNote({ n: 4, target: tab.querySelector('.tab-report-disc'), title: 'Står du själv i kön?', text: 'Tryck på Rapportera för att hjälpa andra.' });
+        tourNote({ n: 4, target: tab.querySelector('.tab-report-disc'), title: 'Sista steget.', text: 'Står du i kön? Tryck på Rapportera.' });
       } else if (step === 'practice') {
         _tourAllow = '#rs2 .q-btn';
         // Svaren är målet: instruktionen hamnar under dem (tourPlace) och täcker inga knappar.
         tourNote({ n: 4, target: document.getElementById('rs2'), title: 'Välj hur många som står före.', text: 'En övning: inget skickas.' });
       } else if (step === 'reported') {
-        tourNote({ center: true, check: true, title: 'Klart! Nu vet du hur du rapporterar kön.', text: 'Det var en övning, så ingen rapport skickades.',
-          acts: [['Slutför övningen', function() { showScreen('home'); tourGo('done'); }]] }); // avslutet visas över kartan
+        tourNote({ center: true, check: true, title: 'Så enkelt är det.', text: 'Det var en övning, så ingen rapport skickades.',
+          acts: [['Fortsätt', function() { showScreen('home'); tourGo('done'); }]] }); // avslutet visas över kartan
       } else if (step === 'done') {
-        tourNote({ center: true, title: 'Redo att utforska.', text: 'Öppna kartan för att se kvällens rapporterade köer. Är den tom har ingen rapporterat än.',
-          acts: [['Öppna kartan', endTour]] });
+        tourNote({ center: true, title: 'Kolla läget ikväll.', text: 'Är kartan tom har ingen rapporterat än.',
+          acts: [['Klart', endTour]] });
       }
     }
 
-    // Ritar instruktionen. o: { n, title, text, target, place: 'top'|'bottom', center, check, acts: [[text, fn, 'link']] }.
+    // Ritar instruktionen. o: { n, title, text, target, place: 'bottom'|'list', center, check, acts: [[text, fn, 'link']] }.
     // Utan o: instruktionen och spotlighten tonas bort (medan kameran eller kapseln rör sig).
     function tourNote(o) {
       var tour = document.getElementById('tour'), note = document.getElementById('tour-note'), spot = document.getElementById('tour-spot');
@@ -3561,9 +3899,9 @@ import './style.css';
       if (!o) { note.hidden = true; return; }
       _tourActs = (o.acts || []).map(function(a) { return a[1]; });
       note.className = 'tour-note' + (o.center ? ' tour-note--center' : '') + (o.place ? ' tour-note--' + o.place : '');
-      // "Exempel · steg 2 av 4" ovanför rubriken: märkningen och stegen hör till guiden, ingen egen rad eller ruta.
+      // "Övning · 2/4" ovanför rubriken: märkningen och stegen hör till guiden, ingen egen rad eller ruta.
       note.innerHTML =
-        '<span class="tour-eyebrow">Exempel' + (o.n ? ' · steg ' + o.n + ' av 4' : '') + '</span>' +
+        '<span class="tour-eyebrow">Övning' + (o.n ? ' · ' + o.n + '/4' : '') + '</span>' +
         (o.check ? '<span class="rs-success-icon rs-success-on tour-check"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="rs-success-ring" cx="32" cy="32" r="24" transform="rotate(-90 32 32)"/><path class="rs-success-check" d="M22 33.5 L29.5 41 L43 25"/></svg></span>' : '') +
         '<span class="tour-title">' + o.title + '</span><span class="tour-text">' + o.text + '</span>' +
         (o.acts || []).map(function(a, i) { return '<button class="' + (a[2] === 'link' ? 'tour-link' : 'consent-accept tour-cta') + '" onclick="tourAct(' + i + ')">' + a[0] + '</button>'; }).join('');
@@ -3701,7 +4039,7 @@ import './style.css';
     // localStorage (och därmed qb_user_id) rensas bara när servern svarat utan fel — annars kan du aldrig försöka igen.
     async function deleteAllUserData() {
       // Utan klient kan servern ha data kvar: rensa inte id:t, det är enda nyckeln till den.
-      if (!supabase) { showToast('Ingen kontakt med servern. Inget raderades.'); return; }
+      if (!supabase) { showToast('Får ingen kontakt. Inget raderades.'); return; }
       try {
         var res = await timed(supabase.rpc('delete_my_data', { p_user_id: getUserId() }));
         if (res.error) throw res.error;
@@ -3861,6 +4199,10 @@ import './style.css';
 
     // ── Utforska ─────────────────────────────────────────────────────────────
     var _exploreFilter = 'all'; // 'all' | 'free' | 'short' | 'long'
+    // Listans växlingsknappar, kombinerbara med status och typ: bara favoriter, och sortering på avstånd. _nearPending:
+    // "Närmast" är tryckt men ingen position har kommit än; sorteringen slås på vid den första (onPosition).
+    var _favOnly = false, _sortNear = false, _nearPending = false;
+    function listShown(v) { return venueShown(v) && (!_favOnly || (!!v && isFavorite(v.id))); }
     var exploreDebounceTimer = null;
 
     // Sticky header shadow on scroll
@@ -3904,6 +4246,37 @@ import './style.css';
       if (_selectedArea) flyToArea(_selectedArea); // samma område, inramat för den nya typen
     }
 
+    // Öppet nu, Mina ställen och Närmast: samma läge på alla knappar med data-toggle (Öppet nu finns på kartan också).
+    function syncToggles() {
+      var on = { open: _openNow, fav: _favOnly, near: _sortNear };
+      document.querySelectorAll('.fbtn[data-toggle]').forEach(function(b) {
+        b.classList.toggle('active', on[b.dataset.toggle]);
+        b.setAttribute('aria-pressed', on[b.dataset.toggle] ? 'true' : 'false');
+      });
+      var near = document.getElementById('near-label');
+      if (near) near.textContent = _nearPending ? 'Letar efter dig…' : 'Närmast';
+    }
+    function toggleOpenNow() {
+      _openNow = !_openNow;
+      syncToggles();
+      renderReports(); // karta, lista och "Bäst nu"
+      if (_selectedArea) flyToArea(_selectedArea);
+    }
+    function toggleFavOnly() {
+      _favOnly = !_favOnly;
+      syncToggles();
+      renderExploreVenues();
+    }
+    // Utan position startar trycket platsen (samma fråga och nekad-plats-toast som positionsknappen); ett tryck till
+    // medan den letar ångrar.
+    function toggleSortNear() {
+      if (_sortNear || _nearPending) _sortNear = _nearPending = false;
+      else if (window._userPos) _sortNear = true;
+      else { _nearPending = true; startLocation(true); }
+      syncToggles();
+      renderExploreVenues();
+    }
+
     function useListSuggestion(text) {
       var inp = document.getElementById('explore-search');
       if (!inp || !text) return;
@@ -3930,24 +4303,24 @@ import './style.css';
 
     function computeExploreSummary() {
       // Bara öppna ställen: klockan 01:30 är nio barer stängda, och "0 av 28 · senast 3 min sedan" (rapporten kom från
-      // ett ställe som just stängt) sa emot sig själv.
-      var open = VENUES.filter(function(v) { return !isClosed(v) && venueTypeMatches(v); });
+      // ett ställe som just stängt) sa emot sig själv. Samma ställen som listan (typ, Mina ställen).
+      var open = VENUES.filter(function(v) { return !isClosed(v) && listShown(v); });
       var fresh = open.filter(function(v) { return venueFreshStatus(v.id) !== 'unknown'; }).length;
       var lastTs = null;
       allReports.forEach(function(r) {
         var rv = getVenueById(r.venue_id);
-        if (!isQueueReport(r) || isClosed(rv) || !venueTypeMatches(rv)) return;
+        if (!isQueueReport(r) || isClosed(rv) || !listShown(rv)) return;
         var t = new Date(r.created_at).getTime();
         if (!lastTs || t > lastTs) lastTs = t;
       });
-      return { fresh: fresh, venueTotal: open.length, closed: VENUES.length - open.length, lastTs: lastTs, total: allReports.length };
+      return { fresh: fresh, lastTs: lastTs, total: allReports.length };
     }
 
     function exsumTimeSince(ms) {
       if (!ms) return null;
       var mins = Math.round((Date.now() - ms) / 60000);
       if (mins < 1) return 'nyss';
-      return mins + ' min sedan';
+      return 'för ' + mins + ' min sedan';
     }
 
     // ── Färskhetsrad ──────────────────────────────────────────────────────────
@@ -3959,13 +4332,14 @@ import './style.css';
     function exsumText(d, state) {
       if (state === 'error') {
         return d.total
-          ? 'Ingen kontakt med servern · siffrorna kan vara gamla'
-          : 'Ingen kontakt med servern';
+          ? 'Får ingen kontakt · köerna kan vara gamla'
+          : 'Får ingen kontakt';
       }
       if (state === 'loading') return 'Hämtar rapporter…';
       if (d.total === 0) return 'Inga rapporter än de senaste 45 minuterna.';
-      var since = exsumTimeSince(d.lastTs);
-      return d.fresh + ' av ' + d.venueTotal + (d.closed ? ' öppna' : '') + ' ställen har färsk rapport' + (since ? ' · senast ' + since : '');
+      // Hårda mellanslag: "för N min sedan" bryts annars så att "sedan" står ensamt på en rad.
+      var since = (exsumTimeSince(d.lastTs) || '').replace(/ /g, '\u00a0');
+      return d.fresh + ' ställen rapporterade senaste 45 min' + (since ? ' · senast ' + since : '');
     }
 
     function renderExploreSummary() {
@@ -4049,13 +4423,10 @@ import './style.css';
       var dist = distanceKmTo(venue);
       var metaText = venue.area + (typeLabel ? ' · ' + typeLabel : '') + (dist !== null ? ' · ' + formatDistance(dist) : '');
 
-      // Taket: med 300 ställen kom rad 300 annars fram först efter 22 s; raderna under skärmkanten får vänta in de synliga.
-      var delay = _listIntro ? (Math.min(index, 15) * 75 + 340) + 'ms' : '0ms';
-
       var pat = _historicalPatterns[venue.id];
-      var patLabels = { long: 'Brukar vara lång kö nu', medium: 'Brukar vara medellång kö nu', short: 'Brukar vara kort kö nu', none: 'Brukar inte vara kö nu' };
+      var patLabels = { long: 'Brukar ha lång kö den här tiden', medium: 'Brukar ha medellång kö den här tiden', short: 'Brukar ha kort kö den här tiden', none: 'Brukar gå rakt in den här tiden' };
       // Historiskt mönster visas bara när färsk data saknas — annars konkurrerar det med verkligheten
-      var patHtml = (!hasData && pat && patLabels[pat.level]) ? '<span class="hist-chip hist-chip--' + pat.level + '">' + patLabels[pat.level] + '</span>' : '';
+      var patHtml = (!hasData && pat && patLabels[pat.level]) ? '<span class="hist-chip">' + patLabels[pat.level] + '</span>' : '';
       var minsLeft = minutesToClose(venue);
       var closingSoonHtml = minsLeft !== null && minsLeft > 0 && minsLeft <= 90
         ? '<span class="erow-tertiary-sep">·</span><span class="erow-closing">Stänger ' + closingTonight(venue) + '</span>' : '';
@@ -4080,7 +4451,7 @@ import './style.css';
 
       // Raden är neutral: statusen står i den färgade siffran till höger. Färgad kant och tonad bakgrund sa samma sak två
       // gånger till.
-      return '<div class="erow' + stateClass + (isBest ? ' erow--best' : '') + (_listIntro ? ' erow--intro' : '') + '" data-venue="' + venue.id + '" role="button" tabindex="0" aria-expanded="false" style="--row-delay:' + delay + ';" onclick="openVenueCard(getVenueById(\'' + venue.id + '\'),\'explore\',this)">' +
+      return '<div class="erow' + stateClass + (isBest ? ' erow--best' : '') + '" data-venue="' + venue.id + '" role="button" tabindex="0" aria-expanded="false" onclick="openVenueCard(getVenueById(\'' + venue.id + '\'),\'explore\',this)">' +
         '<div class="erow-inner">' +
           '<div class="erow-body">' +
             (isBest ? '<div class="bast-chip">Bäst nu' + (bastReason ? ' · ' + bastReason : '') + '</div>' : '') +
@@ -4093,7 +4464,7 @@ import './style.css';
             tertiaryHtml +
           '</div>' +
           '<div class="erow-right">' +
-            '<span class="erow-hero' + (_listIntro ? ' erow-hero--animate' : '') + '" style="color:' + heroColor + '">' + waitRollHtml('list', venue.id, heroText, heroColor) + '</span>' +
+            '<span class="erow-hero" style="color:' + heroColor + '">' + waitRollHtml('list', venue.id, heroText, heroColor) + '</span>' +
             trendHtml +
           '</div>' +
         '</div>' +
@@ -4133,12 +4504,7 @@ import './style.css';
       return best;
     }
 
-    // Raderna glider in en gång — första gången listan visas med riktig data. All omritning efter det
-    // (filter, sökning, ny rapport var 30:e sekund) byter innehåll utan att animera om, enligt /anti-ai-design.
-    var _listIntro = true;
-    var _listIntroAt = 0; // när introt spelades — GPS-omritning väntar tills raderna glidit in
-
-        function renderExploreVenues() {
+    function renderExploreVenues() {
       // Dold lista ritas inte: ~300 rader in i en skärm ingen ser, vid varje ny data. showScreen('explore') ritar den.
       if (currentScreen !== 'explore') return;
       vcPark(); // ett utfällt kort under en rad får inte försvinna med raden när listan ritas om
@@ -4169,15 +4535,24 @@ import './style.css';
       } else if (_exploreFilter === 'long') {
         list = list.filter(function(v) { return queueLevel(v.id) === 'long'; });
       }
-      list = list.filter(venueTypeMatches);
+      list = list.filter(listShown); // typ, Öppet nu och Mina ställen
       // 'all' — no additional filter
 
       if (!list.length) {
         var rawQ = document.getElementById('explore-search') ? document.getElementById('explore-search').value : '';
         var emptyTitle, emptySub;
-        if (_exploreFilter !== 'all' && !rawQ) {
+        if (_favOnly && !favorites.length) {
+          emptyTitle = 'Inga favoriter än';
+          emptySub = 'Tryck på stjärnan på ett ställe så hamnar det här.';
+        } else if (_exploreFilter !== 'all' && !rawQ) {
           emptyTitle = { free: 'Inga ställen utan kö just nu', short: 'Inga ställen med kort kö just nu', long: 'Inga ställen med lång kö just nu' }[_exploreFilter] || 'Inga träffar just nu';
           emptySub = 'Ingen har rapporterat en sådan kö de senaste 45 minuterna.';
+        } else if (_openNow && !rawQ) {
+          emptyTitle = 'Inga öppna ställen just nu';
+          emptySub = 'Stängda ställen döljs av Öppet nu.';
+        } else if (_favOnly && !rawQ) {
+          emptyTitle = 'Inga favoriter här';
+          emptySub = 'Dina favoriter döljs av filtret.';
         } else {
           var term = rawQ ? '”' + escapeHtml(rawQ) + '”' : '';
           emptyTitle = 'Inga resultat' + (term ? ' för ' + term : '');
@@ -4209,6 +4584,7 @@ import './style.css';
         return r === undefined ? 4 : r;
       }
       var activeQuery = (document.getElementById('explore-search') || {}).value || '';
+      var near = _sortNear && !!window._userPos;
       // Nycklarna räknas en gång per ställe. Förut gick jämförelsen igenom alla rapporter två gånger per par (~2 400 par).
       var now45 = Date.now() - 45 * 60 * 1000, latestById = {}, key = {};
       allReports.forEach(function(r) {
@@ -4220,7 +4596,7 @@ import './style.css';
         var latest = latestById[v.id] || 0, closed = isClosed(v);
         // Ett stängt ställe har ingen färsk data, hur nyligen det än rapporterades — det hamnar sist.
         key[v.id] = { latest: latest, closed: closed, fresh: latest > now45 && !closed, rank: queueRank(v),
-          score: activeQuery.trim() ? venueScore(activeQuery, v) : 0 };
+          score: activeQuery.trim() ? venueScore(activeQuery, v) : 0, dist: near ? distanceKmTo(v) : 0 };
       });
       list = list.slice().sort(function(a, b) {
         var ka = key[a.id], kb = key[b.id];
@@ -4234,6 +4610,9 @@ import './style.css';
           return ka.rank - kb.rank;
         }
 
+        // Närmast: avståndet, stängda sist som annars.
+        if (near) return ka.closed !== kb.closed ? (ka.closed ? 1 : -1) : ka.dist - kb.dist;
+
         if (!ka.fresh && kb.fresh) return 1;
         if (ka.fresh && !kb.fresh) return -1;
         if (!ka.fresh && !kb.fresh) {
@@ -4245,11 +4624,12 @@ import './style.css';
         return kb.latest - ka.latest;
       });
 
-      // “Bäst just nu” — överst när filtret är 'all' och ingen söker: i en sökning står bara träffarna.
+      // “Bäst just nu” — överst när filtret är 'all' och ingen söker: i en sökning står bara träffarna. Inte i Närmast
+      // (då gäller avståndet) eller när ett annat filter döljer stället.
       var bestVenueId = null;
-      if (_exploreFilter === 'all' && !q.trim()) {
+      if (_exploreFilter === 'all' && !q.trim() && !near) {
         var best = computeBestNow();
-        if (best) {
+        if (best && listShown(best.venue)) {
           bestVenueId = best.venue.id;
           // Move best venue to front of list
           list = list.filter(function(v) { return v.id !== bestVenueId; });
@@ -4269,8 +4649,9 @@ import './style.css';
           return renderExploreVenueRow(v, listIndex[v.id], v.id === bestVenueId ? best : null);
         }).join('');
       }
-      // Rubrik bara när båda grupperna finns och listan inte är filtrerad eller sökt; annars är en rubrik brus.
-      var showSections = freshList.length && staleList.length && _exploreFilter === 'all' && !activeQuery.trim();
+      // Rubrik bara när båda grupperna finns och listan inte är filtrerad, sökt eller sorterad på avstånd; annars är en
+      // rubrik brus.
+      var showSections = freshList.length && staleList.length && _exploreFilter === 'all' && !activeQuery.trim() && !near;
       // Bara svaga träffar (gata, lösa bokstäver) på en felstavning: fråga efter det närmaste namnet ("brens" → Berns).
       var weak = activeQuery.trim() && list.length && key[list[0].id].score <= 20 ? didYouMean(activeQuery, VENUES) : null;
       if (weak && weak.text === list[0].name) weak = null;
@@ -4280,16 +4661,12 @@ import './style.css';
           '<div class="list-section">Utan färsk rapport</div><div class="venue-group">' + rowsHtml(staleList) + '</div>'
         : '<div class="venue-group">' + rowsHtml(list) + '</div>');
 
-      // Intro förbrukas när listan har ritats färdigt, alltså så fort laddningen inte längre pågår. Det gäller även en
-      // lista utan data: raderna har då redan visat sig, och den första rapporten fyller en rad som redan står still.
-      if (_listIntro && _loadState !== 'loading' && currentScreen === 'explore') { _listIntro = false; _listIntroAt = Date.now(); }
-
       updateFilterCounts();
     }
 
     function updateFilterCounts() {
       var counts = { all: 0, free: 0, short: 0, long: 0 };
-      VENUES.filter(venueTypeMatches).forEach(function(v) {
+      VENUES.filter(listShown).forEach(function(v) { // samma ställen som listan visar med Alla
         var s = queueLevel(v.id);
         counts.all++;
         if (s === 'none') counts.free++;
@@ -4339,7 +4716,8 @@ import './style.css';
       var heroText = nowWait || descriptor;
       var color = nowWait ? getStatusColor(computeStatus(r.venue_id, allReports)) : '#85858A';
       // Senaste rapporten bara när den säger något annat än siffran till höger.
-      var subParts = (descriptor !== heroText ? ['Senast ' + descriptor.charAt(0).toLowerCase() + descriptor.slice(1)] : []).concat(timeAgo(r.created_at));
+      // Raden bryts på smala skärmar (style.css .lv-sub); tiden hålls ihop så att "sedan" inte står ensamt.
+      var subParts = (descriptor !== heroText ? ['Senast ' + descriptor.charAt(0).toLowerCase() + descriptor.slice(1)] : []).concat(timeAgo(r.created_at).replace(/ /g, '\u00a0'));
       var olderBtn = '';
       if (olderCount) {
         var open = _liveExpanded.has(r.venue_id);
@@ -4347,7 +4725,7 @@ import './style.css';
           'aria-label="' + (open ? 'Dölj tidigare rapporter' : olderCount + ' tidigare ' + (olderCount === 1 ? 'rapport' : 'rapporter')) + '" ' +
           'onclick="event.stopPropagation();toggleLiveVenue(\'' + r.venue_id + '\')">' +
           '<span>' + (open ? 'Dölj' : '+' + olderCount + ' tidigare') + '</span>' +
-          '<svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></button>';
+          '<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>';
       }
       // Samma åldrande som kortet och listan: en rapport som är 15 min eller äldre tonas.
       var aging = Date.now() - d.getTime() >= 15 * 60 * 1000;
@@ -4375,7 +4753,7 @@ import './style.css';
       var start = new Date(first.created_at).getTime();
       var mins = Math.round((new Date(entered.created_at).getTime() - start) / 60000);
       if (!isFinite(mins) || mins < 1) return '';
-      return '<div class="lv-entered"><span class="lv-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>' +
+      return '<div class="lv-entered"><span class="lv-check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' +
         '<span>Inne efter <b>' + mins + ' min</b></span><small>uppmätt · ' + timeAgo(entered.created_at) + '</small></div>';
     }
 
@@ -4402,10 +4780,10 @@ import './style.css';
       if (headDot) headDot.hidden = !isLive;
       var subText = document.getElementById('live-sub-text');
       if (!supabase) {
-        // Samma ord som alla andra fel: "Ingen kontakt med servern". Ingen ikon — rubriken säger det.
+        // Samma ord som alla andra fel: "Får ingen kontakt". Ingen ikon — rubriken säger det.
         if (subText) subText.textContent = 'Ingen kontakt';
         el.innerHTML = '<div class="lv-empty">' +
-          '<div class="lv-empty-title">Ingen kontakt med servern</div><p class="lv-empty-sub">Vi vet inte hur köerna ser ut just nu.</p>' +
+          '<div class="lv-empty-title">Får ingen kontakt</div><p class="lv-empty-sub">Vi vet inte hur köerna ser ut just nu.</p>' +
           '<button class="empty-btn" onclick="retrySupabase()">Försök igen</button></div>';
         return;
       }
@@ -4417,7 +4795,7 @@ import './style.css';
       if (_loadState === 'error' && !recent.length) {
         if (subText) subText.textContent = 'Ingen kontakt';
         el.innerHTML = '<div class="lv-empty">' +
-          '<div class="lv-empty-title">Ingen kontakt med servern</div><p class="lv-empty-sub">Vi vet inte hur köerna ser ut just nu.</p>' +
+          '<div class="lv-empty-title">Får ingen kontakt</div><p class="lv-empty-sub">Vi vet inte hur köerna ser ut just nu.</p>' +
           '<button class="empty-btn" onclick="loadReports()">Försök igen</button></div>';
         return;
       }
@@ -4587,7 +4965,7 @@ import './style.css';
       } else {
         var waitNow = venueWaitText(_onMyWay.venueId);
         var pat = _historicalPatterns[_onMyWay.venueId];
-        var hintMap = { none: 'brukar inte vara kö nu', short: 'brukar vara kort kö nu', medium: 'brukar vara medellång kö nu', long: 'brukar vara lång kö nu' };
+        var hintMap = { none: 'brukar gå rakt in den här tiden', short: 'brukar ha kort kö den här tiden', medium: 'brukar ha medellång kö den här tiden', long: 'brukar ha lång kö den här tiden' };
         var fc = forecastWait(_onMyWay.venueId, minsLeft, othersOnWay(_onMyWay.venueId));
         var fcText = fc ? formatWait(fc) : '';
         var context = fc ? (fcText === 'Ingen kö' ? 'troligen ingen kö då' : 'troligen ' + fcText + ' kö då')
@@ -4599,7 +4977,7 @@ import './style.css';
       }
       banner.style.display = 'block';
       banner.innerHTML = '<div class="qs-row"><div class="qs-text">'
-        + '<div class="qs-kicker"><span class="qs-live"></span>' + kicker + '</div>'
+        + '<div class="qs-kicker">' + kicker + '</div>'
         + '<div class="qs-title">' + big + '</div>'
         + '<div class="qs-sub">' + sub + '</div></div>'
         + '<button class="qs-close" onclick="cancelOnMyWay()" aria-label="Avbryt">×</button></div>'
@@ -4632,7 +5010,7 @@ import './style.css';
           + '<button class="qs-btn qs-btn--primary" onclick="queueSessionEntered()">Jag är inne</button>';
       banner.style.display = 'block';
       banner.innerHTML = '<div class="qs-row"><div class="qs-text">'
-        + '<div class="qs-kicker"><span class="qs-live"></span>I kön · ' + qs.venueName + '</div>'
+        + '<div class="qs-kicker">I kön · ' + qs.venueName + '</div>'
         + '<div class="qs-title"><span class="qs-num">' + inQueue + ' min</span> <span class="qs-unit">i kön</span></div>'
         + '<div class="qs-sub">' + sub + '</div></div>'
         + '<button class="qs-close" onclick="dismissQueueSession()" aria-label="' + (_qsAskLeave ? 'Tillbaka' : 'Lämna kön') + '" aria-expanded="' + _qsAskLeave + '">×</button></div>'
@@ -4695,7 +5073,8 @@ import './style.css';
         var waitWords = fresh ? venueWaitText(v.id) : '';
         if (waitWords) metaParts.unshift(waitWords);
         // Utan rapport: ingen text. Den ihåliga pricken säger det redan, och samma mening på 292 rader var en textvägg.
-        var ago = closed ? 'stängt' : fresh ? timeAgo(new Date(latestTs[v.id]).toISOString()) : '';
+        // Bara "N min": den smala högerkolumnen bröt annars raden bredvid.
+        var ago = closed ? 'stängt' : fresh ? timeAgo(new Date(latestTs[v.id]).toISOString()).replace(/^för | sedan$/g, '') : '';
         return '<button class="rs-item' + (closed ? ' rs-item--closed' : '') + '" onclick="pickRV(\'' + v.id + '\')">' +
           '<span class="rs-dot' + (fresh ? '' : ' rs-dot--none') + '" style="background:' + dotColor + '"></span>' +
           '<span class="rs-text"><span class="rs-name">' + v.name + '</span><span class="rs-area">' + metaParts.join(' · ') + '</span></span>' +
@@ -4719,6 +5098,7 @@ import './style.css';
     function pickRV(id) {
       var v = getVenueById(id);
       if (isClosed(v)) { showToast(v.name + ' har stängt'); return; }
+      if (document.getElementById('rs-search').value.trim()) saveRecent({ kind: 'venue', id: id });
       selectedRV = v;
       document.getElementById('rs-vname').textContent = v.name;
       // Långt från stället: säg det innan någon rapporterar en kö den inte ser. Rapporten tas emot, men utan "I kön".
@@ -4949,7 +5329,7 @@ import './style.css';
     }
 
     function confirmDelete() {
-      if (confirm('Är du säker? All din data raderas permanent.')) deleteAllUserData();
+      if (confirm('Radera allt du har skickat? Rapporterna och ditt id tas bort och går inte att få tillbaka.')) deleteAllUserData();
     }
 
     updateProfileStats();
@@ -4967,6 +5347,7 @@ Object.assign(window, {
   backToRs1,
   cancelOnMyWay,
   clearMapSearch,
+  clearRecent,
   closeQuickReport,
   closeVenueCard,
   confirmDelete,
@@ -4986,10 +5367,13 @@ Object.assign(window, {
   onMapSearchFocus,
   onMapSearchInput,
   onMapSearchKey,
+  onRecentBlur,
+  onRecentKey,
   openDirections,
   openVenueCard,
   pickAhead,
   pickRV,
+  pickRecent,
   qbCalibration,
   queueSessionEntered,
   queueSessionLeave,
@@ -5001,9 +5385,13 @@ Object.assign(window, {
   setExploreFilter,
   setVenueType,
   shareVenue,
+  showRecentBox,
   showScreen,
   toggleLiveVenue,
   togglePushNotifications,
+  toggleFavOnly,
+  toggleOpenNow,
+  toggleSortNear,
   setMapStyle,
   toggleMapStyleMenu,
   toggleVcReports,
@@ -5014,4 +5402,5 @@ Object.assign(window, {
   useMapSuggestion,
   vcShare,
   vcToggleFavorite,
+  vcToggleShortAlert,
 });

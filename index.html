@@ -9,9 +9,9 @@
   <!-- iOS kräver PNG för hemskärmen; SVG blev en skärmdump. Manifestet som fil: en data:-URL kan inte tolka start_url. -->
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <title>Qbar – rapporterade köer i Stockholm</title>
+  <title>Qbar – se kön innan du går</title>
   <meta name="description" content="Se hur lång kön är på Stockholms barer och klubbar, rapporterat av folk som står där. Anonymt, utan konto.">
-  <meta property="og:title" content="Qbar – rapporterade köer i Stockholm">
+  <meta property="og:title" content="Qbar – se kön innan du går">
   <meta property="og:description" content="Se hur lång kön är på Stockholms barer och klubbar, rapporterat av folk som står där.">
   <meta property="og:url" content="https://qbar-app.vercel.app/">
   <meta property="og:type" content="website">
@@ -24,40 +24,30 @@
   <script type="module" src="/src/main.js"></script>
 </head>
 <body>
-  <!-- Intro: ringen i Q:et ritas, vi zoomar in genom hålet till 3D-stan där gubben leds in i en gata, och ut igen till
-       "Qbar". Rörelsen ligger i style.css ("Intro"); klippet är public/splash-city.mp4 (renderat ur qbar-ad). -->
-  <div id="splash" class="splash--wait" aria-hidden="true">
-    <div class="splash-row">
-      <div class="splash-q">
-        <div class="splash-hole"><video src="/splash-city.mp4" muted playsinline preload="none"></video></div>
-        <svg viewBox="0 0 100 100" fill="none" stroke-width="13" stroke-linecap="round">
-          <circle class="sq-track" cx="48" cy="46" r="33"/>
-          <circle class="sq-arc" cx="48" cy="46" r="33" pathLength="100" transform="rotate(-90 48 46)"/>
-          <line class="sq-tail" x1="63.6" y1="61.6" x2="83.4" y2="81.4" pathLength="100"/>
-        </svg>
-      </div>
-      <span class="splash-word"><span>b</span><span>a</span><span>r</span></span>
-    </div>
+  <!-- Intro: martiniglaset ur appikonen ritas, foten glider in och oliven faller i, sedan "Qbar". Rörelsen ligger i
+       style.css ("Intro"). -->
+  <div id="splash" aria-hidden="true">
+    <svg class="splash-logo" viewBox="0 0 512 512" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Samma geometri som public/favicon.svg. Ett enda drag: benet nerifrån och upp, sedan glaset åt vänster och runt. -->
+      <path class="sm-glass" d="M256 398V252L141 118H371L256 252" stroke-width="18" pathLength="1"/>
+      <path class="sm-foot" d="M204 402H308" stroke-width="18"/>
+      <g class="sm-olive">
+        <line x1="403" y1="84" x2="275" y2="170" stroke-width="12"/>
+        <circle cx="387" cy="92" r="30" stroke="none"/>
+      </g>
+    </svg>
+    <div class="splash-name">Qbar</div>
     <div class="splash-slogan">Se kön innan du går.</div>
   </div>
   <script>
-    // Introts läge. Inline och inte i main.js: modulen (med Mapbox) kan ta sekunder att ladda på 4G.
+    // Inline och inte i main.js: modulen (med Mapbox) kan ta sekunder att ladda på 4G.
     (function () {
       var s = document.getElementById('splash');
       if (document.documentElement.classList.contains('no-splash')) { s.remove(); return; }
-      var v = s.querySelector('video'), mode = '';
-      function go(m) { if (mode) return; mode = m; s.classList.replace('splash--wait', m); if (m === 'splash--plain') v.pause(); }
       // qb:splashdone: kartan väntar med sin inzoomning och pillarnas intro tills introt är borta (main.js afterSplash).
       function end() { if (!s.parentNode) return; s.remove(); document.dispatchEvent(new Event('qb:splashdone')); }
       s.addEventListener('click', end);
       s.addEventListener('animationend', function (e) { if (e.animationName === 'splashDone') end(); });
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return go('splash--plain');
-      // Stan visas bara om klippet faktiskt spelar inom 0,9 s (långsamt nät eller iOS strömsparläge: bara ordmärket).
-      v.preload = 'auto';
-      v.playbackRate = 2; // klippet är 2,6 s; i hålet räcker det att se gubben svänga in i gatan
-      var p = v.play();
-      if (p) p.then(function () { go('splash--city'); }, function () { go('splash--plain'); });
-      setTimeout(function () { go('splash--plain'); }, 900);
     })();
   </script>
 
@@ -69,7 +59,7 @@
       <div class="map-topbar">
       <div class="map-search-float" id="map-search-float">
         <div class="map-search-inner">
-          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M14.5 14.5 20 20"/></svg>
           <input id="map-search-input" type="search" placeholder="Sök bar, klubb, område" autocomplete="off"
             aria-label="Sök på kartan" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="map-search-results"
             oninput="onMapSearchInput(this.value)"
@@ -89,6 +79,8 @@
         <button class="fbtn active" data-type="all" aria-pressed="true" onclick="setVenueType('all')">Alla</button>
         <button class="fbtn" data-type="bar" aria-pressed="false" onclick="setVenueType('bar')">Barer</button>
         <button class="fbtn" data-type="klubb" aria-pressed="false" onclick="setVenueType('klubb')">Klubbar</button>
+        <span class="chip-sep" aria-hidden="true"></span>
+        <button class="fbtn" data-toggle="open" aria-pressed="false" onclick="toggleOpenNow()">Öppet nu</button>
       </div>
       <!-- Karttyp (lager), som i Google Maps: rund knapp under profilknappen öppnar menyn med Natt, Ljus och Satellit.
            Menyn ritas av renderMapStyleMenu ur MAP_STYLES i src/main.js. -->
@@ -102,7 +94,7 @@
       </button>
       <div id="err-toast">
         <span class="err-toast-dot"></span>
-        <span class="err-toast-msg">Ingen kontakt med servern</span>
+        <span class="err-toast-msg">Får ingen kontakt</span>
         <button class="err-toast-retry" onclick="retrySupabase()">Försök igen</button>
       </div>
       <div id="best-now-card"></div>
@@ -117,11 +109,20 @@
           </button>
         </div>
         <div class="search-box">
-          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input id="explore-search" type="search" placeholder="Sök ställe eller område" autocomplete="off" aria-label="Sök i listan" oninput="debouncedFilterExplore()">
+          <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M14.5 14.5 20 20"/></svg>
+          <input id="explore-search" type="search" placeholder="Sök ställe eller område" autocomplete="off" aria-label="Sök i listan"
+            role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="explore-recent"
+            oninput="debouncedFilterExplore();showRecentBox(this)" onfocus="showRecentBox(this)" onblur="onRecentBlur(this)" onkeydown="onRecentKey(event)">
+          <!-- Senaste sökningar (showRecentBox), ovanpå listan -->
+          <div id="explore-recent" class="search-recent" role="listbox" aria-label="Senaste sökningar"></div>
         </div>
         <div class="filter-row" id="filter-row">
           <div class="chips-scroll">
+            <!-- Växlingsknappar först, kombinerbara med allt efter avskiljaren (toggleSortNear, toggleOpenNow, toggleFavOnly). -->
+            <button class="fbtn" data-toggle="near" aria-pressed="false" onclick="toggleSortNear()"><span id="near-label">Närmast</span></button>
+            <button class="fbtn" data-toggle="open" aria-pressed="false" onclick="toggleOpenNow()">Öppet nu</button>
+            <button class="fbtn" data-toggle="fav" aria-pressed="false" onclick="toggleFavOnly()"><svg class="fbtn-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.6 9l5.9.7-4.4 4 1.2 5.8L12 16.6 6.7 19.5l1.2-5.8-4.4-4L9.4 9z"/></svg>Mina ställen</button>
+            <span class="chip-sep" aria-hidden="true"></span>
             <button class="fbtn active" data-filter="all" aria-pressed="true" onclick="setExploreFilter('all')">Alla <span class="fcount" id="fc-all"></span></button>
             <button class="fbtn" data-filter="free" aria-pressed="false" onclick="setExploreFilter('free')"><span class="fdot fdot--free"></span>Ingen kö <span class="fcount" id="fc-free"></span></button>
             <button class="fbtn" data-filter="short" aria-pressed="false" onclick="setExploreFilter('short')"><span class="fdot fdot--short"></span>Kort <span class="fcount" id="fc-short"></span></button>
@@ -163,8 +164,11 @@
       <div class="screen-scroll">
       <div id="rs1">
         <div class="search-box">
-          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input id="rs-search" type="search" placeholder="Sök bar eller klubb" autocomplete="off" aria-label="Sök ställe att rapportera" oninput="filterReportList()">
+          <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M14.5 14.5 20 20"/></svg>
+          <input id="rs-search" type="search" placeholder="Sök bar eller klubb" autocomplete="off" aria-label="Sök ställe att rapportera"
+            role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rs-recent"
+            oninput="filterReportList();showRecentBox(this)" onfocus="showRecentBox(this)" onblur="onRecentBlur(this)" onkeydown="onRecentKey(event)">
+          <div id="rs-recent" class="search-recent" role="listbox" aria-label="Senaste sökningar"></div>
         </div>
         <div id="rs-list"></div>
       </div>
@@ -253,15 +257,15 @@
         Karta
       </button>
       <button class="tab" data-screen="explore" onclick="showScreen('explore')">
-        <span class="icon"><svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg></span>
+        <span class="icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h11"/></svg></span>
         Lista
       </button>
       <button class="tab tab--report" data-screen="report" onclick="showScreen('report')" aria-label="Rapportera kön">
-        <span class="tab-report-disc"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+        <span class="tab-report-disc"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span>
         Rapportera
       </button>
       <button class="tab" data-screen="live" onclick="showScreen('live')">
-        <span class="icon"><svg viewBox="0 0 24 24"><polyline points="3 12 7 12 10 5 14 19 17 12 21 12"/></svg><span class="live-dot"></span></span>
+        <span class="icon"><svg viewBox="0 0 24 24"><path d="M8 8a5.7 5.7 0 0 0 0 8M16 8a5.7 5.7 0 0 1 0 8"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/></svg><span class="live-dot"></span></span>
         Live
       </button>
     </nav>
@@ -300,6 +304,10 @@
         <button class="vc-link" onclick="vcShare()">Dela</button>
         <button id="vc-fav" class="vc-link vc-fav" onclick="vcToggleFavorite(event)" aria-label="Favorit" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.6 9l5.9.7-4.4 4 1.2 5.8L12 16.6 6.7 19.5l1.2-5.8-4.4-4L9.4 9z"/></svg>
+        </button>
+        <!-- "Säg till när kön är kort": klockan fylls i som stjärnan när den är på (vcToggleShortAlert) -->
+        <button id="vc-short" class="vc-link vc-fav" onclick="vcToggleShortAlert()" aria-label="Säg till när kön är kort" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17v-6a6 6 0 0 1 12 0v6l1.5 1.5h-15z"/><path d="M10 21h4"/></svg>
         </button>
         <!-- Synlig bara i den utfällda kapseln: den är stor nog att se ut som ett kort, och då letar man efter stäng -->
         <button class="vc-link vc-link--close" onclick="closeVenueCard()">Stäng</button>

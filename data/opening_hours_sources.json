@@ -1,0 +1,383 @@
+{
+  "tjoget": {
+    "source": "https://www.tjoget.com/",
+    "checked": "2026-11-30"
+  },
+  "sturehof": {
+    "source": "https://swedenherald.com/travel/stockholm/sturehof",
+    "checked": "2026-11-30",
+    "note": "tider från Visit Stockholm/OSM via Sweden Herald, kontrollerat nov 2026"
+  },
+  "pelikan": {
+    "source": "https://pelikan.se/",
+    "checked": "2026-11-30"
+  },
+  "fasching": {
+    "source": "https://thatsup.se/stockholm/nattklubb/fasching",
+    "checked": "2026-11-30",
+    "note": "thatsup uppdaterad apr 2026; vi hade 03:00"
+  },
+  "berns": {
+    "source": "https://berns.se/sv/nattliv/",
+    "checked": "2026-11-30",
+    "note": "LE! 23–04; LE! Cocktail 22–03, NEU 00–05"
+  },
+  "under-bron": {
+    "source": "https://underbron.com/?view=info",
+    "checked": "2026-11-30"
+  },
+  "umganget": {
+    "source": "https://nightli.se/en/clubs/umganget",
+    "checked": "2026-11-30",
+    "note": "Instagram @umganget_bar: Fri–Sat 00–05; IG anger Birger Jarlsgatan 22"
+  },
+  "kyoto": {
+    "source": "https://nightli.se/en/clubs/kyoto",
+    "checked": "2026-11-30",
+    "note": "ons, fre, lör"
+  },
+  "ego": {
+    "source": "https://nightli.se/en/clubs/ego",
+    "checked": "2026-11-30"
+  },
+  "sense-hyde": {
+    "source": "https://nightli.se/en/clubs/hyde",
+    "checked": "2026-11-30",
+    "note": "Sense har bytt namn till HYDE enl. nightli; Sense-sidan anger 22–03"
+  },
+  "boqueria": {
+    "source": "https://boqueriastockholm.se/faq",
+    "checked": "2026-11-30",
+    "note": "restaurangens tider (sidan även motsägelsefull: mån–tis 23, ons 00); klubben fre–lör 21–03 enl. nightli"
+  },
+  "sodra-teatern": {
+    "source": "https://sodrateatern.com/ditt-besok/",
+    "checked": "2026-11-30",
+    "note": "nattklubben"
+  },
+  "hallwylska": {
+    "source": "https://www.instagram.com/hallwylskarestaurang",
+    "checked": "2026-11-30",
+    "note": "IG: hösttider 18–02; dagar tors–lör enl. nightli (17–02)"
+  },
+  "rigoletto": {
+    "source": "https://nightli.se/en/clubs/rigoletto",
+    "checked": "2026-11-30"
+  },
+  "lokal": {
+    "source": "https://nightli.se/en/clubs/lokal",
+    "checked": "2026-11-30"
+  },
+  "biblioteket-live": {
+    "source": "https://www.biblioteketlive.se/evenemang",
+    "checked": "2026-11-30"
+  },
+  "casa": {
+    "source": "https://nightli.se/en/clubs/casa",
+    "checked": "2026-11-30",
+    "note": "bara onsdagar"
+  },
+  "mister-french": {
+    "source": "https://mrfrench.se/stockholm",
+    "checked": "2026-11-30",
+    "note": "restaurang; klubb fre–lör 22–01 enl. nightli; julbordssäsong kan ändra"
+  },
+  "kristall": {
+    "source": "https://www.instagram.com/nattklubbkristall",
+    "checked": "2026-11-30"
+  },
+  "neu": {
+    "source": "https://berns.se/sv/nattliv/",
+    "checked": "2026-11-30"
+  },
+  "nalen": {
+    "source": "https://thatsup.se/stockholm/scen/nalen",
+    "checked": "2026-11-30",
+    "note": "Restaurangens tider (thatsup, uppd. nov 2026); klubb/konsert per evenemang, mån–tis bara lunch"
+  },
+  "mosebacke": {
+    "source": "https://sodrateatern.com/ditt-besok/",
+    "checked": "2026-11-30",
+    "note": "Södra Teaterns nattklubb fre–lör 22–03; övriga kvällar endast evenemang"
+  },
+  "pharmarium": {
+    "source": "https://pharmarium.se/",
+    "checked": "2026-11-30"
+  },
+  "tak": {
+    "source": "https://tak.se/takbar-och-terrass",
+    "checked": "2026-11-30",
+    "note": "Bar & Terrass"
+  },
+  "hells-kitchen": {
+    "source": "https://www.myguidestockholm.com/sv/nojesliv/hells-kitchen",
+    "checked": "2026-11-30",
+    "note": "ons, fre, lör 23–05"
+  },
+  "afterglow": {
+    "source": "https://thatsup.se/stockholm/bar/bar-afterglow",
+    "checked": "2026-11-30",
+    "note": "sön ej listad på thatsup = stängt"
+  },
+  "amici-nostri": {
+    "source": "https://thatsup.se/stockholm/restaurang/amici-nostri",
+    "checked": "2026-11-30",
+    "note": "egen sida 503"
+  },
+  "backdoor": {
+    "source": "https://thatsup.se/stockholm/nattklubb/club-backdoor",
+    "checked": "2026-11-30",
+    "note": "thatsup uppd. mars 2025"
+  },
+  "backstreet": {
+    "source": "https://thatsup.se/stockholm/restaurang/globen-backstreet-pub-restaurang",
+    "checked": "2026-11-30"
+  },
+  "bagpipers-s-inn": {
+    "source": "https://bagpipers.se/",
+    "checked": "2026-11-30",
+    "note": "thatsup säger tis till 23:00"
+  },
+  "bar-abrovinsch": {
+    "source": "https://thatsup.se/stockholm/restaurang/bar-abrovinsch",
+    "checked": "2026-11-30",
+    "note": "IG: mån–lör från 17"
+  },
+  "bar-agrikultur": {
+    "source": "https://thatsup.se/stockholm/restaurang/bar-agrikultur",
+    "checked": "2026-11-30"
+  },
+  "bara-2-noll": {
+    "source": "https://www.baras.se/bara2noll/",
+    "checked": "2026-11-30",
+    "note": "sön–tis 'sent'"
+  },
+  "baras-backe": {
+    "source": "https://www.baras.se/stockholm/barasbacke/",
+    "checked": "2026-11-30",
+    "note": "mån/sön 'sent'"
+  },
+  "baras-gemenskap": {
+    "source": "https://www.baras.se/stockholm/baras-gemenskap",
+    "checked": "2026-11-30",
+    "note": "mån–tis/sön 'sent'; adress nu Sankt Paulsgatan 2"
+  },
+  "blues-kok-och-bar": {
+    "source": "https://bluesrestaurang.se/",
+    "checked": "2026-11-30",
+    "note": "kvällsöppet vid match/konsert"
+  },
+  "boule-bar": {
+    "source": "https://www.boulebar.se/sthlm-liljeholmen",
+    "checked": "2026-11-30",
+    "note": "Boulebar Liljeholmen"
+  },
+  "branneriet": {
+    "source": "https://thatsup.se/stockholm/bar/branneriet",
+    "checked": "2026-11-30",
+    "note": "IG bekräftar"
+  },
+  "cachette": {
+    "source": "https://www.restaurangtete.se/",
+    "checked": "2026-11-30"
+  },
+  "cadierbaren": {
+    "source": "https://grandhotel.se/mat-dryck/cadierbaren/oppettider-kontakt",
+    "checked": "2026-11-30"
+  },
+  "cafe-caminito": {
+    "source": "https://maps.apple.com/place?place-id=I74B411741B4965A0",
+    "checked": "2026-11-30",
+    "note": "säsongsöppet utomhuscafé; vintertid troligen stängt enligt Instagram"
+  },
+  "cork": {
+    "source": "https://www.corkvinbar.se/",
+    "checked": "2026-11-30",
+    "note": "adress Stora Nygatan 22; thatsup flaggade tillfälligt stängt (vattenläcka) sommaren 2026"
+  },
+  "debaser": {
+    "source": "https://thatsup.se/stockholm/scen/debaser-strand",
+    "checked": "2026-11-30",
+    "note": "Hornstulls Strand 4; klubb fre-lör, vardagar bar/konsert"
+  },
+  "embargo": {
+    "source": "https://thatsup.se/stockholm/bar/embargo-cafe-bar",
+    "checked": "2026-11-30",
+    "note": "café från morgonen"
+  },
+  "enoteca-la-mela": {
+    "source": "https://www.enotecalamela.com/",
+    "checked": "2026-11-30"
+  },
+  "gamestreet-1": {
+    "source": "https://thatsup.se/stockholm/aktivitet/gamestreet-1",
+    "checked": "2026-11-30",
+    "note": "mån/tis/tor bara lunch; helger privata event enligt egen sida"
+  },
+  "goma": {
+    "source": "https://gomagastropub.se/",
+    "checked": "2026-11-30",
+    "note": "adress Linnégatan 1 (hörnet Sturegatan)"
+  },
+  "grus-grus": {
+    "source": "https://thatsup.se/stockholm/bar/grus-grus",
+    "checked": "2026-11-30"
+  },
+  "haket": {
+    "source": "https://thatsup.se/stockholm/bar/haket",
+    "checked": "2026-11-30"
+  },
+  "hirschenkeller-sveavagen": {
+    "source": "https://thatsup.se/stockholm/restaurang/hirschenkeller-sveavagen",
+    "checked": "2026-11-30",
+    "note": "egen sida (äldre) säger öppnar 13"
+  },
+  "hosoi": {
+    "source": "https://www.instagram.com/hosoisthlm/",
+    "checked": "2026-11-30",
+    "note": "23 års åldersgräns"
+  },
+  "international": {
+    "source": "https://internationalbar.se/drottninggatan/",
+    "checked": "2026-11-30"
+  },
+  "japanese-pub-mix": {
+    "source": "https://restaurangkatalog.se/japanese-pub-mix/",
+    "checked": "2026-11-30",
+    "note": "endast katalogsida, låg säkerhet"
+  },
+  "john-scott-s-kungsgatan": {
+    "source": "https://johnscotts.se/kungsgatan/",
+    "checked": "2026-11-30"
+  },
+  "john-scott-s-kungstradgarden": {
+    "source": "https://johnscotts.se/kungstradgarden/",
+    "checked": "2026-11-30"
+  },
+  "jolo": {
+    "source": "https://thatsup.se/stockholm/aktivitet/jolo",
+    "checked": "2026-11-30",
+    "note": "söndag saknas i källan"
+  },
+  "karamell": {
+    "source": "https://www.karamell.com/kontakt/",
+    "checked": "2026-11-30",
+    "note": "adress nu Skeppsbron 25"
+  },
+  "katarina-olkafe": {
+    "source": "http://www.katarinaolkafe.se/",
+    "checked": "2026-11-30",
+    "note": "tider från sajtens Google Sheet"
+  },
+  "kolingen": {
+    "source": "https://www.engelen.se/",
+    "checked": "2026-11-30",
+    "note": "nattklubb under Engelen, öppen fre–lör"
+  },
+  "kollektivet-livet": {
+    "source": "https://kollektivetlivet.se/kontakt-2/",
+    "checked": "2026-11-30",
+    "note": "tider för Hallen; scenerna efter event"
+  },
+  "le-hibou": {
+    "source": "https://bankhotel.se/le-hibou/",
+    "checked": "2026-11-30"
+  },
+  "loulou": {
+    "source": "https://www.brasserieloulou.se/",
+    "checked": "2026-11-30",
+    "note": "Brasserie Lou Lou; stänger \"sent\""
+  },
+  "lucy-s-flower-shop": {
+    "source": "https://lucysstockholm.se/",
+    "checked": "2026-11-30"
+  },
+  "noppe-bar": {
+    "source": "https://www.noppe.se/",
+    "checked": "2026-11-30",
+    "note": "medlemsklubb; adress Ingmar Bergmans gata 1"
+  },
+  "norra-brunn": {
+    "source": "https://norrabrunncomedy.se/vanliga-fragor/",
+    "checked": "2026-11-30"
+  },
+  "o-learys-bowling": {
+    "source": "https://thatsup.se/stockholm/restaurang/o-learys-event-center-tolv-stockholm",
+    "checked": "2026-11-30",
+    "note": "O'Learys Tolv"
+  },
+  "oxid-bar": {
+    "source": "https://www.oxidbar.se/",
+    "checked": "2026-11-30"
+  },
+  "pet-sounds-bar": {
+    "source": "https://petsounds.se/bar",
+    "checked": "2026-11-30",
+    "note": "måndag bara lunch"
+  },
+  "pub-international": {
+    "source": "https://internationalbar.se/gamla-stan",
+    "checked": "2026-11-30",
+    "note": "International Bar Gamla Stan"
+  },
+  "restaurang-carmen": {
+    "source": "https://thatsup.se/stockholm/restaurang/restaurang-carmen",
+    "checked": "2026-11-30"
+  },
+  "retro-sankt-eriksgatan": {
+    "source": "https://kungsholmen.retrobar.se/",
+    "checked": "2026-11-30"
+  },
+  "slakthuset": {
+    "source": "https://slakthusetclub.se/",
+    "checked": "2026-11-30",
+    "note": "Fre+lör 22–03; övriga dagar ej angivna (endast evenemang)"
+  },
+  "slm-stockholm": {
+    "source": "https://thatsup.se/stockholm/bar/slm-stockholm",
+    "checked": "2026-11-30",
+    "note": "Medlemsklubb, dresscode"
+  },
+  "snovit": {
+    "source": "https://www.instagram.com/barsnovit",
+    "checked": "2026-11-30",
+    "note": "Instagram-bio: Tis-Lör 16-01, Sön 16-22"
+  },
+  "st-andrews-inn": {
+    "source": "https://thatsup.se/stockholm/bar/s-t-andrews-inn",
+    "checked": "2026-11-30"
+  },
+  "soderkallaren": {
+    "source": "https://www.instagram.com/soderkallaren",
+    "checked": "2026-11-30",
+    "note": "Öppet varje dag 16-01 (även thatsup)"
+  },
+  "sodra-bar": {
+    "source": "https://sodra.club/",
+    "checked": "2026-11-30",
+    "note": "Södra Teatern klubben: fre & lör 22-03"
+  },
+  "takpark-by-urban-deli": {
+    "source": "https://urbandeli.se/sveavagen-takparken",
+    "checked": "2026-11-30",
+    "note": "Takparken sön-tor stängt, fre-lör 16-22"
+  },
+  "tekniska-hogskolans-studentkar": {
+    "source": "https://thskth.se/sv",
+    "checked": "2026-11-30",
+    "note": "Nymble: vardagar allmänhet 07:30-19, 19-23 endast THS-medlemmar; helg endast medlemmar"
+  },
+  "the-mad-hatter": {
+    "source": "https://thatsup.se/stockholm/bar/the-mad-hatter",
+    "checked": "2026-11-30",
+    "note": "Mån stängt (Google); sön öppet enl. Instagram men tid okänd"
+  },
+  "tyge-och-sessil": {
+    "source": "https://tygesessil.se/",
+    "checked": "2026-11-30"
+  },
+  "zinkens-krog": {
+    "source": "https://zinkenskrog.se/",
+    "checked": "2026-11-30"
+  }
+}

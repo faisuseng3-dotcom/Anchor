@@ -5,13 +5,16 @@ Texterna nedan klistras in i App Store Connect som de står.
 ## Läge 2026-11-26
 
 Kontot finns (team `MMV92X5HDJ`), appen finns i App Store Connect (Qbar, Apple ID `6838267075`, bundle-id `se.qbar.app`).
-Senaste bygget: **1.0 (5)**, uppladdat 2026-11-26. Interna testare: gruppen "Qbar team" i TestFlight. Inte inskickad till
-App Review. Bygge 1–4 har den gamla Mapbox-token: välj **5** eller senare.
+Senaste bygget: **1.0 (6)**, uppladdat 2026-11-26. Interna testare: gruppen "Qbar team" i TestFlight. Inte inskickad till
+App Review. Bygge 1–4 har den gamla Mapbox-token: välj **6** eller senare. 6 = 5 + kartan utan skuggor och terräng,
+lutningen tillbaka till 28° när kortet stängs, kartdata skrivs inte om mitt i en panorering, Profil och Rapportera
+rullar och studsar alltid (Profil var kortare än skärmen och stod helt still).
 
 Kvar före inskick:
-1. Testa bygge 5 på en riktig iPhone: kartan, att Rapportera och Profil går att rulla (rättat i 3, aldrig provat på
-   telefon), kartkapseln (knappen över väntetiden, rättat i 4), Radera min data, rundturen, flygplansläge.
-2. När kartan fungerar i 5: Mapbox → Tokens → Default public token → **Refresh** (den gamla, `…Pxmzf6pY69jIwHwdxsFzzg`,
+1. Testa bygge 6 på en riktig iPhone: att kartan inte laggar (panorera, zooma, öppna och stäng ett ställe, byt karttyp;
+   strömsparläget av, det låser webbvyn på 30 bilder/s), att Profil och Rapportera går att dra och studsar (rättat i 6),
+   kartkapseln (knappen över väntetiden, rättat i 4), Radera min data, rundturen, flygplansläge.
+2. När kartan fungerar i 6: Mapbox → Tokens → Default public token → **Refresh** (den gamla, `…Pxmzf6pY69jIwHwdxsFzzg`,
    ligger kvar i git-historiken och är obegränsad).
 3. Xcode Cloud (arbetsflödet Default bygger vid varje push till `main`): lägg `VITE_MAPBOX_TOKEN` = token "Qbar app"
    som **Secret** under Environment, annars stoppar `ios/App/ci_scripts/ci_post_clone.sh` bygget. Eller stäng av flödet.
@@ -82,7 +85,7 @@ Qbar är för dig som fyllt 18 år.
 ## Skärmbilder
 
 `store/screenshots/` innehåller fem bilder i 1320×2868 (6,9 tum, det format App Store kräver; mindre storlekar skalas
-från dem): karta, lista, utfällt ställe, Live, Rapportera. `npm run build && node scripts/screenshots.mjs` tar dem ur
+från dem): karta, lista, rapportsteget ("Hur många står framför dig?"), Live, Rapportera. `npm run build && node scripts/screenshots.mjs` tar dem ur
 appens testdata (fredag 23:00, utan servern), med testdatans 17 ställen omdöpta till påhittade namn (en butiksbild får
 inte visa påhittade köer på riktiga krogar) och etiketten "Exempeldata" på varje bild. Ta om dem när utseendet ändras.
 

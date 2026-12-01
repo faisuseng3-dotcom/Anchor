@@ -48,8 +48,8 @@ async function loadStats() {
     if (/inget avtal/.test(error.message)) {
       await sb.auth.signOut();
       showLogin('Den här e-posten har inget avtal med Qbar.');
-    } else if (!venueId) showLogin('Ingen kontakt med servern. Ladda om sidan för att försöka igen.');
-    else $('kr-clock').textContent = 'Ingen kontakt med servern · siffrorna kan vara gamla';
+    } else if (!venueId) showLogin('Får ingen kontakt. Ladda om sidan och försök igen.');
+    else $('kr-clock').textContent = 'Får ingen kontakt · siffrorna kan vara gamla';
     return false;
   }
   render(data);
@@ -62,7 +62,7 @@ function render(s) {
   // stället i Qbar: säg det i stället för att visa "Verifierat ställe".
   const listed = s.venue_id in VENUE_NAMES;
   $('kr-venue').textContent = VENUE_NAMES[s.venue_id] || s.venue_id;
-  $('kr-verified').textContent = listed ? '✓ Verifierat ställe' : 'Syns inte i Qbar: dolt, borttaget eller demo';
+  $('kr-verified').textContent = listed ? 'Ansluten' : 'Syns inte i appen just nu';
   $('kr-verified').className = 'kr-pill ' + (listed ? 'kr-pill--ok' : 'kr-pill--warn');
   $('kr-venue').hidden = $('kr-verified').hidden = $('kr-logout').hidden = false;
   $('kr-clock').textContent = new Date().toLocaleString('sv-SE',
@@ -134,7 +134,7 @@ function drawHeat(cells) {
 async function loadNote() {
   const { data, error } = await sb.from('venue_notes').select('entry, guestlist, tonight, updated_at')
     .eq('venue_id', venueId).maybeSingle();
-  if (error) { $('kr-note-msg').textContent = 'Kunde inte läsa raden: ' + error.message; return; }
+  if (error) { console.error('[QueueBar]', error); $('kr-note-msg').textContent = 'Kunde inte läsa uppgifterna. Försök igen.'; return; }
   $('kr-entry').value = (data && data.entry) || '';
   $('kr-guestlist').value = (data && data.guestlist) || '';
   $('kr-tonight').value = (data && data.tonight) || '';
@@ -148,7 +148,7 @@ $('kr-note-form').addEventListener('submit', async (e) => {
   $('kr-note-msg').textContent = 'Sparar…';
   const { error } = await sb.rpc('save_venue_note',
     { p_entry: $('kr-entry').value, p_guestlist: $('kr-guestlist').value, p_tonight: $('kr-tonight').value });
-  if (error) $('kr-note-msg').textContent = 'Gick inte att spara: ' + error.message;
+  if (error) { console.error('[QueueBar]', error); $('kr-note-msg').textContent = 'Kunde inte spara. Försök igen.'; }
   else loadNote();
 });
 
@@ -162,9 +162,11 @@ $('kr-login-form').addEventListener('submit', async (e) => {
   // Samma svar oavsett om adressen har avtal: annars går det att pröva fram vilka krogar som är kunder.
   $('kr-login-msg').textContent = !error || /signup|not allowed|not found/i.test(error.message)
     ? 'Om adressen har ett avtal med Qbar får du en länk i mejlen.'
-    : 'Gick inte att skicka: ' + error.message;
+    : (console.error('[QueueBar]', error), 'Kunde inte skicka. Försök igen.');
 });
 
+// Demoinloggningen visas bara med ?demo, ställena använder länken.
+$('kr-pw').hidden = !new URLSearchParams(location.search).has('demo');
 $('kr-pw-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('kr-login-msg').textContent = 'Loggar in…';
@@ -174,7 +176,7 @@ $('kr-pw-form').addEventListener('submit', async (e) => {
   const { error } = await sb.auth.signInWithPassword({ email: user.includes('@') ? user : user + '@qbar.invalid',
     password: $('kr-pw-pass').value.trim() });
   // Lyckas det tar onAuthStateChange över och visar sidan.
-  $('kr-login-msg').textContent = error ? (/invalid/i.test(error.message) ? 'Fel användarnamn eller lösenord.' : 'Gick inte: ' + error.message) : '';
+  $('kr-login-msg').textContent = error ? (/invalid/i.test(error.message) ? 'Fel användarnamn eller lösenord.' : (console.error('[QueueBar]', error), 'Inloggningen gick inte. Kolla adressen och försök igen.')) : '';
 });
 
 $('kr-logout').addEventListener('click', () => sb.auth.signOut());

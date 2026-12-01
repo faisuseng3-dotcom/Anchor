@@ -4,15 +4,15 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { VENUES, HIDDEN_VENUES, PACE_RATE, getVenueById, closingTonight, isClosed } from './harness.js';
+import { VENUES, HIDDEN_VENUES, PACE_RATE, getVenueById, closingTonight, openingTonight, isClosed, closedText, nextOpeningText } from './harness.js';
 
-const FIELDS = ['id', 'name', 'address', 'area', 'type', 'lat', 'lng', 'closing', 'pace'];
+const FIELDS = ['id', 'name', 'address', 'area', 'type', 'lat', 'lng', 'closing', 'opening', 'pace'];
 
 describe('VENUES — struktur', () => {
   // Vakt mot trunkering: src/main.js har kapats två gånger av AI-redigeringar.
-  // 316 rader (28 handskrivna + 280 från OSM + 15 tillagda för hand − 7 stängda för gott) minus 28 dolda i HIDDEN_VENUES.
-  it('innehåller 288 synliga ställen', () => {
-    expect(VENUES).toHaveLength(288);
+  // 316 rader (28 handskrivna + 280 från OSM + 15 tillagda för hand − 7 stängda för gott) minus 32 dolda i HIDDEN_VENUES.
+  it('innehåller 284 synliga ställen', () => {
+    expect(VENUES).toHaveLength(284);
   });
 
   it('varje dolt id finns som rad och syns inte', () => {
@@ -29,7 +29,7 @@ describe('VENUES — struktur', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('varje ställe har alla nio fält', () => {
+  it('varje ställe har alla tio fält', () => {
     for (const v of VENUES) {
       for (const f of FIELDS) {
         expect(v[f], `${v.id} saknar ${f}`).toBeDefined();
@@ -74,6 +74,24 @@ describe('VENUES — fältvärden', () => {
     }
   });
 
+  it('opening har samma form som closing, och false exakt där closing är false', () => {
+    // null: okänd eller oförenlig med closing. Kvällspasset som slutar på closing, aldrig lunchen.
+    const ok = (c) => c === null || /^([01]\d|2[0-3]):[0-5]\d$/.test(c);
+    const week = (x) => (Array.isArray(x) ? x : Array(7).fill(x));
+    for (const v of VENUES) {
+      if (Array.isArray(v.opening)) {
+        expect(v.opening, v.id).toHaveLength(7);
+        expect(new Set(v.opening).size, `${v.id}: samma alla dagar ska skrivas som en tid`).toBeGreaterThan(1);
+      } else expect(ok(v.opening), `${v.id}: ${v.opening}`).toBe(true);
+      const o = week(v.opening), c = week(v.closing);
+      for (let d = 0; d < 7; d++) {
+        expect(o[d] === false, `${v.id} dag ${d}: false bara där closing är false`).toBe(c[d] === false);
+        expect(o[d] === false || ok(o[d]), `${v.id}: ${o[d]}`).toBe(true);
+        if (c[d] === null) expect(o[d], `${v.id} dag ${d}: okänd stängning ger okänd öppning`).toBeNull();
+      }
+    }
+  });
+
   // closing per veckodag: en fast tid räknas mot den riktiga klockan, så den måste ställas.
   afterEach(() => vi.useRealTimers());
   const club = { closing: [false, false, '05:00', '05:00', '05:00', '05:00', false] }; // onsdag–lördag
@@ -83,6 +101,17 @@ describe('VENUES — fältvärden', () => {
     at('2026-10-17T02:00:00+02:00'); // lördag
     expect(closingTonight(club)).toBe('05:00');
     expect(isClosed(club)).toBe(false);
+  });
+
+  it('openingTonight väljer samma kväll som closingTonight', () => {
+    const v = { closing: [false, false, '01:00', '01:00', '03:00', '03:00', false],
+      opening: [false, false, '17:00', '17:00', '16:00', '15:00', false] };
+    at('2026-10-17T02:00:00+02:00'); // lördag natt = fredag
+    expect(openingTonight(v)).toBe('16:00');
+    at('2026-10-17T14:00:00+02:00'); // lördag eftermiddag
+    expect(openingTonight(v)).toBe('15:00');
+    expect(openingTonight({ closing: '01:00' })).toBeNull(); // utan fältet: okänd
+    expect(openingTonight({ closing: '01:00', opening: '17:00' })).toBe('17:00');
   });
 
   it('en kväll stället inte öppnar är det stängt hela kvällen, även efter midnatt', () => {
@@ -103,6 +132,38 @@ describe('VENUES — fältvärden', () => {
     expect(isClosed({ type: 'bar', closing: null })).toBe(false);
     at('2026-10-14T23:00:00+02:00');
     expect(isClosed({ type: 'klubb', closing: null })).toBe(false);
+  });
+
+  it('före kvällens kända öppning är stället stängt, med tiden', () => {
+    const bar = { type: 'bar', closing: '03:00', opening: '17:00' };
+    at('2026-10-16T14:00:00+02:00'); // fredag
+    expect(isClosed(bar)).toBe(true);
+    expect(closedText(bar) + nextOpeningText(bar)).toBe('Öppnar 17:00 · stänger 03:00'); // en rad, inte öppningen två gånger
+    at('2026-10-16T18:00:00+02:00');
+    expect(isClosed(bar)).toBe(false);
+    at('2026-10-17T02:00:00+02:00'); // natten till lördag, fredagens kväll
+    expect(isClosed(bar)).toBe(false);
+    at('2026-10-17T03:30:00+02:00');
+    expect(isClosed(bar)).toBe(true);
+    expect(closedText(bar) + nextOpeningText(bar)).toBe('Stängde 03:00 · öppnar 17:00');
+  });
+
+  it('öppnar före lunch: öppet från dagens öppning, inte stängt efter gårdagens natt', () => {
+    const cafe = { type: 'bar', closing: ['01:00', '01:00', '01:00', '01:00', '02:00', '02:00', '01:00'], opening: '07:30' };
+    at('2026-10-17T06:00:00+02:00'); // lördag, före öppning
+    expect(isClosed(cafe)).toBe(true);
+    expect(nextOpeningText(cafe)).toBe(' · öppnar 07:30');
+    at('2026-10-17T10:00:00+02:00');
+    expect(isClosed(cafe)).toBe(false);
+    expect(closingTonight(cafe)).toBe('02:00'); // lördagens kväll, inte fredagens natt
+    expect(isClosed(getVenueById('cadierbaren'))).toBe(false); // öppnar 08:00 på lördagar
+  });
+
+  it('okänd öppning: som förut', () => {
+    at('2026-10-16T14:00:00+02:00'); // fredag
+    expect(isClosed({ type: 'bar', closing: '03:00', opening: null })).toBe(false);
+    expect(isClosed({ type: 'klubb', closing: '03:00', opening: null })).toBe(true); // klubb dagtid
+    expect(isClosed({ type: 'klubb', closing: '03:00', opening: '13:00' })).toBe(false); // känd öppning gäller
   });
 
   it('koordinaterna ligger i Stockholms innerstad', () => {

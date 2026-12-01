@@ -2,7 +2,7 @@
 // Appens testdata (?testdata=true), fredag 23:00, utan servern. Testdatans 17 ställen byter namn mot påhittade: en
 // butiksbild får inte visa påhittade köer på riktiga krogar. Namnen gav inga träffar på barer, klubbar eller
 // restauranger i Stockholm vid en sökning 2026-11-24 (de fyra första även 2026-11-05, qbar-ad). Etiketten "Exempeldata"
-// syns på varje bild.
+// syns på varje bild: på kartan i luckan ovanför navigationen, på övriga uppe bredvid rubriken (nere låg den över en rad).
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
@@ -49,7 +49,10 @@ await page.addInitScript((names) => {
 }, NAMES);
 
 await page.goto('http://localhost:4174/?testdata=true', { waitUntil: 'networkidle' });
-await page.addStyleTag({ content: ".qb-testdata body::after { content: 'Exempeldata' !important; font-size: calc(15 * var(--u)) !important; }" });
+await page.addStyleTag({ content: ".qb-testdata body::after { content: 'Exempeldata' !important; font-size: calc(15 * var(--u)) !important; }"
+  + " .qb-testdata.shot-top body::after { top: 24px; bottom: auto; }"
+  + " .qb-testdata.shot-right body::after { left: auto; right: 20px; transform: none; }" });
+const labelTop = (on) => page.evaluate((on) => document.documentElement.classList.toggle('shot-top', on), on);
 if (await page.evaluate(() => getVenueById('tjoget').name) !== NAMES.tjoget) throw new Error('Namnen byttes inte: har VENUES ändrats?');
 await page.waitForTimeout(6000); // kartan och pillarnas intoning
 
@@ -67,14 +70,17 @@ async function shot(file) {
 
 mkdirSync(OUT, { recursive: true });
 await shot('1-karta.png');
+await labelTop(true);
 await page.evaluate(() => showScreen('explore'));
 await shot('2-lista.png');
-await page.click('#explore-list .erow');
-await shot('3-stalle.png');
 await page.evaluate(() => showScreen('live'));
 await shot('4-live.png');
-await page.evaluate(() => showScreen('report'));
+// Rapportera har ingen profilknapp men en lång rubrik: etiketten till höger.
+await page.evaluate(() => { document.documentElement.classList.add('shot-right'); showScreen('report'); });
 await shot('5-rapportera.png');
+// Rapportsteget sist (bild 3): ett tryck på första stället i rapportlistan.
+await page.click('#rs-list .rs-item');
+await shot('3-hur-manga.png');
 
 await browser.close();
 await server.close();

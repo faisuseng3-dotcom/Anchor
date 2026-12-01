@@ -16,7 +16,7 @@
   <header class="kr-top">
     <div class="kr-brand">Q<span>bar</span> för krogar</div>
     <div id="kr-venue" class="kr-pill" hidden></div>
-    <div id="kr-verified" class="kr-pill kr-pill--ok" hidden>✓ Verifierat ställe</div>
+    <div id="kr-verified" class="kr-pill kr-pill--ok" hidden>Ansluten</div>
     <div class="kr-top-right">
       <span id="kr-clock"></span>
       <button id="kr-logout" class="kr-link" hidden>Logga ut</button>
@@ -32,8 +32,8 @@
       <button class="kr-btn" type="submit">Skicka länk</button>
     </form>
     <p id="kr-login-msg" class="kr-msg" role="status"></p>
-    <!-- Bara konton som fått ett lösenord (demokontot, se supabase/README.md). Ställena loggar in med länken ovan. -->
-    <details class="kr-pw">
+    <!-- Bara konton som fått ett lösenord (demokontot, se supabase/README.md); syns bara med ?demo i adressen. Ställena loggar in med länken ovan. -->
+    <details class="kr-pw" id="kr-pw" hidden>
       <summary>Logga in med lösenord</summary>
       <form id="kr-pw-form">
         <label for="kr-pw-email">Användarnamn</label>
@@ -90,7 +90,7 @@
 
     <section class="kr-card kr-note">
       <h2>Din rad i Qbar</h2>
-      <p class="kr-muted">Syns i kapseln när någon öppnar stället, som "Från stället ✓". Påverkar aldrig väntetiden.
+      <p class="kr-muted">Syns i kapseln när någon öppnar stället, som "Från stället". Påverkar aldrig väntetiden.
         Raden gäller kvällen du sparar den, till 06:00.</p>
       <form id="kr-note-form">
         <label for="kr-entry">Insläpp</label>

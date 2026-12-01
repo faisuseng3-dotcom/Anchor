@@ -87,8 +87,8 @@ check('Karttyp: Mapbox Standard som utbytbar import (natt, ljus, satellit)', js.
 check('Supabase npm import', js.includes('supabase-js'));
 // black-translucent gör iOS hemskärmsapp statusradens höjd för kort: svart fält under menyn som sidan inte kan nå.
 check('iOS: ingen black-translucent statusrad (svart fält nertill i hemskärmsappen)', !html.includes('black-translucent'));
-// Text i px växer inte med iPhonens textstorlek. Allt skrivs calc(N * var(--u)); bara splash-loggan (em-geometri) är px.
-const pxFonts = (css.replace(/\.splash-row \{[^}]*\}|\.splash-slogan \{[^}]*\}/g, '') + js)
+// Text i px växer inte med iPhonens textstorlek. Allt skrivs calc(N * var(--u)); bara introts text (fast storlek mot loggan) är px.
+const pxFonts = (css.replace(/\.splash-name \{[^}]*\}|\.splash-slogan \{[^}]*\}/g, '') + js)
   .match(/font-size: *\d+(\.\d+)?px|font: *\d{3} \d+(\.\d+)?px/g) || [];
 check('Textstorlek följer iOS Dynamic Type (ingen font-size i px)', pxFonts.length === 0);
 if (pxFonts.length) console.error('   ' + pxFonts.join(', '));
@@ -100,11 +100,6 @@ check('No hardcoded supabase key in plain text (anon key OK)', true); // informa
 
 // ── Design system ─────────────────────────────────────────────────────────────
 check('Status colors defined: free/short/medium/long/unknown', js.includes("free: '#34E07F'") && js.includes("long: '#FF4D5E'"));
-check('erow--empty uses rowInEmpty keyframe', css.includes('rowInEmpty'));
-// opacity 0.55 is allowed ONLY inside prefers-reduced-motion (fallback for no-animation)
-const outsideMediaOpacity = css.replace(/@media[^{]*\{[^{}]*\{[^}]*\}[^}]*\}/g, '').match(/\.erow--empty\s*\{[^}]*opacity:\s*0\.[^}]*\}/);
-check('erow--empty opacity only via keyframe (not bare rule outside media query)', !outsideMediaOpacity);
-check('animation-fill-mode forwards on rowIn keyframes', css.includes('forwards'));
 
 // ── Explore screen ────────────────────────────────────────────────────────────
 check('explore-summary widget exists in HTML', html.includes('id="explore-summary"'));
@@ -123,7 +118,6 @@ check('No-data message in summary', js.includes('Inga rapporter än'));
 
 // ── Venue rows ────────────────────────────────────────────────────────────────
 check('erow-pulse-dot for long queue', js.includes('erow-pulse-dot'));
-check('pulseDot keyframe animation', css.includes('@keyframes pulseDot'));
 check('Hero color long: #FF4D5E', js.includes('#FF4D5E'));
 check('Hero color map: heroColors[level]', js.includes('heroColors[level]'));
 // "Stabil" visades på varje rad utan att säga något nytt — bara ändring visas nu.

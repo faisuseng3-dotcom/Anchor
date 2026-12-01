@@ -1,7 +1,7 @@
     /* ══════════════════════════════════════════════════════════════════════
        QUEUEBAR DESIGN SYSTEM v5.0 — "Avgångstavlan"
        Lugna mörka ytor. Enda starka färgen på skärmen är statusfärgen på väntetiden.
-       Accent (blå) = DITT läge (på väg, i kön, aktiv flik) — aldrig en köstatus.
+       Accent (vit) = DITT läge (på väg, i kön, aktiv flik) — aldrig en köstatus.
     ══════════════════════════════════════════════════════════════════════ */
     :root {
       color-scheme: dark;
@@ -24,9 +24,9 @@
       --text-muted:      #85858A;
 
       /* ── Accent = användarens eget läge (aldrig en köstatus) ───────── */
-      --accent:          #5B9BFF;
-      --accent-hover:    #7BB0FF;
-      --accent-light:    rgba(91,155,255,0.14);
+      --accent:          #F5F5F4;
+      --accent-hover:    #FFFFFF;
+      --accent-light:    rgba(255,255,255,0.10);
 
       /* ── Status (semantiska) — en skala, används överallt ─────────── */
       --status-free:     #34E07F;
@@ -73,6 +73,8 @@
     /* manipulation: ingen dubbeltrycks-zoom, så ett tryck skickas direkt i stället för att vänta på ett eventuellt andra tryck
        (iOS kan annars hålla inne klicket ~300 ms). Nypzoom och rullning fungerar som förut; kartan har sin egen touch-action. */
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    /* Knappar ärver inte typsnitt av sig själva; utan detta blev de som saknar egen font-family Arial. */
+    button { font-family: inherit; }
     /* Textstorleken följer telefonens inställning (iOS Dynamic Type). All text är calc(N * var(--u)): vid standardstorlek
        är --u en pixel, så allt ser ut som förut. -apple-system-body ger roten iOS-storleken (17 px som standard), och
        --u växer med den, högst 1,5 gånger, så att kapslar och menyn med fast höjd håller. Splash-loggan står kvar i px. */
@@ -106,7 +108,7 @@
 
     #app {
       position: relative;
-      width: 430px; max-width: 100%; height: 100%; /* lika hög som body, aldrig högre: iOS visar inget under webbvyn */
+      width: 100%; max-width: 480px; height: 100%; /* lika hög som body, aldrig högre: iOS visar inget under webbvyn */
       overflow: hidden;
       background: var(--bg-secondary);
     }
@@ -129,35 +131,16 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .screen.active, #venue-card, .toast { animation: none !important; transition: none !important; }
-      /* Blinkande och skimrande prickar står still: färgen säger samma sak utan rörelse. */
-      .skeleton-erow::after, .erow-pulse-dot, .qs-live { animation: none !important; }
     }
 
     /* ── Skeleton Loading ──────────────────────────────────────────────── */
-    @keyframes shimmer {
-      0%   { background-position: -400px 0; }
-      100% { background-position:  400px 0; }
-    }
+    /* Samma platta rad som .erow: avdelare och två grå block (namn, underrad). Står still. */
     .skeleton-erow {
-      display: flex; align-items: stretch;
-      min-height: 80px; margin-bottom: 8px;
-      background: #111113;
-      border: 1px solid rgba(255,255,255,0.07);
-      border-radius: var(--radius-sm);
-      overflow: hidden;
+      display: flex; flex-direction: column; justify-content: center; gap: 8px;
+      min-height: 76px; padding: 16px; border-bottom: 1px solid rgba(255,255,255,0.09);
     }
-    .skeleton-erow::before {
-      content: ''; display: block; width: 3px;
-      background: rgba(255,255,255,0.08); flex-shrink: 0;
-    }
-    .skeleton-erow::after {
-      content: ''; display: block; flex: 1;
-      background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 75%);
-      background-size: 400px 100%;
-      animation: shimmer 1.5s infinite linear;
-      margin: 16px;
-      border-radius: var(--radius-sm);
-    }
+    .skeleton-erow::before, .skeleton-erow::after { content: ''; display: block; height: 16px; width: 45%; background: rgba(255,255,255,0.06); }
+    .skeleton-erow::after { height: 12px; width: 30%; }
     .explore-error-state {
       display: flex; flex-direction: column; align-items: center;
       padding: 48px 24px 32px; text-align: center; gap: 8px;
@@ -167,11 +150,10 @@
     .explore-err-btn {
       margin-top: 16px;
       background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
-      border-radius: var(--radius-lg); padding: 8px 24px;
+      border-radius: var(--radius-full); padding: 8px 24px; min-height: 44px;
       font-size: calc(13 * var(--u)); font-weight: 600; color: var(--text-primary); cursor: pointer;
       transition: background var(--dur-fast) var(--ease-out);
     }
-    .explore-err-btn:hover { background: rgba(255,255,255,0.12); }
 
     /* ── Bottom Nav: flytande kapsel över kartan, 3 flikar + Rapportera i mitten ── */
     /* Kartan syns runt och under menyn. */
@@ -207,15 +189,20 @@
     .live-dot { position: absolute; top: -2px; right: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--status-free); border: 2px solid var(--bg-primary); display: none; }
     .live-dot.on { display: block; }
     .tab--report { color: var(--text-primary); }
-    /* Samma rad som de andra flikarna: ingen upphöjd cirkel, så etiketterna ligger på samma höjd */
+    /* Samma höjd som de andra ikonerna (22 px), så att etiketterna ligger på samma baslinje */
     .tab-report-disc {
-      width: 44px; height: 32px; border-radius: var(--radius-sm);
+      position: relative;
+      width: 32px; height: 22px; border-radius: var(--radius-sm);
       display: flex; align-items: center; justify-content: center;
       background: var(--accent); color: var(--bg-primary);
       transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
     }
-    .tab--report .tab-report-disc svg { width: 22px; height: 22px; stroke-width: 2.6; }
-    .tab--report.active .tab-report-disc { background: var(--accent-hover); }
+    .tab--report .tab-report-disc svg { width: 16px; height: 16px; stroke-width: 2.6; }
+    /* Samma markering som de andra flikarna (.tab .icon::after): skivan är redan vit, så en ljusare ton syntes inte. */
+    .tab--report.active .tab-report-disc::after {
+      content: ''; position: absolute; top: -8px; left: 50%; margin-left: -9px;
+      width: 18px; height: 3px; border-radius: 0 0 2px 2px; background: var(--accent);
+    }
     .tab--report:active .tab-report-disc { transform: scale(0.94); }
 
     /* ── Karta (helskärm) ──────────────────────────────────────────────── */
@@ -229,6 +216,14 @@
       width: 100%;
       height: 100%;
       border-radius: 0; border: 0; margin: 0;
+    }
+    /* Du är här (updateMeOnMap). iOS platsblå, inte appens accent: blå prick med vit kant läses som "du" på varje karta,
+       och vit blev en ställe-nål utan data. Enda blå i appen. Klick går igenom till nålarna under; !important eftersom
+       Mapbox sätter pointer-events: auto direkt på markerns element. */
+    .me-marker { width: 36px; height: 36px; border-radius: 50%; background: rgba(10, 132, 255, 0.2); pointer-events: none !important; }
+    .me-marker::after {
+      content: ''; position: absolute; inset: 9px; box-sizing: border-box;
+      border-radius: 50%; background: #0A84FF; border: 2.5px solid #FFFFFF;
     }
 
     /* ── Map overlays ──────────────────────────────────────────────────── */
@@ -249,7 +244,7 @@
       transition: top var(--dur-slow) var(--ease-out);
     }
     .map-type-chips::-webkit-scrollbar { display: none; }
-    .chip-sep { flex: 0 0 1px; margin: 8px 4px; background: var(--border-hover); }
+    .chip-sep { flex: 0 0 1px; margin: 8px 4px; background: var(--border-hover); align-self: stretch; }
     .map-type-chips .fbtn:not(.active) { background: var(--overlay-surface); border-color: var(--border-hover); color: var(--text-primary); }
     /* Vald knapp är vit: på Ljus-kartan (vit och ljusgrå) försvann den utan en mörk kant. */
     .map-type-chips .fbtn.active { border-color: var(--bg-primary); }
@@ -339,7 +334,19 @@
       display: block; margin: 8px auto 0; min-height: 44px; padding: 0 12px; background: none; border: 0; cursor: pointer;
       font: 600 calc(15 * var(--u)) var(--font-base); color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px;
     }
-    .msearch-suggest:hover, .explore-suggest:hover { color: var(--accent); }
+    /* "Senaste": rubrik och Rensa över historikraderna (kartan, listan, Rapportera). */
+    .msearch-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 16px; border-bottom: 1px solid var(--border); }
+    .msearch-head span { font-size: calc(13 * var(--u)); font-weight: 600; color: var(--text-secondary); }
+    .msearch-clear {
+      min-height: 44px; padding: 0 12px; background: none; border: 0; cursor: pointer;
+      font: 600 calc(13 * var(--u)) var(--font-base); color: var(--text-secondary);
+    }
+    /* Listans och Rapporteras "Senaste" ligger ovanpå listan under sökfältet; max-höjden håller den ovanför menyn. */
+    .search-recent {
+      display: none; position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0;
+      max-height: 300px; overflow-y: auto; overscroll-behavior: none;
+      background: var(--overlay-surface); border: 1px solid var(--border-hover); border-radius: var(--radius-lg);
+    }
 
     /* ── "Bäst nu" — kartans enda kort ────────────────────────────────── */
     #best-now-card {
@@ -366,7 +373,7 @@
     }
     .bn-wait {
       flex-shrink: 0; font-family: var(--font-mono); font-size: calc(24 * var(--u)); font-weight: 700; line-height: 1.2;
-      letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--st); white-space: nowrap;
+      letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--st); white-space: nowrap;
     }
     .bn-meta { font-size: calc(13 * var(--u)); font-weight: 500; color: var(--text-secondary); }
     .bn-card--aging .bn-wait { opacity: 0.75; }
@@ -436,7 +443,7 @@
     .vc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
     .vc-title { flex: 1 0 auto; max-width: 100%; min-width: 0; display: flex; flex-direction: column; }
     #vc-status {
-      font-size: calc(24 * var(--u)); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1;
+      font-size: calc(24 * var(--u)); font-weight: 700; letter-spacing: 0; line-height: 1.1;
       font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap;
     }
     .vc--aging #vc-status { opacity: 0.75; }
@@ -455,11 +462,10 @@
     #vc-meta:empty, #vc-go:empty, #vc-timeline:empty, #vc-from:empty { display: none; }
     /* Ställets egen rad (krog.html): egen yta, så att den aldrig läses som besökarnas rapporter. */
     #vc-from { margin-top: 8px; padding: 8px 12px; background: var(--surface-raised); border-radius: var(--radius-sm); font-size: calc(13 * var(--u)); font-weight: 600; overflow-wrap: anywhere; }
-    .vc-from-label { font-size: calc(11 * var(--u)); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
-    .vc-from-label span { color: var(--status-free); }
+    .vc-from-label { font-size: calc(13 * var(--u)); font-weight: 600; color: var(--text-secondary); }
     /* Om du går nu: det enda med ram, för det är svaret på "är det värt att gå?". Bara när det finns en prognos. */
     #vc-go { margin-top: 8px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: calc(13 * var(--u)); font-weight: 600; }
-    .vc-links { display: flex; align-items: center; gap: 12px; }
+    .vc-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; } /* klockan gör raden för bred på 320 px vid stället */
     .vc-link {
       min-height: 44px; padding: 0; background: none; border: 0; cursor: pointer;
       font: 600 calc(13 * var(--u)) var(--font-base); color: var(--text-secondary);
@@ -520,7 +526,7 @@
       align-items: flex-end; justify-content: center;
     }
     .consent-card {
-      width: min(430px, 100vw);
+      width: min(480px, 100vw);
       background: var(--surface); color: var(--text-primary);
       border-radius: var(--radius-lg) var(--radius-lg) 0 0;
       padding: var(--space-3) var(--space-2);
@@ -537,12 +543,11 @@
     }
     .consent-accept {
       width: 100%; background: var(--accent); color: var(--bg-primary); border: 1px solid var(--accent);
-      border-radius: var(--radius-md); height: 50px; font-family: var(--font-base);
+      border-radius: var(--radius-full); height: 50px; font-family: var(--font-base);
       font-size: calc(16 * var(--u)); font-weight: 700; cursor: pointer;
       margin-bottom: 8px;
       transition: background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
     }
-    .consent-accept:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
     /* ── Utforska — sticky header ──────────────────────────────────────── */
     #screen-explore {
@@ -572,9 +577,9 @@
     .avatar-btn--sm { width: 44px; height: 44px; background: var(--surface); border-color: var(--border); }
     /* ── Sök & Filter ──────────────────────────────────────────────────── */
     .search-box {
-      flex-shrink: 0; display: flex; align-items: center; gap: 12px;
+      position: relative; flex-shrink: 0; display: flex; align-items: center; gap: 12px; /* relative: för .search-recent */
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius-md); padding: 0 16px;
+      border-radius: 24px; padding: 0 16px; /* samma som kartans sökfält */
       height: 46px; margin-bottom: 12px;
       transition: border-color var(--dur-fast) var(--ease-out);
     }
@@ -585,12 +590,18 @@
     .search-box input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text-primary); font-family: var(--font-base); font-size: calc(16 * var(--u)); font-weight: 500; }
     .search-box input::placeholder { color: var(--text-muted); }
 
+    /* Uppåt 4 px och 4 px kortare nertill: chipsens padding (.chips-scroll) ger plats åt fokusringen utan att raden flyttas. */
     .filter-row {
       flex-shrink: 0; display: flex; gap: 8px; overflow-x: auto;
-      padding: 0 0 12px; scrollbar-width: none;
-      margin: 0 -16px; padding-left: 16px; padding-right: 16px;
+      padding: 0 0 8px; scrollbar-width: none;
+      margin: -4px -16px 0; padding-left: 16px; padding-right: 16px;
     }
     .filter-row::-webkit-scrollbar { display: none; }
+    /* Raden rullar ända ut till skärmkanten och avskiljaren har bara raden avstånd: på 390 px fyllde Närmast · Öppet nu ·
+       Mina ställen bredden exakt, och inget av knapparna bakom tittade fram, så att det fanns fler syntes inte. */
+    .filter-row { padding-right: 0; }
+    .filter-row .chips-scroll { padding-right: 16px; }
+    .filter-row .chip-sep { margin: 8px 0; }
     .fbtn {
       display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
       background: var(--surface); border: 1px solid var(--border);
@@ -607,16 +618,8 @@
     .fdot--free  { background: var(--status-free); }
     .fdot--short { background: var(--status-short); }
     .fdot--long  { background: var(--status-long); }
-
-    /* ── Venue data widget ─────────────────────────────────────────────── */
-    @keyframes rowInEmpty {
-      from { opacity: 0; transform: translateY(6px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .erow        { animation: none !important; opacity: 1   !important; }
-      .erow--empty { animation: none !important; opacity: 1 !important; }
-    }
+    /* Mina ställen: samma stjärna som kortets #vc-fav, i knappens textfärg (svart på vald knapp). */
+    .fbtn-star { width: 14px; height: 14px; flex-shrink: 0; fill: currentColor; }
 
     /* Listan: rader i full bredd med 1px avdelare — som en kontoutdragslista, utan kortlåda runt */
     .venue-group {
@@ -627,9 +630,8 @@
     .list-section { margin-top: 24px; font-size: calc(15 * var(--u)); font-weight: 600; color: var(--text-secondary); }
     .list-section + .venue-group { margin-top: 8px; }
 
-    @keyframes fadeSlideUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
 
-    /* Base row. Rörelse sker bara i första ritningen (.erow--intro); därefter byts innehåll utan att animera om. */
+    /* Base row. Listan syns direkt; inget glider in. */
     .erow {
       position: relative;
       display: flex; align-items: stretch;
@@ -643,12 +645,7 @@
                   background var(--dur-mid) var(--ease-out),
                   background-color var(--dur-slow) var(--ease-out);
     }
-    .erow--intro {
-      opacity: 0;
-      animation: fadeSlideUp 550ms calc(var(--row-delay, 0ms)) var(--ease-out) both;
-    }
     .erow:last-child { border-bottom: 1px solid var(--border); }
-    .erow:hover { background: var(--surface-raised); }
     .erow:active  { background: var(--surface-raised); transition-duration: 80ms; }
     /* "Din rapport landade här": accentram som tonar ut. Inre skugga, så radens egen nivåfärg inte skrivs över. */
     .erow--landed { animation: rowLanded 1600ms var(--ease-out) both !important; }
@@ -659,10 +656,8 @@
     }
     @media (prefers-reduced-motion: reduce) { .erow--landed { animation: none !important; } }
 
-    /* State — empty: dämpad rad. Opacity 0.55 sätts via keyframen (aldrig direkt) — i intro med glidning, annars direkt. */
-    .erow--empty { animation: rowInEmpty 0ms both !important; background: rgba(255,255,255,0.02) !important; }
-    .erow--empty.erow--intro { animation: rowInEmpty 550ms calc(var(--row-delay, 0ms)) var(--ease-out) both !important; }
-    .erow--empty:hover { background: rgba(255,255,255,0.04) !important; }
+    /* State — empty: dämpad rad. */
+    .erow--empty { background: rgba(255,255,255,0.02) !important; }
     .erow--empty.is-open { background: var(--surface-raised) !important; } /* samma som utfällda rader med data */
     /* Utan data tonas bara siffran. Texten ("Ingen rapport senaste 45 min", "Brukar vara …") är det enda raden säger —
        tonad hela raden låg den på 2,3:1 i kontrast och gick inte att läsa i mörker. */
@@ -670,10 +665,7 @@
     /* State — aging (15–45 min): färgen bleks, åldern visas i text */
     .erow--stale .erow-hero     { opacity: 0.75; } /* röd vid 0,75 ≈ 3,8:1 — gammal ska synas, men gå att läsa */
     .erow-stale-label { color: var(--status-short); font-weight: 700; }
-    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
-    .erow-pulse-dot { display: inline-flex; width: 8px; height: 8px; border-radius: 50%; background: var(--status-long); flex-shrink: 0; animation: pulseDot 2s ease-in-out infinite; align-self: center; margin-right: 8px; }
-    @keyframes heroCountUp { from { opacity: 0; transform: translateY(4px) scale(0.85); } to { opacity: 1; transform: translateY(0) scale(1); } }
-    .erow-hero--animate { animation: heroCountUp 400ms var(--ease-out) forwards; }
+    .erow-pulse-dot { display: inline-flex; width: 8px; height: 8px; border-radius: 50%; background: var(--status-long); flex-shrink: 0; align-self: center; margin-right: 8px; }
 
     .erow-inner {
       flex: 1; display: flex; align-items: center;
@@ -731,7 +723,7 @@
       .wait-roll-new { animation: none; }
     }
     .erow-hero {
-      font-family: var(--font-mono); font-size: calc(24 * var(--u)); font-weight: 700; letter-spacing: -0.05em;
+      font-family: var(--font-mono); font-size: calc(24 * var(--u)); font-weight: 700; letter-spacing: 0; /* negativ spärrning klämde strecket i "1–10" */
       font-variant-numeric: tabular-nums; line-height: 1; text-align: right;
       transition: opacity var(--dur-fast) var(--ease-out); white-space: nowrap;
     }
@@ -758,6 +750,7 @@
       overflow-x: auto;
       scrollbar-width: none;
       -ms-overflow-style: none;
+      padding-block: 4px; /* annars klipper rullningen fokusringen (outline-offset 2px) upptill och nertill */
     }
     .chips-scroll::-webkit-scrollbar { display: none; }
 
@@ -790,19 +783,16 @@
     /* ── Empty / Error states ──────────────────────────────────────────── */
     .empty-btn {
       background: transparent; border: 1px solid var(--border);
-      border-radius: var(--radius-md); padding: 8px 20px;
+      border-radius: var(--radius-full); padding: 8px 20px; min-height: 44px;
       font-family: var(--font-base); font-size: calc(15 * var(--u)); font-weight: 500;
       color: var(--accent); cursor: pointer;
       transition: background var(--dur-fast) var(--ease-out);
     }
-    .empty-btn:hover { background: var(--accent-light); }
 
     /* ── Live Feed ─────────────────────────────────────────────────────── */
-    @keyframes livePulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(1.4)} }
     .live-titles { min-width: 0; }
     .live-sub { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: calc(13 * var(--u)); font-weight: 500; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    #live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--status-free); animation: livePulse 1.5s ease-in-out infinite; flex-shrink: 0; }
-    @media (prefers-reduced-motion: reduce) { #live-dot { animation: none; } }
+    #live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--status-free); flex-shrink: 0; }
 
     #screen-live {
       padding: 0 !important;
@@ -846,12 +836,12 @@
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word;
     }
     .lv-meta { font-size: calc(13 * var(--u)); font-weight: 500; color: var(--text-secondary); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .lv-sub { font-size: calc(13 * var(--u)); font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* Bryts i stället för att kapas: vid 320 px blev "för 6 min sedan" till "för 6 min s…". */
+    .lv-sub { font-size: calc(13 * var(--u)); font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; }
     .lv-right { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; flex-shrink: 0; align-self: stretch; }
     .lv-right .lv-more { margin-top: auto; }
-    .lv-hero { font-family: var(--font-mono); font-size: calc(24 * var(--u)); font-weight: 700; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+    .lv-hero { font-family: var(--font-mono); font-size: calc(24 * var(--u)); font-weight: 700; letter-spacing: 0; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
     .lv-row--aging .lv-hero { opacity: 0.75; }
-    .lv-unit { font-size: calc(13 * var(--u)); font-weight: 500; color: var(--text-muted); line-height: 1; }
 
     .lv-entered { display: flex; align-items: center; gap: 12px; padding: 0 16px 12px 20px; font-size: calc(15 * var(--u)); font-weight: 600; color: var(--text-primary); }
     .lv-entered span:not(.lv-check) { white-space: nowrap; }
@@ -885,10 +875,13 @@
        gång den visas) rullade inte för fingret i iOS-appen, men listorna inuti gjorde det. */
     #screen-report, #screen-profile { overflow: hidden; padding-bottom: 0; }
     .screen-scroll {
-      flex: 1; min-height: 0; display: flex; flex-direction: column;
-      overflow-y: auto; overflow-x: hidden; overscroll-behavior: none;
+      position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column;
+      overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
       margin: 0 calc(-1 * var(--space-2)); padding: 0 var(--space-2) calc(var(--nav-bottom) + 64px + 16px);
     }
+    /* Alltid 1 px högre än rutan: Profil är kortare än skärmen på de flesta iPhones, och då rullade och studsade sidan
+       inte alls för fingret. Med ett överskott rullar den alltid, och contain ger iOS-studsen utan att dra med sidan. */
+    .screen-scroll::after { content: ''; position: absolute; top: 0; left: 0; width: 1px; height: calc(100% + 1px); pointer-events: none; }
     /* ── Rapportflöde ──────────────────────────────────────────────────── */
     .rp-wrap { flex-shrink: 0; margin-bottom: 4px; }
 
@@ -926,21 +919,20 @@
       text-align: left; padding: 0 var(--space-2);
       transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform 80ms var(--ease-out);
     }
-    .q-btn:hover  { border-color: rgba(255,255,255,0.2); }
     .q-btn:active { background: var(--surface-hover); }
     .q-btn.selected { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
 
     /* Antal framför: siffran och en förklaring, inget mer. Samma typsnitt som resten av knapparna. */
     .q-btn-count { display: flex; align-items: center; gap: 16px; }
-    .q-btn-num { font-size: calc(24 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; min-width: 78px; }
+    .q-btn-num { font-size: calc(24 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; min-width: 88px; } /* "25–50" är 87 px bred */
     .q-btn-sub { position: relative; font-size: calc(15 * var(--u)); font-weight: 500; color: var(--text-secondary); }
     .erow-est-label { color: rgba(255,255,255,0.45); }
 
-    /* Topbanner (#omw-banner) — "live activity": ditt läge, accentblå rubrik */
+    /* Topbanner (#omw-banner) — "live activity": ditt läge, vit rubrik */
     #omw-banner {
       position: fixed; z-index: 800;
       top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
-      width: calc(min(430px, 100vw) - 24px);
+      width: calc(min(480px, 100vw) - 24px);
       padding: 12px 16px 16px; border-radius: var(--radius-lg);
       background: var(--overlay-surface);
       border: 1px solid var(--border-hover);
@@ -950,13 +942,12 @@
     .qs-row { display: flex; align-items: flex-start; gap: 12px; }
     .qs-text { flex: 1; min-width: 0; }
     .qs-kicker { display: flex; align-items: center; gap: 8px; font-size: calc(13 * var(--u)); font-weight: 700; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .qs-live { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; animation: livePulse 1.6s ease-in-out infinite; }
     .qs-title { font-size: calc(17 * var(--u)); font-weight: 700; color: var(--text-primary); margin-top: 4px; line-height: 1.2; overflow-wrap: anywhere; }
     .qs-num { font-family: var(--font-mono); font-size: calc(24 * var(--u)); font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
     .qs-unit { font-size: calc(15 * var(--u)); font-weight: 600; color: var(--text-secondary); }
     .qs-sub { font-size: calc(15 * var(--u)); color: var(--text-secondary); margin-top: 4px; line-height: 1.35; }
     .qs-actions { display: flex; gap: 8px; margin-top: 12px; }
-    .qs-btn { flex: 1; min-height: 44px; padding: 0 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-hover); background: transparent; color: var(--text-primary); font-family: var(--font-base); font-size: calc(15 * var(--u)); font-weight: 700; cursor: pointer; }
+    .qs-btn { flex: 1; min-height: 44px; padding: 0 12px; border-radius: var(--radius-full); border: 1px solid var(--border-hover); background: transparent; color: var(--text-primary); font-family: var(--font-base); font-size: calc(15 * var(--u)); font-weight: 700; cursor: pointer; }
     .qs-btn--primary { background: var(--accent); color: var(--bg-primary); border-color: var(--accent); }
     .qs-close { flex-shrink: 0; width: 44px; height: 44px; margin: -12px -12px 0 0; background: none; border: none; color: var(--text-muted); font-size: calc(24 * var(--u)); line-height: 1; cursor: pointer; }
 
@@ -971,7 +962,7 @@
     .qr-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; }
     .qr-sheet {
       position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
-      width: 100%; max-width: 430px; box-sizing: border-box; z-index: 201;
+      width: 100%; max-width: 480px; box-sizing: border-box; z-index: 201;
       background: var(--surface); border: 1px solid var(--border-hover); border-bottom: none;
       border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
     }
@@ -1032,10 +1023,8 @@
       transition: color var(--dur-fast) var(--ease-out);
     }
     .pf-row:last-child { border-bottom: 0; }
-    .pf-row:hover { color: var(--accent); }
     .pf-row small { display: block; font-size: calc(13 * var(--u)); color: var(--text-muted); margin-top: 1px; font-weight: 400; }
     .pf-row.danger { color: var(--danger); }
-    .pf-row.danger:hover { opacity: 0.75; color: var(--danger); }
 
     /* ── Toast ─────────────────────────────────────────────────────────── */
     .toast {
@@ -1055,22 +1044,25 @@
     /* Under snabbarket (200) och toasten (500): rutan dolde felmeddelanden och svarsknappar. Aldrig på Rapportera. */
     .install-prompt {
       position: fixed; z-index: 150; left: 50%; transform: translateX(-50%);
-      bottom: calc(92px + env(safe-area-inset-bottom)); width: calc(min(430px, 100vw) - 24px);
+      bottom: calc(92px + env(safe-area-inset-bottom)); width: calc(min(480px, 100vw) - 24px);
       background: var(--overlay-surface);
       border: 1px solid var(--border-hover); border-radius: var(--radius-lg); padding: 16px 12px 16px 16px;
       align-items: center; gap: 12px;
     }
     body[data-screen="report"] .install-prompt { display: none !important; }
+    /* Installationsrutan ligger över "Bäst nu" och rubriken stack ut ovanför den (ip-open sätts i main.js). */
+    body.ip-open #best-now-card { visibility: hidden; }
     .ip-text { flex: 1; min-width: 0; }
     .ip-title { font-size: calc(15 * var(--u)); font-weight: 700; color: var(--text-primary); line-height: 1.3; }
     .ip-sub { font-size: calc(13 * var(--u)); color: var(--text-secondary); margin-top: 2px; }
-    .ip-accept { flex-shrink: 0; height: 44px; padding: 0 16px; border-radius: var(--radius-sm); background: var(--accent); color: var(--bg-primary); font-family: var(--font-base); font-size: calc(15 * var(--u)); font-weight: 700; border: none; cursor: pointer; white-space: nowrap; }
+    .ip-accept { flex-shrink: 0; height: 44px; padding: 0 16px; border-radius: var(--radius-full); background: var(--accent); color: var(--bg-primary); font-family: var(--font-base); font-size: calc(15 * var(--u)); font-weight: 700; border: none; cursor: pointer; white-space: nowrap; }
     .ip-close { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; background: none; border: none; color: var(--text-muted); font-size: calc(24 * var(--u)); line-height: 1; cursor: pointer; }
 
     /* ── Fellägen (conn-banner ersatt av #err-toast ovan) ──────────────── */
     .map-error-inner {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       height: 100%; gap: 8px; pointer-events: none;
+      font-family: var(--font-base); /* annars ärvs Mapbox-CSS:ens Helvetica Neue */
     }
     .map-error-inner .explore-err-btn { pointer-events: auto; font-family: var(--font-base); min-height: 44px; }
     .map-error-inner span { font-size: calc(15 * var(--u)); font-weight: 500; color: var(--text-secondary); }
@@ -1078,6 +1070,8 @@
 
     /* ── Focus visible ─────────────────────────────────────────────────── */
     :focus-visible { outline: 2px solid rgba(255,255,255,0.5); outline-offset: 2px; }
+    /* Inåt: menyn är en kapsel, så en ring utanför fliken klipptes till två lodräta streck. */
+    #bottom-nav .tab:focus-visible { outline-offset: -4px; }
 
     /* ── Tryckfeedback ─────────────────────────────────────────────────── */
     /* En regel för allt som går att trycka på. Skalan är ett enda värde (0.96), så att alla knappar känns lika.
@@ -1089,9 +1083,18 @@
       .fbtn:not(.active):hover, .avatar-btn:hover, .bn-card:hover, .qs-btn:hover {
         border-color: var(--border-focus); }
       .fbtn:not(.active):hover, .tab:hover, .vc-link:hover, .vc-reps-toggle:hover, .lv-more:hover,
-      #map-search-clear:hover, .ip-close:hover, .qs-close:hover, .rs-back:hover { color: var(--text-primary); }
+      #map-search-clear:hover, .ip-close:hover, .qs-close:hover, .rs-back:hover, .msearch-clear:hover { color: var(--text-primary); }
       .msearch-row:hover, .rs-item:hover, .lv-row:hover { background: var(--surface-raised); }
       .vc-primary:hover, .ip-accept:hover { opacity: 0.88; }
+      .explore-err-btn:hover { background: rgba(255,255,255,0.12); }
+      .msearch-suggest:hover, .explore-suggest:hover { color: var(--text-secondary); }
+      .consent-accept:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+      .erow:hover { background: var(--surface-raised); }
+      .erow--empty:hover { background: rgba(255,255,255,0.04) !important; }
+      .empty-btn:hover { background: var(--accent-light); }
+      .q-btn:hover  { border-color: rgba(255,255,255,0.2); }
+      .pf-row:hover { color: var(--text-secondary); }
+      .pf-row.danger:hover { opacity: 0.75; color: var(--danger); }
     }
 
     :root { --press-scale: 0.96; --press-dur: 90ms; }
@@ -1122,94 +1125,50 @@
     }
 
     /* ── Intro ─────────────────────────────────────────────────────────── */
-    /* Q:et visas ensamt och stort medan ringen ritas; i hålet spelar ett klipp ur reklamfilmens 3D-stad
-       (public/splash-city.mp4, dubbel fart) där gubben leds av den blå rutten in i en gata mot en nål. Sedan krymper Q:et
-       in i ordmärket och "bar" glider in. Skriptet efter #splash i index.html byter .splash--wait mot .splash--city om
-       klippet spelar, annars .splash--plain. Grundstilarna är SLUTLÄGET, så reduced motion visar den färdiga loggan.
-       Tidslinje city (ms från lägesbytet, ~direkt vid sidstart): stan 0–1000 · krymp 1000–1450 · bar 1150 · ut 1900–2200 */
+    /* Martiniglaset ur appikonen ritas i ett drag: benet nerifrån och upp, sedan glaset åt vänster och runt till en
+       triangel. Foten glider in, oliven med tandpetaren faller i och landar där den sitter i loggan, och "Qbar" tonar
+       fram. Grundstilarna är SLUTLÄGET, så reduced motion visar den färdiga loggan.
+       Tidslinje (ms från sidstart): glaset 0–700 · foten 650–900 · oliven 850–1350 · text 1200 · ut 1800–2100 */
     #splash {
       --ease-out: cubic-bezier(0.22,1,0.36,1);
       position: fixed; inset: 0; z-index: 1000;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       background: var(--bg-primary); color: var(--text-primary);
+      animation: splashDone 300ms 1800ms both;
     }
     .no-splash #splash { display: none; }
-    #splash::before {
-      content: ''; position: absolute; left: 50%; top: 50%; width: 560px; height: 560px; border-radius: 50%;
-      transform: translate(-50%, -54%);
-      background: radial-gradient(circle, rgba(91,155,255,0.16), transparent 65%);
+    .splash-logo { width: 140px; height: 140px; overflow: visible; }
+    /* pathLength 1 och streck 1 med lucka 2: dashoffset 1 → 0 ritar draget från början utan att ett runt ändlock syns före */
+    .sm-glass { stroke-dasharray: 1 2; animation: smDraw 700ms cubic-bezier(0.45,0,0.25,1) both; }
+    .sm-foot { animation: smSlide 250ms 650ms var(--ease-out) both; }
+    .sm-olive { transform-box: fill-box; transform-origin: center;
+      animation: smFall 500ms 850ms both, smShow 120ms 850ms both; }
+    .sm-olive circle { fill: var(--status-free); }
+    .splash-name { margin-top: 18px; font-size: 40px; font-weight: 700; letter-spacing: -0.035em; line-height: 1;
+      animation: splashUp 350ms 1200ms var(--ease-out) both; }
+    .splash-slogan { margin-top: 10px; font-size: 15px; font-weight: 500; color: var(--text-secondary);
+      animation: splashUp 400ms 1280ms var(--ease-out) both; }
+
+    @keyframes smDraw     { from { stroke-dashoffset: 1; } }
+    @keyframes smSlide    { from { transform: translateX(-120px); opacity: 0; } }
+    /* Faller med tilt, landar, studsar lätt och lägger sig. Translate i SVG:ns enheter (512 = loggans bredd). */
+    @keyframes smFall {
+      0%   { transform: translate(30px, -380px) rotate(-30deg); animation-timing-function: cubic-bezier(0.5,0,0.9,0.6); }
+      70%  { transform: translate(0, 0) rotate(6deg); animation-timing-function: ease-out; }
+      85%  { transform: translate(0, -14px) rotate(-2deg); animation-timing-function: ease-in; }
+      100% { transform: none; }
     }
-    .splash-row {
-      position: relative; display: flex; align-items: center; gap: 0.02em;
-      font-size: 72px; font-weight: 700; letter-spacing: -0.035em; line-height: 1;
-    }
-    .splash-q { position: relative; width: 0.92em; height: 0.92em; transform-origin: 48% 46%; --ease-move: cubic-bezier(0.65,0,0.35,1); }
-    .splash-q svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible;
-      animation: splashPop 450ms cubic-bezier(0.34,1.56,0.64,1) both; }
-    /* Hålet. clip-path utöver border-radius: Safari släpper annars igenom videons hörn när lagret skalas. */
-    .splash-hole { position: absolute; left: 20.5%; top: 18.5%; width: 55%; height: 55%;
-      border-radius: 50%; overflow: hidden; clip-path: circle(50%); background: var(--bg-primary); }
-    .splash-hole video { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 200ms; }
-    /* Väntetids-ringen: en färg i taget, fylls som en timer från röd via gul till grön och stannar på 72 %. Bara en
-       färg åt gången så att ringen inte läses som en flerfärgad logga (Google). */
-    .sq-track { stroke: rgba(255,255,255,0.10); }
-    .sq-arc { stroke: var(--status-free); stroke-dasharray: 72 100;
-      animation: sqFill 900ms 100ms cubic-bezier(0.4,0,0.2,1) both; }
-    .sq-tail { stroke: currentColor; stroke-dasharray: 100 100; animation: sqTail 220ms 420ms var(--ease-out) both; }
-    .splash-word span { display: inline-block; }
-    .splash-slogan { position: relative; margin-top: 14px; font-size: 15px; font-weight: 500; color: var(--text-secondary); }
-
-    /* Innan läget är valt: bara Q:et, stort och mitt på skärmen. */
-    .splash--wait .splash-row { transform: translateX(0.78em); }
-    .splash--wait .splash-q { transform: scale(2.3); }
-    .splash--wait .splash-word span, .splash--wait .splash-slogan { opacity: 0; }
-
-    /* Utan klipp: Q:et krymper in i ordmärket direkt. */
-    .splash--plain { animation: splashDone 300ms 1000ms both; }
-    .splash--plain .splash-q { animation: splashShrink 450ms var(--ease-move) both; }
-    .splash--plain .splash-row { animation: splashRowIn 450ms cubic-bezier(0.65,0,0.35,1) both; }
-    .splash--plain .splash-word span { animation: splashUp 350ms var(--d) var(--ease-out) both; }
-    .splash--plain .splash-word span:nth-child(1) { --d: 150ms; }
-    .splash--plain .splash-word span:nth-child(2) { --d: 210ms; }
-    .splash--plain .splash-word span:nth-child(3) { --d: 270ms; }
-    .splash--plain .splash-slogan { animation: splashUp 400ms 300ms var(--ease-out) both; }
-
-    /* Med klipp: samma sak, men först en sekund av stan i hålet. */
-    .splash--city { animation: splashDone 300ms 1900ms both; }
-    .splash--city .splash-q { animation: splashShrink 450ms 1000ms var(--ease-move) both; }
-    .splash--city .splash-hole video { opacity: 1; transition-delay: 200ms; } /* ringen hinner börja innan stan syns */
-    .splash--city .splash-row { animation: splashRowIn 450ms 1000ms cubic-bezier(0.65,0,0.35,1) both; }
-    .splash--city .splash-word span { animation: splashUp 350ms var(--d) var(--ease-out) both; }
-    .splash--city .splash-word span:nth-child(1) { --d: 1150ms; }
-    .splash--city .splash-word span:nth-child(2) { --d: 1210ms; }
-    .splash--city .splash-word span:nth-child(3) { --d: 1270ms; }
-    .splash--city .splash-slogan { animation: splashUp 400ms 1300ms var(--ease-out) both; }
-
-    @keyframes splashPop    { from { transform: scale(0.8); opacity: 0; } }
-    @keyframes sqFill       { 0% { stroke-dasharray: 0 100; stroke: var(--status-long); } 45% { stroke: var(--status-short); } }
-    @keyframes sqTail       { from { stroke-dasharray: 0 100; opacity: 0; } }
-    @keyframes splashRowIn  { from { transform: translateX(0.78em); } }
-    @keyframes splashUp     { from { opacity: 0; transform: translateY(0.35em); } }
-    @keyframes splashDone   { to { opacity: 0; } }
-    @keyframes splashShrink { from { transform: scale(2.3); } }
+    @keyframes smShow     { from { opacity: 0; } }
+    @keyframes splashUp   { from { opacity: 0; transform: translateY(0.35em); } }
+    @keyframes splashDone { to { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) {
-      #splash, #splash *, #splash::before { animation: none !important; }
+      #splash, #splash * { animation: none !important; }
       #splash { animation: splashDone 250ms 700ms both !important; }
     }
 
     /* ── Historiska mönster chip ────────────────────────────────────────── */
-    .hist-chip {
-      font-size: calc(12 * var(--u));
-      font-weight: 500;
-      padding: 2px 6px;
-      border-radius: 4px;
-      letter-spacing: 0.01em;
-      flex-shrink: 0;
-    }
-    .hist-chip--long   { background: rgba(255,77,94,0.12);  color: var(--status-long); }
-    .hist-chip--medium { background: rgba(255,138,61,0.12); color: var(--status-medium); }
-    .hist-chip--short  { background: rgba(255,210,63,0.12); color: var(--status-short); }
-    .hist-chip--none   { background: rgba(52,224,127,0.10); color: var(--status-free); }
+    /* Historiskt mönster: lugn text, ingen färgad etikett — det är en vana, inte kvällens kö. */
+    .hist-chip { font-size: calc(13 * var(--u)); color: var(--text-secondary); flex-shrink: 0; }
 
     /* ── Testläge ───────────────────────────────────────────────────────── */
     /* Påhittade köer får aldrig misstas för riktiga. Neutral etikett, ingen statusfärg — det är ett läge, inte en kö. */
@@ -1243,6 +1202,8 @@
     .tour-spot.snap { transition: opacity 240ms var(--ease-out); }
     /* Sökfältet används inte i övningen; raden överst bär bara "Hoppa över". */
     .qb-tour .map-topbar { visibility: hidden; }
+    /* Samma i listan: instruktionen ligger över sök och filter, och vit text på det vita "Alla"-chippet gick inte att läsa. */
+    .qb-tour #screen-explore .search-box, .qb-tour #filter-row { visibility: hidden; }
     .tour-top {
       /* z-index: den centrerade instruktionen (.tour-note--center) täcker hela höjden och tog annars trycket på "Hoppa över". */
       position: absolute; z-index: 1; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: flex-end;
@@ -1263,8 +1224,7 @@
     .tour-note:focus { outline: none; }
     .tour-note.in { animation: rsFadeUp 260ms var(--ease-out) both; }
     .tour-note--center { top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
-    .tour-note--top, .tour-note--list { left: 0; right: 0; padding: 16px 20px 40px; background: linear-gradient(rgba(8,8,10,0.94), rgba(8,8,10,0.82) 60%, rgba(8,8,10,0)); }
-    .tour-note--top { top: calc(12px + 48px + 8px + 40px + 4px + env(safe-area-inset-top) + var(--banner-h, 0px)); }
+    .tour-note--list { left: 0; right: 0; padding: 16px 20px 40px; background: linear-gradient(rgba(8,8,10,0.94), rgba(8,8,10,0.82) 60%, rgba(8,8,10,0)); }
     /* I listan över listans rubrik och sök (som inte används i övningen), så att raderna går att trycka på. */
     .tour-note--list { top: calc(env(safe-area-inset-top) + 64px); }
     .tour-note--bottom {

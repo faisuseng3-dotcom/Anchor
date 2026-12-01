@@ -1,8 +1,9 @@
-// Skickar en notis till alla som har stället som favorit, för varje ny rapport (utom uppföljningar och den egna).
+// Skickar en notis till alla som har stället som favorit, för varje ny rapport (utom uppföljningar och den egna), och
+// till dem som bara vill veta när kön blir kort (short_venue_ids, shortAlertFor i notify.js).
 // Anropas av databas-webhooken på INSERT i reports, se supabase/README.md.
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { notificationFor } from './notify.js';
+import { notificationFor, shortAlertFor } from './notify.js';
 
 webpush.setVapidDetails('mailto:qbar.info1@gmail.com', Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -27,15 +28,19 @@ Deno.serve(async (req) => {
   }
   const n = notificationFor(r, startedAt, prevStatus);
   if (!n) return new Response('ingen notis');
+  const short = shortAlertFor(r, prevStatus);
 
-  const { data: subs, error } = await db.from('push_subscriptions').select('endpoint, p256dh, auth')
-    .contains('venue_ids', [r.venue_id]).neq('user_id', r.user_id);
+  // id:t finns i VENUE_NAMES (annars ingen notis ovan), alltså bara [a-z0-9-], och går att lägga i filtret som det är.
+  const { data: all, error } = await db.from('push_subscriptions').select('endpoint, p256dh, auth, venue_ids')
+    .or(`venue_ids.cs.{${r.venue_id}},short_venue_ids.cs.{${r.venue_id}}`).neq('user_id', r.user_id);
   if (error) return new Response(error.message, { status: 500 });
+  // Favorit vinner: den som har stället i båda listorna får vanliga notisen.
+  const subs = all.map((s) => ({ ...s, n: s.venue_ids.includes(r.venue_id) ? n : short })).filter((s) => s.n);
 
-  const payload = JSON.stringify(n), gone: string[] = [];
+  const gone: string[] = [];
   await Promise.all(subs.map((s) =>
     // TTL 15 min: en körapport som kommer fram senare än så säger inget om kön längre.
-    webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 900, urgency: 'high' })
+    webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(s.n), { TTL: 900, urgency: 'high' })
       .catch((e) => {
         if (e.statusCode === 404 || e.statusCode === 410) gone.push(s.endpoint); // avinstallerad eller avstängd
         else console.error('push misslyckades', e.statusCode, e.body);

@@ -2,7 +2,7 @@
 
 ## Vad projektet är
 
-Mobil webbapp som visar köstatus och uppskattad väntetid för **288 barer, pubar och nattklubbar** i
+Mobil webbapp som visar köstatus och uppskattad väntetid för **284 barer, pubar och nattklubbar** i
 Stockholm (alla som finns i OpenStreetMap, se `VENUES`). All data kommer från användarnas egna rapporter — det finns ingen extern
 datakälla för kölängder.
 
@@ -13,17 +13,11 @@ siffra som går att lita på klockan 23:00. Allt annat är underordnat det.
 Kvar som QueueBar: Vercel-projektet `anchor-queuebar` (och dess gamla adress), `[QueueBar]`-prefixet i konsolloggar och
 mappen `QueueBar/` (Expo-projektet).
 
-**Introt** (`#splash` + inline-skript i `index.html`, blocket "Intro" i `src/style.css`): Q:et visas stort medan
-ringen fylls som en timer (en färg i taget, röd → gul → grön, stannar på 72 % — aldrig flera färger samtidigt, då
-liknar den Googles logga), i hålet spelar en 3D-stad där gubben leds in i en gata, sedan krymper Q:et in i "Qbar",
-~2,4 s. Stan
-är klippet `public/splash-city.mp4` (360×360, 153 kB, spelas i dubbel fart), renderat ur reklamprojektet med
-`node scripts/render-splash.mjs` i `~/Desktop/qbar-ad` (kamera och gång i `renderSplashAt`) och nerskalat
-(`ffmpeg -i in.mp4 -vf scale=360:360:flags=lanczos -c:v libx264 -preset veryslow -crf 23 -pix_fmt yuv420p -an
--movflags +faststart`; hålet är ~85 px, 1080² var 480 kB på 4G mitt i introt). Spelar klippet inte
-inom 0,9 s (långsamt nät, iOS strömsparläge, webbläsare utan H.264) krymper Q:et direkt, ~1,6 s. En gång per
-session (`sessionStorage` `qb_splash`), hoppas över vid tryck, stilla logga vid `prefers-reduced-motion`.
-E2E-testerna hoppar över det i `skipOnboarding`.
+**Introt** (`#splash` + inline-skript i `index.html`, blocket "Intro" i `src/style.css`): martiniglaset ur appikonen
+(samma geometri som `public/favicon.svg`, ljust på mörkt) ritas i ett drag: benet nerifrån och upp, sedan glaset åt
+vänster och runt till en triangel. Foten glider in, oliven med tandpetaren faller i och landar där den sitter i loggan,
+sedan tonar "Qbar" och sloganen fram, ~2,1 s. En gång per session (`sessionStorage` `qb_splash`), hoppas över vid
+tryck, stilla logga vid `prefers-reduced-motion`. E2E-testerna hoppar över det i `skipOnboarding`.
 
 Produktion: `qbar-app.vercel.app` (adressen som delas). `anchor-queuebar.vercel.app` är samma deploy och finns kvar:
 gamla länkar, krogsidans inloggning (Supabase Redirect URLs) och användarnas sparade data (localStorage gäller per
@@ -52,7 +46,7 @@ Allt ligger i **en fil**: `src/main.js`. Dela inte upp den utan att fråga förs
 ```
 index.html  →  <script type="module" src="/src/main.js">
                ↓
-VENUES (316 hårdkodade objekt, 288 synliga)  +  allReports (från Supabase)
+VENUES (316 hårdkodade objekt, 284 synliga)  +  allReports (från Supabase)
                ↓
 estimateWait()  →  formatWait()  →  venueWaitText()
                ↓
@@ -76,7 +70,7 @@ blev felaktiga inom ett dygn när en commit tog bort 158 rader. Använd
 | Vad | Funktioner |
 |---|---|
 | **Väntetidsmodellen** | `estimateWait`, `sessionRates`, `measureQueueRates`, `setWaitRange`, `formatWait`, `waitToStatus`, `computeStatus`, `historicalRateFor`, `forecastWait`, `aheadBucket`, `median` — ett sammanhängande block mellan `PACE_RATE` och `getStatusLabel` |
-| Venue-data | `VENUES` — 316 objekt: de 28 ursprungliga + alla bar/pub/nightclub i OpenStreetMap (`scripts/fetch-osm-venues.mjs`) + 15 tillagda för hand (John Scott’s Kungsgatan och Kungsträdgården, 13 klubbar 2026-11-20), minus 7 stängda för gott; 28 dolda via `HIDDEN_VENUES`. Nytt ställe: kör `node scripts/venue-names.mjs` (notisernas namn och `supabase/venues.sql`) och kör `venues.sql` mot databasen: `reports_guard` nekar ställen som inte finns i tabellen `venues`. Ändring = deploy + `venues.sql` |
+| Venue-data | `VENUES` — 316 objekt: de 28 ursprungliga + alla bar/pub/nightclub i OpenStreetMap (`scripts/fetch-osm-venues.mjs`) + 15 tillagda för hand (John Scott’s Kungsgatan och Kungsträdgården, 13 klubbar 2026-11-20), minus 7 stängda för gott; 32 dolda via `HIDDEN_VENUES`. Nytt ställe: kör `node scripts/venue-names.mjs` (notisernas namn och `supabase/venues.sql`) och kör `venues.sql` mot databasen: `reports_guard` nekar ställen som inte finns i tabellen `venues`. Ändring = deploy + `venues.sql` |
 | Supabase-läsning | `loadReports` — alla icke-utgångna rapporter (≤45 min, tak 1000) |
 | Rapportering | `submitReport`, `submitSessionReport`, `submitQueueFollowup`, `queueSessionEntered` |
 | Historisk dörrtakt | `loadHistoricalRates`, `historicalRateFor`, `nightKey` |
@@ -184,9 +178,9 @@ kväll. Verifierat i webbläsare:
 | Läge | Färskhetsraden | Live-flödets underrad | Rader |
 |---|---|---|---|
 | Tom databas | "Inga rapporter än de senaste 45 minuterna." | "Inga rapporter senaste 45 min" | alla |
-| **Fel, ingen data** | "Ingen kontakt med servern" + röd prick | "Ingen kontakt" | 0, felläge |
-| **Fel, data kvar** | "Ingen kontakt med servern · siffrorna kan vara gamla" + prick | "Ingen kontakt · kan vara gammalt" | alla **behållna** |
-| Normalt | "17 av 256 öppna ställen har färsk rapport · senast 3 min sedan" (nämnaren = öppna nu) | "17 ställen · 45 min" | alla |
+| **Fel, ingen data** | "Får ingen kontakt" + röd prick | "Ingen kontakt" | 0, felläge |
+| **Fel, data kvar** | "Får ingen kontakt · köerna kan vara gamla" + prick | "Ingen kontakt · kan vara gammalt" | alla **behållna** |
+| Normalt | "17 ställen rapporterade senaste 45 min · senast för 3 min sedan" (räknar bara öppna ställen) | "17 ställen · 45 min" | alla |
 
 Två regler som följer av det:
 
@@ -252,11 +246,11 @@ Definierade som CSS-variabler i `src/style.css:` `--status-*`, och i JS i `getSt
 
 - **Textstorlek skrivs `calc(N * var(--u))`, aldrig `Npx`** (`font-size` och `font`-förkortningen). `--u` är 1 px som
   standard och växer med iPhonens textstorlek (Dynamic Type, högst 1,5 gånger). En ny `font-size: 15px` växer inte
-  med. Undantag: splash-loggan (`.splash-row`, `.splash-slogan`), vars geometri bygger på em
+  med. Undantag: introts text (`.splash-name`, `.splash-slogan`), som har fast storlek mot loggan
 - `.erow` — venue-rad i Utforska · `.erow--empty` — ingen data · `.erow--stale` — 15–45 min · `.erow--closed` — stängt.
   Raden är neutral: statusen syns bara i den färgade siffran till höger. Ingen färgad kant, ingen tonad bakgrund
-- `.erow-pulse-dot` — blinkande röd punkt vid lång kö
-- `.exsum-line` — färskhetsraden i Utforska ("17 av 256 öppna ställen har färsk rapport · senast 3 min sedan")
+- `.erow-pulse-dot` — stilla röd punkt vid lång kö
+- `.exsum-line` — färskhetsraden i Utforska ("17 ställen rapporterade senaste 45 min · senast för 3 min sedan")
 - `.venue-group` — grupperad container med `1px solid rgba(255,255,255,0.09)`
 - `.qs-*` — kö-sessionsbanner · `.tl-*` — Live-flödets rader
 - `.toast` — texten **måste** vara `var(--bg-primary)`, bakgrunden är `--text-primary`
@@ -337,13 +331,22 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
   senaste mätningen mot den senaste som är ≥10 min äldre, i olika intervall
 - **"Ingen kö" (`'none'`) betyder att ingen står framför** — aldrig "det går fort". 1–10 personer vid en snabb dörr är
   `short` och "<5 min". Låst fast av `tests/wait.test.js` och `tests/status.test.js`
-- **Stängt** (`isClosed`: från kvällens stängningstid till lunch, och hela kvällen en dag stället inte öppnar): ingen
+- **Stängt** (`isClosed`: från kvällens stängningstid till lunch, från lunch till kvällens kända öppning, och hela
+  kvällen en dag stället inte öppnar): ingen
   väntetid (`venueWaitText` ''), status `unknown`, ingen pill, sist i listan med "Stängt", kortet utan knappar, kan inte
   rapporteras. Stänger stället innan du hinner fram säger kortet det i stället för att visa en prognos. `closing` är en
   tid för alla dagar, eller sju värden måndag–söndag (ur OSM:s `opening_hours`, och 38 ifyllda för hand 2026-11-16 ur
   ställenas egna sidor eller Thatsup) där `false` = stängt den kvällen; natten hör till dagen den började
   (`closingTonight`, lördag 02:00 = fredag). Testläget är en fredag.
-  `null` = okänd tid: aldrig "Stängt", ingen stängningsrad (25 synliga ställen). Fyll i när en riktig tid är känd, gissa aldrig
+  `null` = okänd tid: aldrig "Stängt", ingen stängningsrad (14 synliga ställen helt utan tid). Fyll i när en riktig tid är känd, gissa aldrig
+  `opening` (direkt efter `closing`, samma form, 2026-11-30) är kvällens öppning ur samma OSM-sträng, eller ur ställets
+  egen sida/Thatsup/nightli (källa per ställe i `data/opening_hours_sources.json`): passet som slutar på just den dagens
+  `closing` (kvällen, inte lunchen), `false` exakt där `closing` är `false`, annars `null` (okänd). `isClosed` använder
+  den: före öppningen (`opensLater`) är stället stängt och kortet säger "Öppnar 17:00 · stänger 03:00" på en rad
+  (`closedText` + `nextOpeningText`). Öppnar det före lunch (Cadierbaren 07:00) är det öppet från öppningen och i
+  dagens kväll, inte gårdagens natt (`morningOpen`, `venueNight`). Öppning före 06:00 räknas som efter midnatt (Neu
+  '00:00' = stängt kl 23). Testläget (och rundturen) räknar inte öppningen. `null` = okänd: som förut, och
+  `clubDaytime` (klubb stängd 06–20) gäller bara klubbar utan känd öppning. Gissa aldrig här heller
 - **Stängt för gott** → raden raderas ur `VENUES`. **Stängt för säsong, ombyggnad eller oklart** → id + skäl i
   `HIDDEN_VENUES` (direkt efter `VENUES`); raden tas bort ur arrayen vid start, så stället finns inte i karta, lista, sök
   eller rapport. Öppnar det igen: ta bort raden i `HIDDEN_VENUES`. Testdatan får inte använda ett dolt ställe (`check.js`)
@@ -352,7 +355,7 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
   finns redan i filterchipsen, så raden visar bara det chipsen inte säger — hur färsk datan är.
   Lägg inte tillbaka räknarna; det är redundans (princip 5)
 - `venueFreshStatus()` använder 45 min som färskhetsgräns, samma som `estimateWait`
-- `computeExploreSummary()` returnerar `{fresh, venueTotal, lastTs, total}`; `exsumText()` formaterar
+- `computeExploreSummary()` returnerar `{fresh, lastTs, total}`; `exsumText()` formaterar
 - `renderExploreSummary()` sätter om sitt 30-sekundersintervall vid varje rendering, så raden
   åldras även utan ny data
 - Pulsanimation: ta bort klassen → tvinga reflow (`void el.offsetWidth`) → lägg tillbaka
@@ -374,6 +377,12 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
 - **Barer/Klubbar är ett val för hela appen** (`_venueType`, `setVenueType`, `venueTypeMatches`): knapparna under kartans
   sökfält och listans Barer/Klubbar är samma val. Det gäller kartan, listan, filterräknarna, färskhetsraden och "Bäst nu";
   Live-flödet och sökningen filtreras inte. Ett tryck på den valda typen igen tar bort valet
+- **Öppet nu** (`_openNow`, `toggleOpenNow`, `venueShown`): en växlingsknapp på kartan (efter Klubbar) och i listan med
+  samma läge; döljer `isClosed`-ställen i kartans nålar/pillar (samma filter i `updateMapStatuses` som typen), listan och
+  filterräknarna. **Mina ställen** (`_favOnly`) och **Närmast** (`_sortNear`) finns bara i listan, först i filterraden
+  före avskiljaren; alla tre kombineras med status och typ (`listShown`, `syncToggles`). Närmast sorterar på avstånd
+  (stängda sist, inga sektioner, ingen "Bäst nu" överst); utan position startar trycket platsen och knappen säger
+  "Letar efter dig…" tills första positionen (`_nearPending`, `onPosition`). Rundturen slår av Öppet nu och Mina ställen
 - **Områden** (`flyToArea`): knappar efter Alla · Barer · Klubbar i samma rad (rullar i sidled), en per område med
   ≥10 ställen, störst först (`renderAreaChips`, räknas ur `VENUES`). Kartans sök visar också områden från 3 tecken
   (`areaHits`: "söder" → Södermalm · Område · 106 ställen). **Platser** som inte är stadsdelar (`PLACES`: Stureplan,
@@ -383,7 +392,10 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
   Valt område (`_selectedArea`, `selectArea`) är vitt som typknapparna och gäller samtidigt med Alla/Barer/Klubbar:
   byts typen ramas samma område in för den nya typen. Ett nytt tryck på området tar bort valet
 - Grundkartan är **Mapbox Standard**: riktiga 3D-byggnader, landmärken (Slottet, kyrkorna, Berns) och ljus, men **inga
-  3D-träd** (`show3dTrees: false` i Natt och Ljus): träden var två tredjedelar av ritanropen och fick panoreringen att hacka. **Karttyp**
+  3D-träd** (`show3dTrees: false` i Natt och Ljus): träden var två tredjedelar av ritanropen och fick panoreringen att hacka.
+  **Inga skuggor och ingen terräng**: rotstilen har egna `lights` (`MAP_LIGHTS`, Standards värden per läge med
+  `cast-shadows: false`, satta med `setLights` före importbytet i `setMapStyle`) och `terrain: null`; roten slås ihop sist
+  och vinner över grundkartan. Ändrar Mapbox Standard sitt ljus följer det inte med. **Karttyp**
   väljs i lagermenyn (rund knapp under profilknappen, `toggleMapStyleMenu`/`setMapStyle`): **Natt** (standard),
   **Ljus** eller **Satellit**. Lägena står i `MAP_STYLES`; ett nytt läge är en rad där och en förhandsbild i
   `public/map-styles/<id>.jpg` (144 px, beskuren skärmbild). Valet sparas i `qb_map_style` (gamla `qb_map_light` läses
@@ -400,7 +412,8 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
   (`colorLand`), så att 3D-modellen syns och statusen är den enda färgen. `focus3d`: ett valt ställe flyger till zoom
   16,2, lutning 60° och vrids −30°, och ställets hus färgas i statusfärgen (`lightVenueBuilding`: featureset
   `buildings`, tillståndet `select`, `colorBuildingSelect`). Okänd status färgar inget. Huset och vridningen tas bort i
-  `vcHideNow` (rotation med fingrarna är avstängd, så kartan får aldrig bli kvar vriden) och vid byte av karttyp. Den
+  `vcHideNow` (rotation med fingrarna är avstängd, så kartan får aldrig bli kvar vriden; lutningen går tillbaka till högst
+  28°, annars ritades 45–60° resten av kvällen) och vid byte av karttyp. Den
   valda knappen (`.fbtn.active`) och testlägets etikett har en mörk kant, annars försvann de mot den vita kartan
 - **Varje symbollager på källan `venues` måste bero på feature-state (`APPEAR`)**, även när värdet är fast (t.ex.
   `['*', APPEAR, 0]`). Annars kraschar Mapbox 3.33 i `updateBuckets` när kartans ljus räknas om ("reading 'paint'":
@@ -409,16 +422,17 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
   om hela källan i workern. Ringen på `venues-urgent` gjorde det i varje bildruta (~1000 worker-meddelanden/s) och
   kartan hackade vid zoom och panorering. Kortlivade animationer går via `setFeatureState` (`appear`)
 - **Kartan ska vila när inget rör sig.** Varje ändring (även `setFeatureState`) ritar om hela 3D-kartan. Därför står
-  ringen runt din position (`me-halo`) och ringen runt lång kö (`venues-urgent`, opacitet 0,55) still, och pillar som
-  väntar på introt skrivs inte om (`stepMapMotion`). Ringen runt lång kö andades förut (feature-state i varje bildruta):
-  inzoomat med en lång kö ritades kartan om 60 gånger i sekunden utan att någon rörde den (180 mot ~10 omritningar på 3 s).
-  Förut ritade kartan också om 60 gånger i sekunden så fort GPS fanns.
+  ringen runt lång kö (`venues-urgent`, opacitet 0,55) still, och pillar som väntar på introt skrivs inte om
+  (`stepMapMotion`). Ringen runt lång kö andades förut (feature-state i varje bildruta): inzoomat med en lång kö ritades
+  kartan om 60 gånger i sekunden utan att någon rörde den (180 mot ~10 omritningar på 3 s). Förut ritade kartan också om
+  60 gånger i sekunden så fort GPS fanns. Din position är därför en `mapboxgl.Marker` (DOM, `.me-marker`), inte ett
+  lager: den glider mellan positionerna (`updateMeOnMap`, 200–1000 ms) utan att kartan ritas om.
   Kartan ritas med högst 2× (en iPhone har 3×): `window.devicePixelRatio` sätts till högst 2 precis innan kartan skapas.
   Mapbox 3.33 läser bara den; Map-alternativet `pixelRatio` fanns inte, och kartan ritades i 3× (1179 × 1977 px på en
   iPhone 15) trots att koden sa annat. Med taket: 786 × 1318 px, ~30 % kortare bildruta vid panorering (mjukvarurenderat)
-- **Introts ring ritas på huvudtråden** (`stroke-dasharray`); resten av introt är transform/opacity. Kartan skapas därför
-  först när ringen är fylld (`afterRing`), och pill-bilderna ritas med `willReadFrequently` (ingen läsning från
-  grafikkortet). Förut startade kartan mitt i ringen och den hackade i 80–130 ms åt gången
+- **Introts glas ritas på huvudtråden** (`stroke-dashoffset`); resten av introt är transform/opacity. Kartan skapas därför
+  först när glaset är ritat (`afterDraw`), och pill-bilderna ritas med `willReadFrequently` (ingen läsning från
+  grafikkortet). Förut startade kartan mitt i introts ritning och den hackade i 80–130 ms åt gången
 - **Listan och Live ritas bara när de syns** (`renderExploreVenues` och `renderLiveFeed` returnerar direkt utanför
   sin skärm; `showScreen` ritar dem. Live uppdaterar ändå pricken i menyn). Sorteringens nycklar räknas en gång per
   ställe, och modellens filter kollar `venue_id` före datumet (`estimateWait`, `measureQueueRates`): en omritning vid
@@ -442,10 +456,11 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
   hemindikatorn på iPhone, 12 px annars), 64 px hög; kartan och listorna syns runt och under den. Allt som ska ligga
   ovanför menyn (Bäst nu, Mapbox-loggan, toasten, testetiketten, listornas sista rad) räknas från `var(--nav-bottom)`
 - Kartans lager uppifrån: pillar (`venues-pins`) och "+N" → tomma ringar/prickar → namn (från zoom 13,8 för pillar, 14
-  för ringar, döljs vid krock — aldrig pillen) → du-är-här (`me-dot`/`me-halo`, accentblå) → statusglöd (`venues-glow`,
-  under baskartans etiketter, bara färsk data). En klicklyssnare för alla nålar: `features[0]` är den översta.
+  för ringar, döljs vid krock — aldrig pillen) → statusglöd (`venues-glow`, under baskartans etiketter, bara färsk data).
+  Du-är-här (`.me-marker`, iOS platsblå `#0A84FF` med vit kant, appens enda blå) är en Marker ovanpå alla lager, utan
+  klick (`pointer-events: none`). En klicklyssnare för alla nålar: `features[0]` är den översta.
   Startvyn ramar in ställena med färsk data (annars alla) mellan sökfältet och "Bäst nu"-kortet (`startCamera`)
-- Kartans fokus (`applyMapFocus`) är enda stället som sätter pillarnas opacitet och sorteringsordning: blå ram
+- Kartans fokus (`applyMapFocus`) är enda stället som sätter pillarnas opacitet och sorteringsordning: vit ring med mörk kontur
   (`venues-focus`) runt "Bäst nu" och runt valt ställe när venue-kortet är öppet. "Bäst nu" har alltid data, så det
   döljs aldrig av en annan pill. Valt ställe ritas överst med sitt namn (`venues-name-focus`, eller
   `venues-empty-name-focus` för ett ställe utan data) och övriga tonas till
@@ -516,6 +531,8 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
 - Testläget skickar aldrig något (rapporter, sessioner, "på väg") och syns med en etikett längst ned. Stängning räknas
   mot 23:00 i testläge (`_testNightMin`): testdatan är en kväll, och klockan 10 var annars varje testställe stängt
 - "På väg" i localStorage `qb_on_my_way`; efter ankomst frågar bannern om rapport i 30 min
+- Senaste sökningar i localStorage `qb_recent_searches` (högst 5, `saveRecent`/`recentHtml`/`pickRecent`): visas som
+  "Senaste" i kartans, listans och Rapporteras sökfält när fältet är tomt och har fokus. Aldrig under rundturen
 - "På väg"-antal kommer från RPC `on_my_way_counts()` (≥3, serverside; `supabase/migrations/20261111040000_on_my_way.sql`,
   saknades i produktionen före 2026-11-11). Klienten döljer också <3
 - Favoriter finns i `qb_favorites` på enheten. Tabellerna `favorites`, `user_profiles` och `report_votes` är tömda och
@@ -529,6 +546,12 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
   rapportens `venue_name`, som är fri text från klienten. Prenumerationer tas bara emot till webbläsarnas push-tjänster.
   Tryck öppnar stället i Lista (`?venue=`, `openVenueFromNotification`). iPhone kräver hemskärmsappen. Servern
   sätts upp enligt `supabase/README.md`; nycklarna finns inte i repot (`PUSH_PUBLIC_KEY` i main.js är den publika)
+- **"Säg till när kön är kort"** (klockan `#vc-short` bredvid stjärnan, `vcToggleShortAlert`, `qb_short_alerts`): en
+  notis bara när kön BLIR kort eller försvinner (short/none efter medium/long/okänd; `shortAlertFor` i `notify.js`), inte
+  vid varje rapport. Listan går till servern med favoriterna (`push_subscriptions.short_venue_ids`,
+  `save_push_subscription(..., p_short_venue_ids)`, `20261130000000_short_alerts.sql`); har man stället som favorit
+  också får man vanliga notisen. Notiserna av: klockan slår på dem med samma flöde som Profil. Dold i appskalet
+  (`IS_NATIVE_APP`) tills APNs finns
 - **Qbar för krogar** (`krog.html`, `src/krog.js`, `src/krog.css`; egen ingång i `vite.config.js`): ställen med avtal
   loggar in med e-postlänk (Supabase Auth, `shouldCreateUser: false`; konto + rad i `venue_accounts` läggs upp för hand,
   `supabase/README.md`). Statistiken räknas i `venue_stats()` och kommer bara sammanställd för inloggat ställe. Modellen
@@ -561,6 +584,11 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
   över alla rapporter, med tak ±0,5 personer/min — inte första mot sista rapport
 - Taktlager i `estimateWait`: ikväll → `_historicalRates` (samma veckodag ±1 h, ≥3) → `venue.pace`.
   Priorn väger som 2 sessioner, så den är **trög** — med 3 mätningar väger den fortfarande 40 %
+- **Köstart** på kortet ("Brukar få kö runt 23:30 på fredagar", `queueStartFor`/`queueStartHint`, raderna från
+  `loadHistoricalPatterns`): första halvtimmen kvällen (natten hör till dagen den började) med minst medellång kö i
+  minst hälften av kvällarna med mätningar då och minst två, ≥3 kvällar den veckodagen, annars ingen rad. Under siffran;
+  passerad och med färsk data sist i `#vc-meta`. Aldrig i listan eller när stället stängt för kvällen.
+  Låst av `tests/queuestart.test.js`
 - `qbCalibration()` i konsolen: medianfel, bias (+ = appen lovade för kort väntan), andel i intervall
 - **Rundturen** (`startTour`, `tourGo`, `tourNote`, `tourGuard`, `endTour`, `#tour` i `#app`): en övning i appens riktiga
   gränssnitt, första gången efter "Jag förstår" (`qb_tour_done`; den som redan samtyckt ser den inte), igen från Profil
