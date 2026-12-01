@@ -10,14 +10,14 @@ afterEach(() => { vi.useRealTimers(); setTestReports([]); });
 
 describe('computeBestNow', () => {
   it('väljer ett ställe utan kö före ett med kort kö', () => {
-    setTestReports([...agreed('neu', 5, 0), ...agreed('kristall', 5, 17)]);
+    setTestReports([...agreed('berns', 5, 0), ...agreed('kristall', 5, 17)]);
     const best = computeBestNow();
-    expect(best.venue.id).toBe('neu');
+    expect(best.venue.id).toBe('berns');
     expect(best.status).toBe('none');
   });
 
   it('hittar ett bästa ställe när alla färska ställen saknar kö', () => {
-    setTestReports([...agreed('neu', 5, 0), ...agreed('patricia', 8, 0)]);
+    setTestReports([...agreed('berns', 5, 0), ...agreed('patricia', 8, 0)]);
     expect(computeBestNow()).not.toBeNull();
   });
 
@@ -42,17 +42,17 @@ describe('computeBestNow', () => {
   });
 
   it('folk på väg räknas in: alla skickas inte till samma ställe', () => {
-    const rapporter = [...agreed('neu', 5, 0), ...agreed('patricia', 5, 0)];
+    const rapporter = [...agreed('berns', 5, 0), ...agreed('patricia', 5, 0)];
     setTestReports(rapporter);
     const forst = computeBestNow().venue.id;
-    const andra = forst === 'neu' ? 'patricia' : 'neu';
+    const andra = forst === 'berns' ? 'patricia' : 'berns';
     setTestReports(rapporter, null, { [forst]: 20 });
     expect(computeBestNow().venue.id).toBe(andra);
   });
 
   it('föreslår aldrig ett ställe där färre än 3 personer rapporterat', () => {
     // En person (eller en som ljuger) ska inte kunna skicka alla dit.
-    setTestReports([report('neu', 5, 0, { userId: 'a' }), report('neu', 4, 0, { userId: 'b' })]);
+    setTestReports([report('berns', 5, 0, { userId: 'a' }), report('berns', 4, 0, { userId: 'b' })]);
     expect(computeBestNow()).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 // Notistexten som servern skickar (supabase/functions/notify-favorites/notify.js).
 import { describe, it, expect } from 'vitest';
-import { notificationFor } from '../supabase/functions/notify-favorites/notify.js';
+import { notificationFor, shortAlertFor } from '../supabase/functions/notify-favorites/notify.js';
 import { VENUE_NAMES } from '../supabase/functions/notify-favorites/venue-names.js';
 import { AHEAD_BUCKETS, VENUES } from './harness.js';
 
@@ -51,5 +51,25 @@ describe('notificationFor', () => {
     expect(notificationFor(r, null, 'long').renotify).toBe(true);
     expect(notificationFor(r, null, 'short').renotify).toBe(false);
     expect(notificationFor({ ...base, report_type: 'entered', people_ahead: 0 }, '2026-11-13T22:12:00Z').renotify).toBe(false);
+  });
+});
+
+describe('shortAlertFor', () => {
+  const short = { ...base, people_ahead: 5, queue_status: 'short' };
+  const none = { ...base, people_ahead: 0, queue_status: 'none' };
+
+  it('säger till när kön blir kort eller försvinner, och surrar', () => {
+    expect(shortAlertFor(short, 'long')).toMatchObject({ title: 'Spy Bar', tag: 'venue-spy-bar', renotify: true, body: 'Kort kö nu · 1–10 personer i kö' });
+    expect(shortAlertFor(short, 'medium')).not.toBeNull();
+    expect(shortAlertFor(none, null).body).toBe('Ingen kö just nu'); // ingen mätning de senaste 45 min
+  });
+
+  it('tiger när kön redan var kort, när den blir längre och vid "kom in"', () => {
+    expect(shortAlertFor(short, 'short')).toBeNull();
+    expect(shortAlertFor(none, 'short')).toBeNull();
+    expect(shortAlertFor({ ...short, queue_status: 'long', people_ahead: 37 }, 'short')).toBeNull();
+    expect(shortAlertFor({ ...short, report_type: 'entered' }, 'long')).toBeNull();
+    expect(shortAlertFor({ ...short, report_type: 'followup' }, 'long')).toBeNull();
+    expect(shortAlertFor({ ...short, venue_id: 'finns-inte' }, 'long')).toBeNull();
   });
 });

@@ -29,9 +29,10 @@ deploy**, inte en databasuppdatering.
 | `type` | `'bar'` \| `'klubb'` | `'klubb'` | Filter i Utforska, väljer kartikon (glas/not). |
 | `lat`, `lng` | number | `59.3360, 18.0730` | Kartnål, avstånd och gångtid (`distanceKmTo`), "Bäst nu". |
 | `closing` | `HH:MM` \| `null`, eller sju sådana måndag–söndag där `false` = stängt den kvällen | `'05:00'`, `[false, false, '05:00', '05:00', '05:00', '05:00', false]` | `closingTonight()` → `minutesToClose()` / `isClosed()` → "Stängt", "Stänger 01:00", "Bäst nu", "hinner du". Natten hör till dagen den började. `null` = okänd: aldrig "Stängt", ingen stängningsrad. |
+| `opening` | samma form som `closing`; `false` exakt där `closing` är `false` | `'17:00'`, `[false, false, false, '22:00', '22:00', '22:00', false]` | `openingTonight()` → `isClosed()`: stängt från 12:00 till kvällens öppning ("Öppnar 17:00 · stänger 03:00" på kortet, `opensLater`); öppnar stället före lunch (07:00) är det öppet från dess öppning samma dag (`morningOpen`). Kortets tider: "Öppet 17:00–03:00", "Stängde 03:00 · öppnar 17:00". Före 06:00 räknas som efter midnatt ('00:00' = kvällens slut). `null` = okänd: som utan öppning, bara "Stänger 03:00". |
 | `pace` | `'slow'` \| `'normal'` \| `'fast'` | `'slow'` | **Startgissning för dörrtakt** innan mätningar finns. Se [QUEUE_LOGIC.md](QUEUE_LOGIC.md). |
 
-Alla 317 objekt har samtliga nio fält (test i `tests/venues.test.js`). 24 av dem är dolda, se nedan. Fyra dolda
+Alla 316 objekt har samtliga tio fält (test i `tests/venues.test.js`). 32 av dem är dolda, se nedan. Fyra dolda
 2026-11-11 för att webbplatsen var död eller kapad (Fou, Rose, Corner Club, Corner Bar); öppnar de, ta bort raden.
 
 ### Var ställena kommer från
@@ -49,6 +50,14 @@ Alla 317 objekt har samtliga nio fält (test i `tests/venues.test.js`). 24 av de
     `null`. Ingen gissning: en gissad tid visade öppna ställen som stängda. Jolo fick fredag–lördag `null`
     för hand (saknas i OSM). 2026-11-16 fylldes 38 tider i ur ställenas egna sidor eller Thatsup; 6 stängda för gott
     raderades och 7 säsongstängda/privata/troligen stängda dolda. Kvar med `null`: 25 synliga ställen.
+  - `opening` (2026-11-30, engångsskript, ej incheckat): ur samma `opening_hours` (ställe matchat på namn inom 500 m,
+    eller namn som delsträng inom 40 m) med samma regler. Per dag väljs passet som slutar på just den dagens `closing`
+    (kvällspasset, inte lunchen); `false` där `closing` är `false`, `null` där `closing` är `null`. Finns inget sådant
+    pass (OSM säger annat än `closing`, t.ex. de handifyllda), eller ingen OSM-tid, är den `null`.
+  - 2026-11-30 fylldes öppning och stängning i för 82 ställen ur ställenas egna sidor, Thatsup, nightli m.fl.; källa
+    och datum per ställe i `data/opening_hours_sources.json`. En källa ersätter bara dagar den anger; `opening` sätts
+    till `null` där den säger stängt men `closing` säger öppet. 4 stängda/flyttade dolda (Bar Brooklyn, Florabaren,
+    Mister Plankstek, Spice99). Synliga: 258 med känd öppning alla öppna kvällar, 11 delvis, 15 ingen (ingen källa).
   - Kedjor med samma namn (The Bishops Arms, O'Learys) får gatan efter namnet: "The Bishops Arms, Vasagatan".
 
 ### Stängda ställen
@@ -172,6 +181,7 @@ Schemat finns i repot: `supabase/migrations/20261111000000_push_subscriptions.sq
 | `p256dh`, `auth` | Nycklarna som notisen krypteras med |
 | `user_id` | Samma anonyma id som i `reports`; den egna rapporten ger ingen notis |
 | `venue_ids` | Favoriterna, skrivs om vid varje ändrad favorit (`syncPushFavorites`) |
+| `short_venue_ids` | "Säg till när kön är kort" (`qb_short_alerts`): notis bara när kön blir kort eller försvinner (`shortAlertFor`); skrivs med favoriterna. Bara ställen i `venues`, högst 50 |
 
 RLS är på utan policyer: anon når tabellen bara via `save_push_subscription` (slå på / uppdatera favoriter),
 `delete_push_subscription(p_endpoint)` (stäng av) och `delete_my_data` (Radera min data). Edge Function

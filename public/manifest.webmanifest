@@ -1,7 +1,7 @@
 {
   "name": "Qbar",
   "short_name": "Qbar",
-  "description": "Köer och väntetider på barer och klubbar i Stockholm, från de som står där.",
+  "description": "Köer och väntetider på barer och klubbar i Stockholm, från dem som står där.",
   "lang": "sv",
   "start_url": "/",
   "scope": "/",

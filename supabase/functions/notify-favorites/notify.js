@@ -28,3 +28,12 @@ export function notificationFor(r, sessionStartedAt, prevStatus) {
   const text = AHEAD_TEXT.find(([mid]) => r.people_ahead >= mid)[1];
   return { ...base, renotify: prevStatus !== r.queue_status, body: r.people_ahead > 0 && r.queue_status === 'long' ? text + ' · lång kö' : text };
 }
+
+// "Säg till när kön är kort": notisen bara när kön BLIR kort eller försvinner, dvs. kömätningen säger short/none och
+// förra mätningen (prevStatus, samma som ovan) inte gjorde det. Okänd förra status räknas som ett byte. null = ingen notis.
+export function shortAlertFor(r, prevStatus) {
+  const calm = (s) => s === 'short' || s === 'none';
+  if (r?.report_type !== 'initial' || !calm(r.queue_status) || calm(prevStatus)) return null;
+  const n = notificationFor(r, null, prevStatus);
+  return n && { ...n, renotify: true, body: r.queue_status === 'none' || r.people_ahead === 0 ? 'Ingen kö just nu' : 'Kort kö nu · ' + n.body };
+}

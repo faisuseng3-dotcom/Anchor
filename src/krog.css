@@ -2,20 +2,26 @@
    En webbsida, inte appen: sidan rullar. */
 html, body { height: auto; overflow: auto; overscroll-behavior: auto; }
 body { position: static; display: block; padding: 0 20px calc(32px + env(safe-area-inset-bottom)); }
+a { color: var(--text-primary); text-underline-offset: 3px; }
 
 .kr-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; max-width: 1180px; margin: 0 auto;
   padding: calc(16px + env(safe-area-inset-top)) 0 16px; border-bottom: 1px solid var(--border); }
 .kr-brand { font-size: calc(20 * var(--u)); font-weight: 700; letter-spacing: -0.02em; }
-.kr-brand span { color: var(--accent); }
+.kr-brand span { color: var(--text-primary); }
 .kr-pill { padding: 4px 10px; border-radius: var(--radius-full); background: var(--surface-raised); font-size: calc(13 * var(--u)); font-weight: 600; }
-.kr-pill--warn { color: var(--status-short); background: rgba(255,210,63,0.10); }
-.kr-pill--ok { color: var(--status-free); background: rgba(52,224,127,0.10); }
-.kr-pill[hidden], .kr-link[hidden] { display: none; }
+/* Status som färgad text med prick, ingen tonad ruta. */
+.kr-pill--warn, .kr-pill--ok { padding-left: 0; background: none; }
+.kr-pill--warn { color: var(--status-short); } .kr-pill--ok { color: var(--status-free); }
+.kr-pill--warn::before, .kr-pill--ok::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: middle; }
+.kr-pill[hidden], .kr-link[hidden], .kr-pw[hidden] { display: none; }
 .kr-pw summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: calc(13 * var(--u)); color: var(--text-secondary); }
 .kr-top-right { margin-left: auto; display: flex; align-items: center; gap: 16px; font-size: calc(13 * var(--u)); color: var(--text-secondary); }
 .kr-link { min-height: 44px; background: none; border: 0; color: var(--text-primary); font: 600 calc(13 * var(--u)) var(--font-base); cursor: pointer; }
 
-.kr-card, .kr-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; }
+/* Siffrorna i en rad med tunna avdelare, inga egna rutor. */
+.kr-tile { padding: 4px 16px; border-left: 1px solid rgba(255,255,255,0.09); }
+.kr-now { border-left: 0; padding-left: 0; }
+.kr-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; }
 .kr-card h1 { font-size: calc(24 * var(--u)); margin-bottom: 8px; }
 .kr-card h2 { font-size: calc(17 * var(--u)); font-weight: 700; }
 .kr-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
@@ -43,6 +49,7 @@ input:focus { outline: none; border-color: var(--border-focus); }
 .kr-chart { grid-area: chart; } .kr-heat { grid-area: heat; } .kr-note { grid-area: note; align-self: start; } .kr-foot { grid-area: foot; }
 @media (max-width: 860px) {
   .kr-dash { grid-template-columns: 1fr 1fr; grid-template-areas: "now now" "note note" "omw count" "chart chart" "heat heat" "foot foot"; }
+  .kr-omw { border-left: 0; padding-left: 0; }
 }
 
 .kr-label { font-size: calc(13 * var(--u)); font-weight: 600; color: var(--text-secondary); }

@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0B0D">
 <title>Integritet och villkor · Qbar</title>
+<link rel="stylesheet" href="/satoshi.css">
 <style>
   :root { color-scheme: dark; }
-  body { margin: 0; background: #0B0B0D; color: #F5F5F4; font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  body { margin: 0; background: #0B0B0D; color: #F5F5F4; font: 16px/1.55 'Satoshi', -apple-system, sans-serif; }
   main { max-width: 640px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 20px calc(48px + env(safe-area-inset-bottom)); }
   h1 { font-size: 28px; line-height: 1.2; margin: 0 0 4px; }
   h2 { font-size: 19px; margin: 32px 0 8px; }
@@ -15,7 +16,7 @@
   ul { padding-left: 20px; }
   li { margin: 4px 0; }
   .meta { color: #85858A; font-size: 14px; margin: 0 0 24px; }
-  a { color: #5B9BFF; }
+  a { color: #F5F5F4; text-decoration: underline; }
   .back { display: inline-block; margin-bottom: 24px; min-height: 44px; line-height: 44px; }
 </style>
 </head>
@@ -49,8 +50,9 @@
       telefon. Radera min data tar bort dina rapporter direkt, innan någon kopia gjorts.</li>
     <li><b>"Jag ska dit":</b> vilket ställe du är på väg till och när du beräknas vara framme. Raden försvinner 15 minuter efter
       beräknad ankomst, eller när du avbryter. Andra ser bara hur många som är på väg, och först från tre personer.</li>
-    <li><b>Notiser, om du slår på dem:</b> telefonens notisadress, de nycklar notisen krypteras med och dina favoriter.
-      Tas bort när du stänger av notiserna.</li>
+    <li><b>Notiser, om du slår på dem:</b> telefonens notisadress, de nycklar notisen krypteras med, dina favoriter och
+      ställena där du valt "Säg till när kön är kort". Listorna sparas på servern med notisadressen. Tas bort när du
+      stänger av notiserna.</li>
     <li><b>Skydd mot falska rapporter:</b> när du rapporterar en kö, trycker "Jag ska dit" eller slår på notiser sparas
       en kod gjord av din IP-adress och en hemlig nyckel (inte adressen själv) i en timme, så att samma nät inte kan göra
       fler än 50 sådana i timmen. Med varje kö-rapport sparas också en kort nätkod, gjord av samma kod och datumet och
@@ -66,7 +68,7 @@
   om insläpp, gästlista och kvällen; den visas som "Från stället" och påverkar aldrig väntetiden.</p>
 
   <h2>Det som bara finns på telefonen</h2>
-  <p>Ditt id, dina favoriter (utom kopian för notiser), kartläge, en pågående kö, "på väg" och en rapport som väntar på
+  <p>Ditt id, dina favoriter och "Säg till när kön är kort" (utom kopian för notiser), dina senaste sökningar, kartläge, en pågående kö, "på väg" och en rapport som väntar på
   täckning (högst 3 minuter). Din exakta position används för avstånd, gångtid och för att avgöra om du är vid stället.
   Själva positionen skickas aldrig; till servern går bara om du var vid stället (ja/nej) och, med "Jag ska dit", beräknad
   ankomsttid.</p>
@@ -82,7 +84,7 @@
   <ul>
     <li>Kö-rapporter: 90 dagar, eller tills du raderar dem.</li>
     <li>"Jag ska dit": till 15 minuter efter beräknad ankomst.</li>
-    <li>Notisadress och favoriter för notiser: tills du stänger av notiserna eller raderar din data.</li>
+    <li>Notisadress, favoriter och "Säg till när kön är kort" för notiser: tills du stänger av notiserna eller raderar din data.</li>
     <li>Koden av din IP-adress (skydd mot falska rapporter): en timme.</li>
   </ul>
 

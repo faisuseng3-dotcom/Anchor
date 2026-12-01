@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 import { report, mockSupabase, skipOnboarding, openApp, goToScreen, E2E_NOW } from './support.js';
 // Synliga ställen i VENUES (låst i tests/venues.test.js). Harnessen går inte att importera här: Playwright laddar den som CJS.
-const ALLA = 288;
+const ALLA = 284;
 
 // En kväll med tre ställen som har rapporter.
 const KVALL = [
@@ -23,8 +23,8 @@ test.describe('1. Appen startar och Utforska renderar', () => {
     await expect(page.locator('.erow')).toHaveCount(ALLA);
 
     // Färskhetsraden ska redovisa hur mycket som faktiskt är färskt.
-    // Tre ställen har rapporter; nämnaren är de öppna klockan 23 (E2E_NOW), och då har några barer stängt.
-    await expect(page.locator('#exsum-line')).toContainText(/^3 av \d+ öppna ställen har färsk rapport/);
+    // Tre ställen har rapporter.
+    await expect(page.locator('#exsum-line')).toContainText(/^3 ställen rapporterade senaste 45 min/);
 
     // Ett ställe med rapport visar ett intervall, aldrig en naken siffra. En person räcker inte för minuter: då visas
     // det hon rapporterade ("25–50 i kö").
@@ -59,14 +59,14 @@ test.describe('2. Serverfel visas som fel, inte som en tyst kväll', () => {
     // Det här är buggen testet finns för: tidigare stod här
     // "Inga rapporter än — bli först att rapportera", ord för ord som när det är tomt.
     const linje = page.locator('#exsum-line');
-    await expect(linje).toContainText('Ingen kontakt med servern');
+    await expect(linje).toContainText('Får ingen kontakt');
     await expect(linje).not.toContainText('Inga rapporter');
     await expect(linje).toHaveClass(/exsum-line--error/);
 
     await expect(page.locator('.explore-error-state')).toBeVisible();
 
     await goToScreen(page, 'live');
-    await expect(page.locator('.lv-empty-title')).toContainText('Ingen kontakt med servern');
+    await expect(page.locator('.lv-empty-title')).toContainText('Får ingen kontakt');
   });
 
   test('tom databas säger något HELT annat än ett serverfel', async ({ page }) => {
@@ -109,7 +109,7 @@ test.describe('2. Serverfel visas som fel, inte som en tyst kväll', () => {
     await page.waitForTimeout(1200);
     await goToScreen(page, 'explore');
 
-    await expect(page.locator('#exsum-line')).toContainText('siffrorna kan vara gamla');
+    await expect(page.locator('#exsum-line')).toContainText('köerna kan vara gamla');
     // Datan kastas INTE bort för att en pollning missade.
     await expect(page.locator('.erow')).toHaveCount(ALLA);
     await expect(page.locator('.explore-error-state')).toHaveCount(0);
@@ -138,9 +138,9 @@ test.describe('2. Serverfel visas som fel, inte som en tyst kväll', () => {
 
   test('telefonens klocka går fel: en färsk rapport räknas ändå som färsk', async ({ page }) => {
     // Telefonen går 10 min efter. Utan serverns tid såg en rapport från för 2 min sedan ut att komma från framtiden
-    // och räknades inte alls.
+    // och räknades inte alls. Spy Bar: öppet 22:00 på fredagar, också på telefonens 22:50 (Kristall öppnar 23:00).
     await skipOnboarding(page);
-    const rows = [report('kristall', 2, 17)];
+    const rows = [report('spy-bar', 2, 17)];
     await page.route('**/*.supabase.co/rest/**', (route) => {
       const url = decodeURIComponent(route.request().url());
       return route.fulfill({
@@ -155,7 +155,7 @@ test.describe('2. Serverfel visas som fel, inte som en tyst kväll', () => {
     await page.waitForFunction(() => typeof window.showScreen === 'function', { timeout: 15000 });
     await page.waitForTimeout(2500);
     await goToScreen(page, 'explore');
-    const rad = page.locator('#explore-list .erow[data-venue="kristall"]');
+    const rad = page.locator('#explore-list .erow[data-venue="spy-bar"]');
     await expect(rad).not.toHaveClass(/erow--empty/);
     await expect(rad).toContainText('2 min sedan');
   });
@@ -183,7 +183,7 @@ test.describe('3. Sök och öppna ett ställe', () => {
     await expect(rader.first()).toHaveAttribute('aria-expanded', 'true');
     const kort = page.locator('.erow + #venue-card');
     await expect(kort).toBeVisible();
-    await expect(kort.locator('#vc-sub')).toContainText(/senast (nyss|\d+ min sedan)/); // kortet säger hur gammal siffran är
+    await expect(kort.locator('#vc-sub')).toContainText(/senast (nyss|för \d+ min sedan)/); // kortet säger hur gammal siffran är
     await expect(kort.locator('#vc-act-primary')).toBeVisible();
     await rader.first().click();
     await expect(rader.first()).toHaveAttribute('aria-expanded', 'false');
@@ -383,5 +383,121 @@ test.describe('Kartan', () => {
     // Resten av appen ska fortfarande fungera.
     await goToScreen(page, 'explore');
     await expect(page.locator('.erow')).toHaveCount(ALLA);
+  });
+});
+
+test.describe('Senaste sökningar', () => {
+  test('ett ställe valt ur kartans sök syns under Senaste, också i Rapportera', async ({ page }) => {
+    await skipOnboarding(page);
+    await mockSupabase(page, KVALL);
+    await openApp(page);
+
+    // Kartans sök är DOM: den fungerar fast Mapbox är blockerad här.
+    const sok = page.locator('#map-search-input');
+    await sok.fill('spy bar');
+    await page.locator('#map-search-results .msearch-row', { hasText: 'Spy Bar' }).first().click();
+    await expect(page.locator('#venue-card')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#venue-card')).toBeHidden();
+
+    // Tomt fält med fokus: det man valde står under "Senaste".
+    await sok.fill('');
+    const kartans = page.locator('#map-search-results');
+    await expect(kartans).toContainText('Senaste');
+    await expect(kartans.locator('.msearch-row')).toHaveCount(1);
+    await expect(kartans.locator('.msearch-row')).toContainText('Spy Bar');
+
+    // Samma historik i Rapportera; ett tryck väljer stället.
+    await goToScreen(page, 'report');
+    await page.locator('#rs-search').focus();
+    const rapportens = page.locator('#rs-recent .msearch-row', { hasText: 'Spy Bar' });
+    await expect(rapportens).toBeVisible();
+    await rapportens.click();
+    await expect(page.locator('#rs-vname')).toHaveText('Spy Bar');
+  });
+});
+
+test.describe('Listans växlingsknappar', () => {
+  test('Mina ställen: bara stjärnmärkta, och tomt läge utan favoriter', async ({ page }) => {
+    await skipOnboarding(page);
+    await mockSupabase(page, KVALL);
+    await openApp(page);
+    await goToScreen(page, 'explore');
+
+    // Stjärnmärk Berns i kortet.
+    await page.locator('.erow', { hasText: 'Berns' }).first().click();
+    await page.locator('#vc-fav').click();
+    await page.keyboard.press('Escape');
+
+    const mina = page.locator('#filter-row .fbtn[data-toggle="fav"]');
+    await mina.click();
+    await expect(mina).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.erow')).toHaveCount(1);
+    await expect(page.locator('.erow .erow-name')).toHaveText('Berns');
+    await expect(page.locator('#fc-all')).toHaveText('1');
+
+    // Avmarkerad med filtret på: listan töms direkt.
+    await page.locator('.erow', { hasText: 'Berns' }).click();
+    await page.locator('#vc-fav').click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.erow')).toHaveCount(0);
+    await expect(page.locator('.explore-empty-title')).toHaveText('Inga favoriter än');
+  });
+
+  test('Öppet nu: döljer ställen som inte öppnat än, i listan och med samma läge på kartans knapp', async ({ page }) => {
+    await skipOnboarding(page);
+    await mockSupabase(page, KVALL);
+    await openApp(page); // fredag 23:00: Neu öppnar 00:00
+    await goToScreen(page, 'explore');
+
+    const neu = page.locator('.erow', { has: page.locator('.erow-name', { hasText: /^Neu$/ }) });
+    await expect(neu).toHaveCount(1);
+    await expect(neu.locator('.erow-hero')).toHaveText('Stängt');
+    await expect(neu).toContainText('Öppnar 00:00');
+
+    await page.locator('#filter-row .fbtn[data-toggle="open"]').click();
+    await expect(neu).toHaveCount(0);
+    await expect(page.locator('.erow-hero', { hasText: 'Stängt' })).toHaveCount(0);
+    const synliga = await page.locator('.erow').count();
+    expect(synliga).toBeLessThan(ALLA);
+    await expect(page.locator('#fc-all')).toHaveText(String(synliga));
+    await expect(page.locator('.map-type-chips .fbtn[data-toggle="open"]')).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+test.describe('Säg till när kön är kort', () => {
+  test('klockan slår på notiserna, sparar stället i short-listan och stänger av igen', async ({ page }) => {
+    await skipOnboarding(page);
+    await mockSupabase(page, KVALL);
+    const sparat = [];
+    await page.route('**/rpc/save_push_subscription', (route) => {
+      sparat.push(JSON.parse(route.request().postData() || 'null'));
+      return route.fulfill({ status: 204, body: '' });
+    });
+    // Headless Chromium har ingen push-tjänst: tillåtelsen och prenumerationen fejkas, resten är appens egen väg.
+    await page.addInitScript(() => {
+      let perm = 'default';
+      Object.defineProperty(Notification, 'permission', { get: () => perm });
+      Notification.requestPermission = async () => (perm = 'granted');
+      const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/e2e', toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/e2e', keys: { p256dh: 'p', auth: 'a' } }) };
+      const reg = { pushManager: { getSubscription: async () => sub, subscribe: async () => sub } };
+      Object.defineProperty(ServiceWorkerContainer.prototype, 'ready', { get: () => Promise.resolve(reg) });
+    });
+    await openApp(page);
+    await goToScreen(page, 'explore');
+    await page.locator('.erow', { hasText: 'Berns' }).first().click();
+
+    const klocka = page.getByRole('button', { name: 'Säg till när kön är kort' });
+    await expect(klocka).toHaveAttribute('aria-pressed', 'false');
+    await klocka.click();
+    await expect(page.locator('.toast').last()).toHaveText('Vi säger till när kön på Berns är kort');
+    await expect(klocka).toHaveAttribute('aria-pressed', 'true');
+    expect(sparat[0]).toMatchObject({ p_venue_ids: [], p_short_venue_ids: ['berns'] });
+
+    await klocka.click();
+    await expect(page.locator('.toast').last()).toHaveText('Ingen notis om Berns längre');
+    await expect(klocka).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => sparat.at(-1).p_short_venue_ids).toEqual([]);
+    expect(await page.evaluate(() => localStorage.getItem('qb_short_alerts'))).toBe('[]');
   });
 });

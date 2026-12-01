@@ -12,13 +12,13 @@
 import { describe, it, expect } from 'vitest';
 import { exsumText } from './harness.js';
 
-const DATA = { fresh: 17, venueTotal: 28, lastTs: Date.now() - 3 * 60000, total: 42 };
-const TOMT = { fresh: 0, venueTotal: 28, lastTs: null, total: 0 };
+const DATA = { fresh: 17, lastTs: Date.now() - 3 * 60000, total: 42 };
+const TOMT = { fresh: 0, lastTs: null, total: 0 };
 
 describe('exsumText — de tre lägena hålls åtskilda', () => {
   it('serverfel säger att kontakten saknas, inte att det är tomt', () => {
     const text = exsumText(TOMT, 'error');
-    expect(text).toContain('Ingen kontakt');
+    expect(text).toContain('ingen kontakt');
     expect(text).not.toContain('Inga rapporter');
     expect(text).not.toContain('bli först');
   });
@@ -33,14 +33,15 @@ describe('exsumText — de tre lägena hålls åtskilda', () => {
   });
 
   it('med data visas färskheten', () => {
-    expect(exsumText(DATA, 'ok')).toBe('17 av 28 ställen har färsk rapport · senast 3 min sedan');
+    // Hårda mellanslag i "för 3 min sedan", så att "sedan" inte hamnar ensamt på en rad.
+    expect(exsumText(DATA, 'ok')).toBe('17 ställen rapporterade senaste 45 min · senast för\u00a03\u00a0min\u00a0sedan');
   });
 });
 
 describe('exsumText — fel med data kvar i minnet', () => {
   it('varnar att siffrorna kan vara gamla i stället för att dölja dem', () => {
     const text = exsumText(DATA, 'error');
-    expect(text).toContain('Ingen kontakt');
+    expect(text).toContain('ingen kontakt');
     expect(text).toContain('kan vara gamla');
   });
 
@@ -49,8 +50,8 @@ describe('exsumText — fel med data kvar i minnet', () => {
   });
 
   it('visar aldrig en färskhetssiffra när kontakten är bruten', () => {
-    // "17 av 28 har färsk rapport" vore en lögn när vi inte nått servern.
-    expect(exsumText(DATA, 'error')).not.toContain('av 28');
+    // "17 ställen rapporterade" vore en lögn när vi inte nått servern.
+    expect(exsumText(DATA, 'error')).not.toContain('17 ställen');
   });
 });
 

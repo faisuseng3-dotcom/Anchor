@@ -27,6 +27,7 @@ Nycklarna ligger i `~/Desktop/qbar-push-nycklar.txt` på datorn där de skapades
 | Arkiv: `reports_archive` (utan `user_id`/`reporter`, bara service role). `qbar-gallring` kopierar rapporter till arkivet innan de raderas efter 90 dagar | `migrations/20261120000000_reports_archive.sql` | `db query --remote=awwmfsjsrjktekmbgadx --yes -f`, körd 2026-11-24 (första raderna arkiveras 2026-12-22) |
 | Spärrarna: IP med `x-forwarded-for` som reserv och `ip_required` (`qbar_ip_limit`); `venues` (okänt ställe nekas, `venue_name` därifrån); `reports.net` och "3 överens" per nät, högst 2 kömätningar per nät och ställe på 45 min; `session_taken`; "På väg" och notiser med IP-spärr; högst 50 ställen per prenumeration | `migrations/20261122000000_report_hardening.sql`, sedan `venues.sql` | `db query --remote=awwmfsjsrjktekmbgadx --yes -f`, körd 2026-11-23 (289 rader i `venues`) |
 | Anon läser bara aktiva rapporter (`expires_at > now()`); 8 veckors historik via `report_history()` utan `reporter`/`net`, profilens historik via `my_reports(user_id)`; en kömätning utan antal nekas (`ahead_required`), "Ingen kö" måste vara 0 framför (`status_mismatch`) | `migrations/20261124000000_reports_active_only.sql` | samma, körd 2026-11-24 före klienten som anropar RPC:erna |
+| "Säg till när kön är kort": `push_subscriptions.short_venue_ids`, `save_push_subscription` med `p_short_venue_ids` (default `'{}'`, gamla femargumentsversionen borttagen; bara ställen i `venues` sparas) | `migrations/20261130000000_short_alerts.sql` | i SQL Editor, körd 2026-11-30; `notify-favorites` driftsatt efteråt samma dag (version 7) |
 
 `VAPID_PUBLIC_KEY` måste vara samma som `PUSH_PUBLIC_KEY` i `src/main.js`. Byts nycklarna slutar alla befintliga
 prenumerationer att fungera. Byts `WEBHOOK_SECRET` måste `webhook.sql` köras om med det nya värdet.
@@ -35,7 +36,7 @@ prenumerationer att fungera. Byts `WEBHOOK_SECRET` måste `webhook.sql` köras o
 
 ```bash
 npx -y supabase@latest login          # en gång, i din egen terminal
-npx -y supabase@latest functions deploy notify-favorites --no-verify-jwt --use-api --project-ref awwmfsjsrjktekmbgadx
+npx -y supabase@latest functions deploy notify-favorites --no-verify-jwt --use-api --remote=awwmfsjsrjktekmbgadx --yes
 ```
 
 ## Felsökning
@@ -49,7 +50,7 @@ npx -y supabase@latest functions deploy notify-favorites --no-verify-jwt --use-a
 drop trigger if exists notify_favorites on public.reports;
 drop function if exists public.notify_favorites_webhook();
 drop table if exists public.push_subscriptions;
-drop function if exists public.save_push_subscription(text, text, text, text, text[]);
+drop function if exists public.save_push_subscription(text, text, text, text, text[], text[]);
 drop function if exists public.delete_push_subscription(text);
 drop function if exists public.delete_push_subscriptions(text);
 ```
@@ -92,7 +93,7 @@ Demokontot har ett lösenord (bara det kontot; ställena har inga): krog.html �
 i `~/Desktop/qbar-krog-demo-inlogg.txt` på grundarens dator, aldrig i repot. Byt det:
 
 ```bash
-SK=$(npx -y supabase@latest projects api-keys --project-ref awwmfsjsrjktekmbgadx -o json | node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(0)).find(k=>k.name==='service_role').api_key)")
+SK=$(npx -y supabase@latest projects api-keys --remote=awwmfsjsrjktekmbgadx -o json | node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(0)).find(k=>k.name==='service_role').api_key)")
 curl -s -X PUT https://awwmfsjsrjktekmbgadx.supabase.co/auth/v1/admin/users/873b84fc-11a4-4cf8-9f43-a01ed0d2ce57 \
   -H "apikey: $SK" -H "Authorization: Bearer $SK" -H 'content-type: application/json' -d '{"password":"<nytt lösenord>"}'
 ```

@@ -45,7 +45,7 @@ const exsumBlock = between('function exsumTimeSince', 'function renderExploreSum
 const bestNowBlock = [
   between('function closingTonight', '// A — vad som hänt'),
   between('function distanceKmTo', '// "650 m" under 950 m'),
-  between('function computeBestNow', '// Raderna glider in')
+  between('function computeBestNow', 'function renderExploreVenues')
 ].join('\n');
 
 // Beroenden som modellblocket använder men som deklareras utanför det.
@@ -61,10 +61,11 @@ const shims = `
 const exported = [
   'VENUES', 'HIDDEN_VENUES', 'PACE_RATE', 'AHEAD_BUCKETS',
   'estimateWait', 'setWaitRange', 'formatWait', 'reportedText', 'waitToStatus',
-  'sessionRates', 'measureQueueRates', 'historicalRateFor', 'nightKey',
+  'sessionRates', 'measureQueueRates', 'historicalRateFor', 'nightKey', 'queueStartFor',
   'aheadBucket', 'isQueueReport', 'median', 'computeStatus', 'forecastWait',
   'getVenueById', '_searchNorm', 'venueScore', 'venueSearch', 'areaHits', 'didYouMean',
-  'exsumText', 'exsumTimeSince', 'computeBestNow', 'setTestReports', 'closingTonight', 'isClosed', 'venueWaitText'
+  'exsumText', 'exsumTimeSince', 'computeBestNow', 'setTestReports', 'closingTonight', 'openingTonight', 'isClosed', 'venueWaitText',
+  'closedText', 'nextOpeningText'
 ];
 
 const box = {};
@@ -80,10 +81,11 @@ for (const name of exported) {
 export const {
   VENUES, HIDDEN_VENUES, PACE_RATE, AHEAD_BUCKETS,
   estimateWait, setWaitRange, formatWait, reportedText, waitToStatus,
-  sessionRates, measureQueueRates, historicalRateFor, nightKey,
+  sessionRates, measureQueueRates, historicalRateFor, nightKey, queueStartFor,
   aheadBucket, isQueueReport, median, computeStatus, forecastWait,
   getVenueById, _searchNorm, venueScore, venueSearch, areaHits, didYouMean,
-  exsumText, exsumTimeSince, computeBestNow, setTestReports, closingTonight, isClosed, venueWaitText
+  exsumText, exsumTimeSince, computeBestNow, setTestReports, closingTonight, openingTonight, isClosed, venueWaitText,
+  closedText, nextOpeningText
 } = box;
 
 // ── Testdatabyggare ─────────────────────────────────────────────────────────
