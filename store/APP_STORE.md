@@ -5,10 +5,11 @@ Texterna nedan klistras in i App Store Connect som de står.
 ## Läge 2026-12-02
 
 Kontot finns (team `MMV92X5HDJ`), appen finns i App Store Connect (Qbar, Apple ID `6838267075`, bundle-id `se.qbar.app`).
-Senaste bygget: **1.0 (7)**, uppladdat 2026-12-02 från datorn (se "Bygga och ladda upp"). Interna testare: gruppen
-"Qbar team" i TestFlight. Inte inskickad till App Review. Bygge 1–4 har den gamla Mapbox-token: välj **7** eller senare.
+Senaste bygget: **1.0 (8)**, uppladdat 2026-12-02 från datorn (se "Bygga och ladda upp"). Interna testare: gruppen
+"Qbar team" i TestFlight. Inte inskickad till App Review. Bygge 1–4 har den gamla Mapbox-token: välj **8** eller senare.
 7 = 6 + martiniglaset ritas i introt, vit accent i stället för blått, egna ikoner, pricken följer dig, öppettider på
 kortet, Öppet nu / Mina ställen / Närmast, senaste sökningar, "brukar få kö runt …".
+8 = 7 + köintervallen 1–9, 10–24, 25–49, 50+ (aldrig "Ingen kö i kö"), "Oklart läge" när rapporterna går isär.
 
 Kvar före inskick:
 1. Testa bygge 7 på en riktig iPhone: att kartan inte laggar (panorera, zooma, öppna och stäng ett ställe, byt karttyp;
