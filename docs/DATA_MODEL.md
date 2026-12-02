@@ -100,7 +100,7 @@ Den enda tabell appen både läser och skriver i stor omfattning.
 | `queue_session` | **ja** | ja | `'qs-<base36>-<slump>'`. Binder ihop en persons mätpunkter i samma kö. |
 | `expires_at` | ja, men skrivs över | ja (filter) | `created_at + 45 min`, satt av `reports_guard`. `loadReports` filtrerar på den. |
 | `comment` | nej | nej | Borttagen 2026-11-12: fri text som andra ser kräver filter, anmälan och blockering (App Store 1.2). Triggern `reports_no_comment` sätter den till `null`; kolumnen och läsrätten står kvar för gamla flikar. |
-| `near_venue` | ja | ja | `true` inom 300 m (med GPS-osäkerheten), `false` längre bort, `null` utan position. Långt ifrån räknas bara när ingen på plats rapporterat (`estimateWait`). |
+| `near_venue` | ja | ja | `true` inom 300 m (med GPS-osäkerheten), `false` längre bort, `null` utan position. `true` väger före `null`, som väger före `false` (`estimateWait`, `qbar_estimate`). |
 
 Begränsningar i databasen: `people_ahead` 0–200, `queue_status` och `report_type` bara de kända värdena.
 `reports_guard` (BEFORE INSERT, security definer) spärrar en ny `initial` inom 5 min från samma `user_id`

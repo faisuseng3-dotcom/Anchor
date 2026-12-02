@@ -160,6 +160,12 @@ check('History layer: same weekday ±1h, ≥3 sessions, tonight excluded', js.in
 check('Calibration: replay estimate at session start, exposed in console', js.includes('function computeCalibration(') && js.includes('estimateWait(r.venue_id, before, startAt') && /\n  qbCalibration,/.test(js));
 check('Queue session: banner + handlers exposed', js.includes('function renderQueueSessionBanner(') && /\n  queueSessionEntered,/.test(js) && /\n  queueSessionUpdate,/.test(js) && /\n  dismissQueueSession,/.test(js));
 
+// ── Öppettidernas källor åldras ───────────────────────────────────────────────
+// Varning, inte fel: en gammal kontroll ska inte stoppa en orelaterad commit, men tiderna ruttnar tyst annars.
+const hourSources = JSON.parse(fs.readFileSync(path.join(root, 'data/opening_hours_sources.json'), 'utf8'));
+const staleHours = Object.keys(hourSources).filter(id => Date.now() - Date.parse(hourSources[id].checked) > 120 * 86400000);
+if (staleHours.length) console.warn('!  Öppettider kontrollerade för över 120 dagar sedan (data/opening_hours_sources.json): ' + staleHours.join(', '));
+
 // ── injectTestData ────────────────────────────────────────────────────────────
 check('injectTestData function defined', js.includes('function injectTestData()'));
 check('injectTestData: removes old test entries before inject', js.includes("startsWith('test-')"));

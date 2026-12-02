@@ -7,10 +7,11 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import {
-  estimateWait, formatWait, reportedText, waitToStatus, sessionRates, historicalRateFor, NOW
+  estimateWait, estimateText, waitToStatus, sessionRates, historicalRateFor, PACE_RATE, NOW
 } from './harness.js';
 
-const MIGRATIONS = ['20261118000000_krog.sql', '20261118010000_krog_no_direct_reports.sql', '20261202000000_queue_buckets.sql']
+const MIGRATIONS = ['20261118000000_krog.sql', '20261118010000_krog_no_direct_reports.sql', '20261202000000_queue_buckets.sql',
+  '20261203010000_near_venue_sure.sql', '20261203020000_minutes_need_rate.sql']
   .map((f) => readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 const MIN = 60000;
 let db;
@@ -80,17 +81,19 @@ describe('SQL-modellen räknar som appen', () => {
     let compared = 0;
     for (let i = 0; i < 150; i++) {
       const rows = evening(rand, NOW);
-      const prior = [0.7, 1, 2, 3][i % 4];
+      // Var femte kväll utan tidigare kvällars takt: bara startgissningen (berns: slow), och då inga minuter.
+      const known = i % 5 !== 4;
+      const prior = known ? [0.7, 1, 2, 3][i % 4] : PACE_RATE.slow;
       await load(rows);
-      const sql = (await db.query('select * from qbar_estimate($1, $2, $3)', ['berns', new Date(NOW).toISOString(), prior])).rows[0];
-      const est = estimateWait('berns', rows, NOW, { rate: prior });
+      const sql = (await db.query('select * from qbar_estimate($1, $2, $3, $4)', ['berns', new Date(NOW).toISOString(), prior, known])).rows[0];
+      const est = estimateWait('berns', rows, NOW, known ? { rate: prior } : null);
       if (!est) { expect(sql.ahead, JSON.stringify(rows)).toBeNull(); continue; }
       compared++;
       const got = { ahead: sql.ahead, mins: +sql.mins.toFixed(9), low: sql.low, high: sql.high, confirmed: sql.confirmed,
         full: sql.is_full, text: sql.wait_text, status: sql.status };
       expect(got, JSON.stringify(rows)).toEqual({ ahead: est.ahead, mins: +est.mins.toFixed(9), low: est.low,
         high: est.high, confirmed: est.confirmed, full: est.full,
-        text: est.confirmed ? formatWait(est) : reportedText(est), status: est.confirmed ? waitToStatus(est) : 'few' });
+        text: estimateText(est), status: est.confirmed ? waitToStatus(est) : 'few' });
     }
     expect(compared).toBeGreaterThan(100); // slumpen ska ge riktiga köer, inte mest tomma kvällar
   });
@@ -153,7 +156,8 @@ describe('Vem når vad', () => {
     await load(rows);
     const stats = (await as('authenticated', BERNS, 'select venue_stats() s')).rows[0].s;
     const est = estimateWait('berns', rows, now, null); // berns har pace slow, som kontot
-    expect(stats.now).toEqual({ text: formatWait(est), status: waitToStatus(est), fresh: 3 });
+    expect(stats.now).toEqual({ text: estimateText(est), status: waitToStatus(est), fresh: 3 });
+    expect(stats.now.text).toBe('25–49 i kö'); // ingen takt mätt, varken i kväll eller tidigare kvällar: inga minuter
   });
 
   it('raden läses av alla men skrivs bara av stället, och bara via save_venue_note', async () => {

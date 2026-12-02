@@ -50,6 +50,14 @@ describe('estimateWait — oense och avlägsna rapporter', () => {
     // Finns bara den avlägsna räknas den ändå — hellre en gissning än ingenting, och den syns som en rapport.
     expect(estimateWait('kristall', [remote], NOW).ahead).toBe(60);
   });
+
+  it('en rapport med position vid stället väger före en utan position', () => {
+    const here = report('kristall', 5, 5, { near: true });
+    const unknown = report('kristall', 2, 60, { userId: 'utan-plats' }); // near null: nekad plats
+    expect(estimateWait('kristall', [here, unknown], NOW).ahead).toBe(5);
+    // Utan någon med position räknas okänd plats som på plats, före långt ifrån.
+    expect(estimateWait('kristall', [unknown, report('kristall', 3, 5, { near: false })], NOW).ahead).toBe(60);
+  });
 });
 
 describe('estimateWait — färskhetsfönstren', () => {

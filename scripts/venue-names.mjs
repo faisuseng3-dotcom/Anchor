@@ -5,10 +5,13 @@ import { writeFileSync } from 'node:fs';
 import { VENUES } from '../tests/harness.js';
 
 const names = Object.fromEntries(VENUES.map((v) => [v.id, v.name]));
+// Dörrtaktens startgissning (PACE_RATE) för notisernas qbar_notify_estimate. 'normal' utelämnas: det är standard.
+const paces = Object.fromEntries(VENUES.filter((v) => v.pace && v.pace !== 'normal').map((v) => [v.id, v.pace]));
 writeFileSync(new URL('../supabase/functions/notify-favorites/venue-names.js', import.meta.url),
   '// Genererad av scripts/venue-names.mjs ur VENUES i src/main.js. Notisens titel tas härifrån, aldrig ur rapporten:\n' +
   '// venue_name är fri text från klienten.\n' +
-  'export const VENUE_NAMES = ' + JSON.stringify(names, null, 2) + ';\n');
+  'export const VENUE_NAMES = ' + JSON.stringify(names, null, 2) + ';\n' +
+  'export const VENUE_PACE = ' + JSON.stringify(paces, null, 2) + ';\n');
 
 const q = (s) => "'" + s.replace(/'/g, "''") + "'";
 const rows = Object.entries({ ...names, 'qbar-demo': 'Qbar demo' }).map(([id, name]) => '  (' + q(id) + ', ' + q(name) + ')');

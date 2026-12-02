@@ -1,7 +1,7 @@
 // computeStatus och forecastWait — gränserna som avgör vad kartan, listan och kortet visar.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { computeStatus, forecastWait, estimateWait, venueWaitText, setTestReports, report, agreed, NOW } from './harness.js';
+import { computeStatus, forecastWait, estimateWait, estimateText, venueWaitText, setTestReports, report, agreed, NOW } from './harness.js';
 
 afterEach(() => { vi.useRealTimers(); setTestReports([]); });
 
@@ -48,10 +48,13 @@ describe('minst 3 personer för en väntetid', () => {
     expect(computeStatus('kristall', oense)).toBe('few');
   });
 
-  it('tre personer i samma intervall: minuter', () => {
-    setTestReports(agreed('kristall', 5, 17));
-    expect(computeStatus('kristall', agreed('kristall', 5, 17))).not.toBe('few');
-    expect(venueWaitText('kristall')).toMatch(/min$/);
+  it('tre personer i samma intervall: minuter när dörrens takt är mätt, annars antalet', () => {
+    const rows = agreed('kristall', 5, 17);
+    setTestReports(rows);
+    expect(computeStatus('kristall', rows)).not.toBe('few');
+    // Bara startgissningen per venue.pace: ~8 min vore påhittat.
+    expect(venueWaitText('kristall')).toBe('10–24 i kö');
+    expect(estimateText(estimateWait('kristall', rows, NOW, { rate: 2 }))).toMatch(/min$/); // tidigare kvällars takt
   });
 
   it('två oense personer: "Oklart läge"', () => {

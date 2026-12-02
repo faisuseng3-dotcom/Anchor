@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 import { report, mockSupabase, skipOnboarding, openApp, goToScreen, E2E_NOW } from './support.js';
 // Synliga ställen i VENUES (låst i tests/venues.test.js). Harnessen går inte att importera här: Playwright laddar den som CJS.
-const ALLA = 284;
+const ALLA = 282;
 
 // En kväll med tre ställen som har rapporter.
 const KVALL = [

@@ -130,6 +130,17 @@ describe('överens per nät', () => {
     try { expect((await db.query('select net from reports')).rows).toEqual([{ net: 'n1' }]); }
     finally { await db.exec('reset role'); }
   });
+
+  it('qbar_notify_estimate: en kort rapport efter bekräftad kö ändrar inte statusen; ensam är den "few", inte short', async () => {
+    await load(rows(['n1', 'n2', 'n3']));
+    const at = new Date().toISOString();
+    await load([{ people_ahead: 5, reporter: 'ny', net: 'n9', created_at: at }]);
+    const e = (await db.query("select * from qbar_notify_estimate('berns', 'normal', $1)", [at])).rows[0];
+    expect(e).toMatchObject({ prev_status: 'medium', status: 'medium', confirmed: true }); // 37 framför, takt 2/min
+    await db.exec("delete from reports where reporter <> 'ny'");
+    const lone = (await db.query("select * from qbar_notify_estimate('berns', 'normal', $1)", [at])).rows[0];
+    expect(lone).toMatchObject({ prev_status: null, status: 'few', confirmed: false, wait_text: '1–9 i kö' });
+  });
 });
 
 describe('läsning och antal', () => {

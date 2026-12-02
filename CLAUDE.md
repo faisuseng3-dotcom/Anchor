@@ -2,7 +2,7 @@
 
 ## Vad projektet är
 
-Mobil webbapp som visar köstatus och uppskattad väntetid för **284 barer, pubar och nattklubbar** i
+Mobil webbapp som visar köstatus och uppskattad väntetid för **282 barer, pubar och nattklubbar** i
 Stockholm (alla som finns i OpenStreetMap, se `VENUES`). All data kommer från användarnas egna rapporter — det finns ingen extern
 datakälla för kölängder.
 
@@ -46,7 +46,7 @@ Allt ligger i **en fil**: `src/main.js`. Dela inte upp den utan att fråga förs
 ```
 index.html  →  <script type="module" src="/src/main.js">
                ↓
-VENUES (316 hårdkodade objekt, 284 synliga)  +  allReports (från Supabase)
+VENUES (316 hårdkodade objekt, 282 synliga)  +  allReports (från Supabase)
                ↓
 estimateWait()  →  formatWait()  →  venueWaitText()
                ↓
@@ -70,7 +70,7 @@ blev felaktiga inom ett dygn när en commit tog bort 158 rader. Använd
 | Vad | Funktioner |
 |---|---|
 | **Väntetidsmodellen** | `estimateWait`, `sessionRates`, `measureQueueRates`, `setWaitRange`, `formatWait`, `waitToStatus`, `computeStatus`, `historicalRateFor`, `forecastWait`, `aheadBucket`, `median` — ett sammanhängande block mellan `PACE_RATE` och `getStatusLabel` |
-| Venue-data | `VENUES` — 316 objekt: de 28 ursprungliga + alla bar/pub/nightclub i OpenStreetMap (`scripts/fetch-osm-venues.mjs`) + 15 tillagda för hand (John Scott’s Kungsgatan och Kungsträdgården, 13 klubbar 2026-11-20), minus 7 stängda för gott; 32 dolda via `HIDDEN_VENUES`. Nytt ställe: kör `node scripts/venue-names.mjs` (notisernas namn och `supabase/venues.sql`) och kör `venues.sql` mot databasen: `reports_guard` nekar ställen som inte finns i tabellen `venues`. Ändring = deploy + `venues.sql` |
+| Venue-data | `VENUES` — 316 objekt: de 28 ursprungliga + alla bar/pub/nightclub i OpenStreetMap (`scripts/fetch-osm-venues.mjs`) + 15 tillagda för hand (John Scott’s Kungsgatan och Kungsträdgården, 13 klubbar 2026-11-20), minus 7 stängda för gott; 34 dolda via `HIDDEN_VENUES`. Nytt ställe: kör `node scripts/venue-names.mjs` (notisernas namn och `supabase/venues.sql`) och kör `venues.sql` mot databasen: `reports_guard` nekar ställen som inte finns i tabellen `venues`. Ändring = deploy + `venues.sql` |
 | Supabase-läsning | `loadReports` — alla icke-utgångna rapporter (≤45 min, tak 1000) |
 | Rapportering | `submitReport`, `submitSessionReport`, `submitQueueFollowup`, `queueSessionEntered` |
 | Historisk dörrtakt | `loadHistoricalRates`, `historicalRateFor`, `nightKey` |
@@ -84,8 +84,11 @@ blev felaktiga inom ett dygn när en commit tog bort 158 rader. Använd
 ### Den enda vägen till en väntetid
 
 Varje väntetid på varje skärm går genom **`venueWaitText(venueId)`**. Det finns ingen
-annan väg och det ska förbli så. `getStatusLabel()` ger fasta strängar och är **bara**
-reserv för gamla rapporter utan `people_ahead`.
+annan väg och det ska förbli så. Den väljer text med `estimateText(est)`: minuter (`formatWait`) bara när minst 3
+nät är överens **och** dörrens takt är mätt, i kväll eller tidigare kvällar (`source` inte `'estimate'`); annars antalet
+(`reportedText`, "25–49 i kö"). Startgissningen per `venue.pace` ger aldrig minuter på skärmen, bara status (färg) och
+rangordning. Samma regel i `qbar_estimate` (`p_rate_known`, `20261203020000_minutes_need_rate.sql`).
+`getStatusLabel()` ger fasta strängar och är **bara** reserv för gamla rapporter utan `people_ahead`.
 
 ## Kommandon
 
@@ -378,8 +381,9 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
   sökfält och listans Barer/Klubbar är samma val. Det gäller kartan, listan, filterräknarna, färskhetsraden och "Bäst nu";
   Live-flödet och sökningen filtreras inte. Ett tryck på den valda typen igen tar bort valet
 - **Öppet nu** (`_openNow`, `toggleOpenNow`, `venueShown`): en växlingsknapp på kartan (efter Klubbar) och i listan med
-  samma läge; döljer `isClosed`-ställen i kartans nålar/pillar (samma filter i `updateMapStatuses` som typen), listan och
-  filterräknarna. **Mina ställen** (`_favOnly`) och **Närmast** (`_sortNear`) finns bara i listan, först i filterraden
+  samma läge; döljer `isClosed`-ställen **och ställen utan känd tid** (`minutesToClose` null: vi vet inte att de är öppna)
+  i kartans nålar/pillar (samma filter i `updateMapStatuses` som typen), listan och filterräknarna. Tömmer filtren listan
+  säger den vilket filter det var och har "Rensa filter" (`clearListFilters`). **Mina ställen** (`_favOnly`) och **Närmast** (`_sortNear`) finns bara i listan, först i filterraden
   före avskiljaren; alla tre kombineras med status och typ (`listShown`, `syncToggles`). Närmast sorterar på avstånd
   (stängda sist, inga sektioner, ingen "Bäst nu" överst); utan position startar trycket platsen och knappen säger
   "Letar efter dig…" tills första positionen (`_nearPending`, `onPosition`). Rundturen slår av Öppet nu och Mina ställen
@@ -458,7 +462,8 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
 - Kartans lager uppifrån: pillar (`venues-pins`) och "+N" → tomma ringar/prickar → namn (från zoom 13,8 för pillar, 14
   för ringar, döljs vid krock — aldrig pillen) → statusglöd (`venues-glow`, under baskartans etiketter, bara färsk data).
   Du-är-här (`.me-marker`, iOS platsblå `#0A84FF` med vit kant, appens enda blå) är en Marker ovanpå alla lager, utan
-  klick (`pointer-events: none`). En klicklyssnare för alla nålar: `features[0]` är den översta.
+  klick (`pointer-events: none`). En klicklyssnare för hela kartan (`venueAtTap`): `features[0]` är den översta; missar
+  trycket allt tas närmaste ställe inom 12 px (prickarna utzoomat är 4–7 px), annars stängs kapseln.
   Startvyn ramar in ställena med färsk data (annars alla) mellan sökfältet och "Bäst nu"-kortet (`startCamera`)
 - Kartans fokus (`applyMapFocus`) är enda stället som sätter pillarnas opacitet och sorteringsordning: vit ring med mörk kontur
   (`venues-focus`) runt "Bäst nu" och runt valt ställe när venue-kortet är öppet. "Bäst nu" har alltid data, så det
@@ -483,8 +488,12 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
   ställes nya rad (eller stänger, om raden är bortfiltrerad). Kapselns `left`/`top` nollas vid stängning, annars
   följde de med in i listan. Den utfällda raden rullas fram ovanför menyn (`vcRevealInline`)
 - Innehållet i viktighetsordning: väntetiden, vad den bygger på (`#vc-sub`: "25–50 personer i kö · 2 rapporter
-  senaste 20 min", siffran är medianen), `#vc-meta`, prognosrutan (`#vc-go`), Rapportera · Vägbeskrivning · Dela · ☆, rapporterna
-  hopfällda. Animationerna är bara `transform`/`opacity`/`height`; kartans `flyTo` startar vid `animation.ready`
+  senaste 20 min", siffran är medianen), `#vc-meta` (kvällens tider eller "Öppettider okända", "N på väg", "N kom inte in
+  senaste 45 min" ur `refused` per nät), adress · område · typ · avstånd (`#vc-area`), prognosrutan (`#vc-go`),
+  Rapportera · Vägbeskrivning · Dela · ☆, rapporterna hopfällda och "Fel uppgift? Anmäl" (mailto) **alltid**, även stängt
+  och utan rapporter: fel öppettider går inte att rätta på annat sätt. Ett öppet kort är ett steg i historiken
+  (`history.state.card`): bakåt stänger kortet, Stäng tar bort steget (`_vcBackSkip`), ett skärmbyte ersätter det.
+  Animationerna är bara `transform`/`opacity`/`height`; kartans `flyTo` startar vid `animation.ready`
 - Huvudknappen följer läget (`renderVenueCard`): vid stället (`isAtVenue`: ≤150 m med GPS-osäkerheten, högst 100 m, till
   din fördel) → "Rapportera kön"; annars "Jag ska dit · 12 min" (`vcGoThere`: vägbeskrivning + "på väg"); över 40 min promenad
   eller om stället stänger innan du är framme → bara "Vägbeskrivning · 7,8 km"
@@ -540,14 +549,17 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
 - **Notiser om favoriter** (`togglePushNotifications`, profilen och rutan efter en ny favorit): Edge Function
   `supabase/functions/notify-favorites` körs av en databas-webhook vid varje ny rapport och skickar till alla med stället
   i `push_subscriptions.venue_ids`. Uppföljningar och den egna rapporten ger ingen notis; samma ställe ersätter förra
-  notisen (`tag`) och **surrar bara när kön bytt status** mot förra kömätningen (`renotify`, annars tyst ersättning).
-  Texten byggs i `notify.js` (låst av `tests/notify.test.js` mot `AHEAD_BUCKETS`). Titeln tas ur
+  notisen (`tag`). Texten och statusen kommer ur samma uppskattning som appen visar (`qbar_notify_estimate`,
+  `20261203000000_notify_estimate.sql`), aldrig ur rapportens `queue_status`: obekräftat (färre än 3 nät överens) ger
+  bara appens antal ("10–24 i kö", "Oklart läge"), aldrig minuter eller status. **Surrar bara när statusen bytts**
+  mot uppskattningen före rapporten (`renotify`, annars tyst ersättning). Texten byggs i `notify.js` (låst av
+  `tests/notify.test.js` mot `AHEAD_BUCKETS`). Titeln och takten tas ur
   `venue-names.js` (genererad ur `VENUES`: `node scripts/venue-names.mjs`, testet larmar vid skillnad), aldrig ur
   rapportens `venue_name`, som är fri text från klienten. Prenumerationer tas bara emot till webbläsarnas push-tjänster.
   Tryck öppnar stället i Lista (`?venue=`, `openVenueFromNotification`). iPhone kräver hemskärmsappen. Servern
   sätts upp enligt `supabase/README.md`; nycklarna finns inte i repot (`PUSH_PUBLIC_KEY` i main.js är den publika)
 - **"Säg till när kön är kort"** (klockan `#vc-short` bredvid stjärnan, `vcToggleShortAlert`, `qb_short_alerts`): en
-  notis bara när kön BLIR kort eller försvinner (short/none efter medium/long/okänd; `shortAlertFor` i `notify.js`), inte
+  notis bara när den **bekräftade** uppskattningen BLIR kort eller ingen kö (none/short efter något annat; `shortAlertFor` i `notify.js`), inte
   vid varje rapport. Listan går till servern med favoriterna (`push_subscriptions.short_venue_ids`,
   `save_push_subscription(..., p_short_venue_ids)`, `20261130000000_short_alerts.sql`); har man stället som favorit
   också får man vanliga notisen. Notiserna av: klockan slår på dem med samma flöde som Profil. Dold i appskalet
@@ -572,8 +584,9 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
   Ingen flaggning av andras rapporter: en flagga kostar ett nytt id att missbruka, och medianen plus en egen rapport
   från platsen rättar redan en felaktig siffra
 - **Oense rapporter** (`est.conflict`): de färska ligger minst ett intervall isär → intervallet täcker lägsta och
-  högsta, kortet säger "rapporterna går isär: ingen kö till 50+ personer". **Långt ifrån** (`near_venue` false, >300 m)
-  räknas bara när ingen på plats rapporterat. Låst av `tests/wait.test.js`
+  högsta, kortet säger "rapporterna går isär: ingen kö till 50+ personer". **Plats** (`onSite`, och likadant i
+  `qbar_estimate`, `20261203010000_near_venue_sure.sql`): rapporter med position vid stället (`near_venue` true) väger
+  före okänd plats (null), som väger före långt ifrån (false, >300 m). Låst av `tests/wait.test.js` och `tests/krog.test.js`
 - Kartans sök är en combobox: pil upp/ned väljer träff (`_mapActive`, `aria-activedescendant`), Enter öppnar den
 - `public/sw.js` cachar fortfarande ingenting, men en sidladdning utan nät får en egen sida ("Ingen internetanslutning",
   Försök igen) i stället för webbläsarens fel (krog.html får en egen mening). Rapporter äldre än 90 dagar flyttas varje

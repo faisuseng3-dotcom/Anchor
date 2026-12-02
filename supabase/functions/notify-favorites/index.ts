@@ -1,9 +1,11 @@
 // Skickar en notis till alla som har stället som favorit, för varje ny rapport (utom uppföljningar och den egna), och
-// till dem som bara vill veta när kön blir kort (short_venue_ids, shortAlertFor i notify.js).
+// till dem som bara vill veta när kön blir kort (short_venue_ids, shortAlertFor i notify.js). Texten och statusen
+// följer appens bedömning (qbar_notify_estimate), inte den enskilda rapporten.
 // Anropas av databas-webhooken på INSERT i reports, se supabase/README.md.
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { notificationFor, shortAlertFor } from './notify.js';
+import { VENUE_PACE } from './venue-names.js';
 
 webpush.setVapidDetails('mailto:qbar.info1@gmail.com', Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -19,16 +21,16 @@ Deno.serve(async (req) => {
       .eq('queue_session', r.queue_session).order('created_at').limit(1);
     startedAt = data?.[0]?.created_at ?? null;
   }
-  let prevStatus = null;
+  let est = null;
   if (r?.report_type === 'initial') {
-    const { data } = await db.from('reports').select('queue_status').eq('venue_id', r.venue_id).eq('report_type', 'initial')
-      .lt('created_at', r.created_at).gt('created_at', new Date(Date.parse(r.created_at) - 45 * 60000).toISOString())
-      .order('created_at', { ascending: false }).limit(1);
-    prevStatus = data?.[0]?.queue_status ?? null;
+    const { data, error } = await db.rpc('qbar_notify_estimate',
+      { p_venue: r.venue_id, p_pace: VENUE_PACE[r.venue_id] ?? 'normal', p_at: r.created_at }).single();
+    if (error) return new Response(error.message, { status: 500 });
+    est = data;
   }
-  const n = notificationFor(r, startedAt, prevStatus);
+  const n = notificationFor(r, startedAt, est);
   if (!n) return new Response('ingen notis');
-  const short = shortAlertFor(r, prevStatus);
+  const short = shortAlertFor(r, est);
 
   // id:t finns i VENUE_NAMES (annars ingen notis ovan), alltså bara [a-z0-9-], och går att lägga i filtret som det är.
   const { data: all, error } = await db.from('push_subscriptions').select('endpoint, p256dh, auth, venue_ids')

@@ -60,7 +60,8 @@ import './style.css';
       // skärmen där rapporten skickades; döljs utan att räknas som stängt, så det kan visas efter nästa rapport.
       if (name !== currentScreen) { var ipCard = document.getElementById('install-prompt'); if (ipCard) ipCard.style.display = 'none'; document.body.classList.remove('ip-open'); }
       // Varje skärmbyte blir ett steg i webbläsarens historik: bakåt går till förra skärmen i stället för ut ur appen.
-      if (!fromHistory && name !== currentScreen) history.pushState({ screen: name }, '');
+      // Kortets steg (openVenueCard) ersätts, så att bakåt från nya skärmen inte först landar i ett stängt kort.
+      if (!fromHistory && name !== currentScreen) history[history.state && history.state.card ? 'replaceState' : 'pushState']({ screen: name }, '');
       prevScreen = currentScreen;
       currentScreen = name;
       document.body.dataset.screen = name;
@@ -86,7 +87,14 @@ import './style.css';
       console.log('[QueueBar] Byter till skärm:', name);
     }
     history.replaceState({ screen: 'home' }, '');
-    window.addEventListener('popstate', function(e) { showScreen((e.state && e.state.screen) || 'home', true); });
+    // Ett öppet kort är ett eget steg: bakåt stänger det i stället för att lämna skärmen (eller webbappen).
+    var _vcBackSkip = false;
+    window.addEventListener('popstate', function(e) {
+      if (_vcBackSkip) { _vcBackSkip = false; return; } // closeVenueCard tog bort kortets steg
+      var name = (e.state && e.state.screen) || 'home';
+      if (_vcMode && name === currentScreen) { closeVenueCard(true); return; }
+      showScreen(name, true);
+    });
 
     // ── Mapbox ───────────────────────────────────────────────────────────────
     // Kartbiblioteket (~1,7 MB) är en egen fil som hämtas direkt men inte står i vägen: listan, datan och introt behöver
@@ -176,7 +184,7 @@ import './style.css';
       { id: 'kyoto', name: 'KYOTO', address: 'Linnégatan 18', area: 'Östermalm', type: 'klubb', lat: 59.33756, lng: 18.078238, closing: [false, false, '03:00', false, '03:00', '03:00', false], opening: [false, false, '23:00', false, '23:00', '23:00', false], pace: 'normal' },
       { id: 'ego', name: 'EGO', address: 'Kungsgatan 24', area: 'Norrmalm', type: 'klubb', lat: 59.336051, lng: 18.067226, closing: [false, false, false, false, '02:00', '02:00', false], opening: [false, false, false, false, '20:00', '20:00', false], pace: 'normal' },
       { id: 'sense-hyde', name: 'Sense / HYDE', address: 'Jakobsbergsgatan 15', area: 'Norrmalm', type: 'klubb', lat: 59.334639, lng: 18.069846, closing: [false, false, false, false, '03:00', '03:00', false], opening: [false, false, false, false, '23:00', '23:00', false], pace: 'normal' },
-      { id: 'boqueria', name: 'Boqueria', address: 'Jakobsbergsgatan 17', area: 'Norrmalm', type: 'klubb', lat: 59.334701, lng: 18.069002, closing: ['22:30', '22:30', '23:00', '00:00', '01:00', '01:00', false], opening: ['11:30', '11:30', '11:30', '11:30', '11:30', '12:00', false], pace: 'normal' },
+      { id: 'boqueria', name: 'Boqueria', address: 'Jakobsbergsgatan 17', area: 'Norrmalm', type: 'bar', lat: 59.334701, lng: 18.069002, closing: ['22:30', '22:30', '23:00', '00:00', '01:00', '01:00', false], opening: ['11:30', '11:30', '11:30', '11:30', '11:30', '12:00', false], pace: 'normal' },
       { id: 'sodra-teatern', name: 'Södra Teatern', address: 'Mosebacke torg 1', area: 'Södermalm', type: 'klubb', lat: 59.317856, lng: 18.07486, closing: [false, false, false, false, '03:00', '03:00', false], opening: [false, false, false, false, '22:00', '22:00', false], pace: 'normal' },
       { id: 'hallwylska', name: 'Hallwylska', address: 'Hamngatan 4', area: 'Norrmalm', type: 'klubb', lat: 59.333252, lng: 18.0744, closing: [null, null, null, '02:00', '02:00', '02:00', null], opening: [null, null, null, '18:00', '18:00', '18:00', null], pace: 'normal' },
       { id: 'rigoletto', name: 'Rigoletto', address: 'Kungsgatan 16', area: 'Norrmalm', type: 'klubb', lat: 59.336107, lng: 18.068319, closing: [false, false, '03:00', '03:00', '03:00', '03:00', false], opening: [false, false, '19:00', '19:00', '19:00', '19:00', false], pace: 'normal' },
@@ -289,7 +297,7 @@ import './style.css';
       { id: 'hallen-sodermalm', name: 'Hallen Södermalm', address: 'Götgatan 85', area: 'Södermalm', type: 'bar', lat: 59.309925, lng: 18.075786, closing: '01:00', opening: ['15:00', '15:00', '15:00', '15:00', '11:00', '11:00', '11:00'], pace: 'fast' },
       { id: 'harvest-home', name: 'Harvest Home', address: 'Bondegatan 50', area: 'Södermalm', type: 'bar', lat: 59.313389, lng: 18.083905, closing: ['23:00', '23:00', '23:00', '23:00', '01:00', '01:00', '23:00'], opening: '16:00', pace: 'fast' },
       { id: 'herno-gin-bar', name: 'Hernö Gin Bar', address: 'Hornsgatan 1', area: 'Södermalm', type: 'bar', lat: 59.319736, lng: 18.070381, closing: '01:00', opening: [null, null, null, null, '16:00', '14:00', null], pace: 'fast' },
-      { id: 'hilma', name: 'Hilma', address: 'Torsgatan 10', area: 'Norrmalm', type: 'klubb', lat: 59.335774, lng: 18.05115, closing: ['13:30', '23:00', '23:00', '23:00', '00:00', '00:00', false], opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '15:00', false], pace: 'fast' },
+      { id: 'hilma', name: 'Hilma', address: 'Torsgatan 10', area: 'Norrmalm', type: 'bar', lat: 59.335774, lng: 18.05115, closing: ['13:30', '23:00', '23:00', '23:00', '00:00', '00:00', false], opening: ['11:00', '11:00', '11:00', '11:00', '11:00', '15:00', false], pace: 'fast' },
       { id: 'hirschenkeller-gotgatan', name: 'Hirschenkeller, Götgatan', address: 'Götgatan 46', area: 'Södermalm', type: 'bar', lat: 59.316001, lng: 18.072252, closing: '01:00', opening: '11:00', pace: 'fast' },
       { id: 'hirschenkeller-sankt-eriksgatan', name: 'Hirschenkeller, Sankt Eriksgatan', address: 'Sankt Eriksgatan 22', area: 'Kungsholmen', type: 'bar', lat: 59.331527, lng: 18.031173, closing: '01:00', opening: '11:00', pace: 'fast' },
       { id: 'hirschenkeller-sveavagen', name: 'Hirschenkeller, Sveavägen', address: 'Sveavägen 61', area: 'Vasastan', type: 'bar', lat: 59.341039, lng: 18.057964, closing: ['01:15', '01:15', '03:15', '01:15', '03:15', '03:15', '01:15'], opening: '11:00', pace: 'fast' },
@@ -510,7 +518,9 @@ import './style.css';
       'bar-brooklyn': 'Stängt för gott: lokalen är nu Debaser Nova (Mitt i, 2025; kontrollerat 2026-11-30)',
       'florabaren': 'Stängt för gott enligt Google (kontrollerat 2026-11-30)',
       'mister-plankstek': 'Stängt för gott enligt Thatsup, juli 2026 (kontrollerat 2026-11-30)',
-      'spice99': 'Stängt på Götgatan 99, öppnar vid Mälarterrassen i december 2026 (thatsup.se, 2026-11-30)'
+      'spice99': 'Stängt på Götgatan 99, öppnar vid Mälarterrassen i december 2026 (thatsup.se, 2026-11-30)',
+      'house-of-q': 'Inget kvällsställe: öppet 10–18 vardagar enligt OSM, låg under Klubbar (2026-12-02)',
+      'sommarbaren': 'Oklart: sommarbar på Djurgården utan kända tider, syntes som öppen i december (2026-12-02)'
     };
     for (var _hv = VENUES.length - 1; _hv >= 0; _hv--) if (HIDDEN_VENUES[VENUES[_hv].id]) VENUES.splice(_hv, 1);
     // Uppslag per id: getVenueById körs tusentals gånger per omritning, VENUES.find gick igenom ~300 ställen varje gång.
@@ -658,8 +668,15 @@ import './style.css';
       if (!counted.length) return null;
       var fresh = counted.filter(function(r) { return now - new Date(r.created_at).getTime() < 20 * 60 * 1000; });
       // En rapport långt från stället (near_venue false: gissning hemifrån, vidarebefordrat sms) räknas bara när ingen på
-      // plats har rapporterat. Okänd plats (null, äldre rapporter) räknas som på plats.
-      function onSite(list) { var s = list.filter(function(r) { return r.near_venue !== false; }); return s.length ? s : list; }
+      // plats har rapporterat. Okänd plats (null: nekad plats, äldre rapporter) räknas som på plats, men bara när ingen
+      // med position vid stället (true) har rapporterat: annars vägde den som stängt av platsen lika tungt som den på plats.
+      // Samma ordning som qbar_estimate (supabase/migrations/20261203010000_near_venue_sure.sql).
+      function onSite(list) {
+        var sure = list.filter(function(r) { return r.near_venue === true; });
+        if (sure.length) return sure;
+        var s = list.filter(function(r) { return r.near_venue !== false; });
+        return s.length ? s : list;
+      }
       var basis = fresh.length ? onSite(fresh) : [onSite(counted)[0]];
       var values = basis.map(function(r) { return r.people_ahead; });
       var ahead = median(values);
@@ -774,14 +791,28 @@ import './style.css';
     function venueWaitText(venueId) {
       if (isClosed(getVenueById(venueId))) return '';
       var est = estimateWait(venueId, allReports);
-      if (est) return est.confirmed ? formatWait(est) : reportedText(est);
+      if (est) return estimateText(est);
       return getStatusLabel(computeStatus(venueId, allReports));
     }
 
-    // För få personer för minuter: det de rapporterade, i antal personer. Oense (ingen kö och 25–49) säger det.
+    // Minuter bara när de bygger på något: minst 3 överens och dörrens takt mätt i kväll eller tidigare kvällar. Med bara
+    // startgissningen per venue.pace (source 'estimate') blev 25–49 framför "~12 min" utan att någon mätt dörren; då
+    // visas antalet. Samma regel som wait_text i qbar_estimate (20261203020000_minutes_need_rate.sql).
+    function estimateText(est) {
+      return est.confirmed && est.source !== 'estimate' ? formatWait(est) : reportedText(est);
+    }
+
+    // För få personer, eller ingen mätt takt, för minuter: det de rapporterade, i antal personer. Oense (ingen kö och
+    // 25–49) säger det.
     function reportedText(est) {
       if (est.conflict) return 'Oklart läge';
       return est.ahead === 0 ? 'Ingen kö' : aheadBucket(est.ahead).label + ' i kö';
+    }
+
+    // Prognosen i kortet och "På väg": samma regel för minuter som siffran ovanför.
+    function forecastText(fc) {
+      var t = estimateText(Object.assign({ confirmed: true }, fc));
+      return t === 'Ingen kö' ? 'troligen ingen kö då' : / i kö$/.test(t) ? 'troligen ' + t + ' då' : 'troligen ' + t + ' kö då';
     }
 
     // Siffran är hjälten, enheten är underordnad ("20–30" stort, "min" litet). Ren text ("Fri", "Fullt") lämnas orörd.
@@ -1034,7 +1065,8 @@ import './style.css';
     function venueTypeMatches(v) { return _venueType === 'all' || (!!v && v.type === _venueType); }
     // "Öppet nu" (toggleOpenNow): samma knapp på kartan och i listan, och samma val i båda. Ovanpå Barer/Klubbar.
     var _openNow = false;
-    function venueShown(v) { return venueTypeMatches(v) && !(_openNow && isClosed(v)); }
+    // Okänd tid (minutesToClose null) är inte "öppet nu": vi vet inte, och Sommarbaren i december ska inte synas.
+    function venueShown(v) { return venueTypeMatches(v) && !(_openNow && (isClosed(v) || minutesToClose(v) === null)); }
 
     // A — vad som hänt. Den senaste mätningen med antal jämförs med den senaste som är minst 10 min äldre, i det som
     // faktiskt rapporterades (antal framför), med klockslag: "23:02 → 23:14 · 10–25 → 25–50". Två personer som rapporterar
@@ -1228,6 +1260,7 @@ import './style.css';
       if (!onMap) applyMapFocus(); // på kartan först när kapselns animation har börjat (nedan)
       _vcListOpen = false; // varje kort börjar hopfällt
       _vcMode = onMap ? 'map' : 'inline';
+      if (!(history.state && history.state.card)) history.pushState({ screen: currentScreen, card: true }, '');
       card.classList.add(onMap ? 'vc--map' : 'vc--inline');
       card.setAttribute('role', onMap ? 'dialog' : 'region');
       renderVenueCard(venue);
@@ -1316,14 +1349,15 @@ import './style.css';
         if (est.conflict) {
           subParts.push('rapporterna går isär: ' + (est.conflict.low ? aheadBucket(est.conflict.low).label : 'ingen kö') +
             ' till ' + aheadBucket(est.conflict.high).label + ' personer');
-        } else if (est.ahead && est.confirmed) subParts.push(aheadBucket(est.ahead).label + ' personer i kö');
+        } else if (est.ahead && est.confirmed && est.source !== 'estimate') subParts.push(aheadBucket(est.ahead).label + ' personer i kö'); // annars står antalet stort ovanför
         // Färre än CONFIRM_PEOPLE överens: säg hur långt det är kvar till en väntetid (färgen för få rapporter), inte
         // att siffran är osäker. Antal i kö står redan stort ovanför.
         // Kort: hur många som är överens och när minuterna visas. est.agree räknar personer, inte rapporter.
         if (!est.confirmed) { if (!est.conflict) subParts.push(est.agree + ' av ' + CONFIRM_PEOPLE + ' personer överens'); }
         else subParts.push(nMedian >= 2 ? nMedian + ' rapporter senaste 20 min' : 'enligt senaste rapporten');
       }
-      if (est && est.confirmed && !est.full && est.ahead && est.source !== 'live') subParts.push(est.source === 'history' ? 'enligt tidigare kvällar' : 'uppskattning');
+      // Minuter ur tidigare kvällars takt säger det. Utan mätt takt står antalet ovanför, och raden säger varför.
+      if (est && est.confirmed && !est.full && est.ahead && est.source !== 'live') subParts.push(est.source === 'history' ? 'enligt tidigare kvällar' : 'minuter när dörrens takt är mätt');
       if (reports[0]) subParts.push('senast ' + timeAgo(reports[0].created_at)); // hur gammal siffran är, alltid
       if (minsOld >= 15 && minsOld < 45) subParts.push('kan vara gammal');
       // Kvällens köstart ur historiken (queueStartHint). Inte när stället stängt för kvällen; före öppningen hjälper den att
@@ -1357,9 +1391,16 @@ import './style.css';
         if (toClose !== null) {
           meta.push(o ? 'Öppet ' + o + '–' + c + (toClose <= 90 ? ' · stänger om ' + toClose + ' min' : '')
             : 'Stänger ' + c + (toClose <= 90 ? ' (om ' + toClose + ' min)' : ''));
-        }
+        } else meta.push('Öppettider okända'); // null: ingen känd tid, så kortet kan inte säga om stället är öppet
         var omwN = onMyWayCount(venue.id);
         if (omwN) meta.push(omwN + ' på väg');
+        // "Kom inte in" (refused): den enda signalen om fullt inne. Per nät, som "överens".
+        var refused = {};
+        allReports.forEach(function(r) {
+          if (r.venue_id === venue.id && r.report_type === 'refused' && Date.now() - new Date(r.created_at).getTime() < 45 * 60 * 1000) refused[r.net || r.reporter || r.id] = true;
+        });
+        var nRefused = Object.keys(refused).length;
+        if (nRefused) meta.push(nRefused + ' kom inte in senaste 45 min');
       }
       if (hintLow) meta.push(meta.length ? hint.text.toLowerCase() : hint.text);
       document.getElementById('vc-meta').textContent = meta.join(' · ');
@@ -1371,12 +1412,12 @@ import './style.css';
       // Framme strax före stängning: knappen finns kvar, men kortet säger hur lite tid som återstår.
       var lateArrival = !closed && !tooLate && walk !== null && toClose !== null && toClose - walk < 30;
       var fc = !closed && !tooLate && walk !== null && walk <= 40 ? forecastWait(venue.id, walk, othersOnWay(venue.id)) : null;
-      var fcText = fc ? formatWait(fc) : '';
+      var fcText = fc ? forecastText(fc) : '';
       document.getElementById('vc-go').textContent = tooLate
         ? 'Stänger ' + closingTonight(venue) + ', innan du hinner fram (' + walk + ' min)'
         : lateArrival ? 'Stänger ' + closingTonight(venue) + ', ' + (toClose - walk) + ' min efter att du är framme'
         : fc ? 'Går du nu: framme ' + clockOfIso(new Date(Date.now() + walk * 60000).toISOString()) +
-          (fcText === 'Ingen kö' ? ' · troligen ingen kö då' : ' · troligen ' + fcText + ' kö då') : '';
+          ' · ' + fcText : '';
 
       // Huvudknappen följer läget. Vid stället: rapportera kön. Annars: gå dit — öppnar vägbeskrivningen och markerar
       // "på väg" (anonymt, on_my_way_counts). Över 40 min promenad, eller om stället stänger innan du är framme, bara
@@ -1400,11 +1441,12 @@ import './style.css';
       // Vägbeskrivning i länkraden bara när huvudknappen inte redan öppnar den ("Jag ska dit" gör det): vid stället och stängt.
       document.getElementById('vc-dir').hidden = !primary.hidden && primary.onclick !== goToReport;
 
-      document.getElementById('vc-timeline').innerHTML = closed ? '' : queueChangeHtml(reports) + queueListHtml(reports) +
+      document.getElementById('vc-timeline').innerHTML = (closed ? '' : queueChangeHtml(reports) + queueListHtml(reports)) +
         // Regel 1.2: rapporter och "Från stället" går att anmäla; falska tas bort för hand (villkoren i integritet.html).
-        (reports.length || noteLines.length ? '<a class="vc-link" href="mailto:qbar.info1@gmail.com?subject=' +
-          encodeURIComponent('Fel om ' + venue.name + ' (' + venue.id + ')') + '">Fel uppgift? Anmäl</a>' : '');
-      document.getElementById('vc-area').textContent = venue.area + ' · ' + venueTypeLabel(venue.type) + (km !== null ? ' · ' + formatDistance(km) : '');
+        // Alltid, även stängt och utan rapporter: fel öppettider eller fel ställe går inte att rätta på något annat sätt.
+        '<a class="vc-link" href="mailto:qbar.info1@gmail.com?subject=' +
+          encodeURIComponent('Fel om ' + venue.name + ' (' + venue.id + ')') + '">Fel uppgift? Anmäl</a>';
+      document.getElementById('vc-area').textContent = venue.address + ', ' + venue.area + ' · ' + venueTypeLabel(venue.type) + (km !== null ? ' · ' + formatDistance(km) : '');
       var favBtn = document.getElementById('vc-fav');
       if (favBtn) { favBtn.classList.toggle('fav', isFavorite(venue.id)); favBtn.setAttribute('aria-pressed', isFavorite(venue.id) ? 'true' : 'false'); }
       renderShortAlertBtn(venue.id);
@@ -1448,8 +1490,10 @@ import './style.css';
     }
 
     // Stänger: kapseln krymper tillbaka in i pillen (eller tonar ut om stället inte syns), raden fälls ihop.
-    function closeVenueCard() {
+    // fromHistory: bakåtknappen har redan tagit bort kortets steg; annars tas det bort här.
+    function closeVenueCard(fromHistory) {
       if (!_vcMode || _vcCloseTimer) return;
+      if (fromHistory !== true && history.state && history.state.card) { _vcBackSkip = true; history.back(); }
       var card = vcCard(), dur = 0;
       card.getAnimations({ subtree: true }).forEach(function(a) { a.cancel(); });
       if (!_reduceMotion) {
@@ -1983,9 +2027,11 @@ import './style.css';
       mapEl.style.alignItems = 'center';
       mapEl.style.justifyContent = 'center';
       mapEl.style.background = 'var(--surface)';
-      // Kartan går inte att starta om på plats (biblioteket eller stilen saknas); en omladdning gör det, och listan och
-      // rapporterna fungerar under tiden.
-      mapEl.innerHTML = '<div class="map-error-inner"><span>' + (msg || 'Kartan kunde inte laddas') + '</span><small>Listan och rapporterna fungerar ändå</small>' +
+      // Kartan går inte att starta om på plats (biblioteket eller stilen saknas); en omladdning gör det. Att listan och
+      // rapporterna fungerar under tiden sägs bara när det stämmer: utan nät eller vid serverfel gör de inte det.
+      var listWorks = navigator.onLine && _loadState !== 'error';
+      mapEl.innerHTML = '<div class="map-error-inner"><span>' + (msg || 'Kartan kunde inte laddas') + '</span>' +
+        (listWorks ? '<small>Listan och rapporterna fungerar ändå</small>' : '') +
         '<button class="explore-err-btn" onclick="location.reload()">Försök igen</button></div>';
     }
 
@@ -2420,9 +2466,20 @@ import './style.css';
           if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(animateMapMotion);
 
           // En lyssnare för alla: features[0] är den översta. "+N" zoomar in mot pillen; en pill vinner över en tom ring
-          // under den. Prickarna (utzoomat) går också att trycka på, de är bara små.
-          map.on('click', ['venues-more', 'venues-pins', 'venues-icons', 'venues-empty-pins', 'venues-empty-dots'], function(e) {
-            var f = e.features[0];
+          // under den. Prickarna (utzoomat) är 4–7 px och träffas inte av ett finger: missar trycket allt tas det närmaste
+          // stället inom 12 px.
+          var TAP_LAYERS = ['venues-more', 'venues-pins', 'venues-icons', 'venues-empty-pins', 'venues-empty-dots'];
+          function venueAtTap(p) {
+            var hit = map.queryRenderedFeatures(p, { layers: TAP_LAYERS });
+            if (hit.length) return hit[0];
+            var dist = function(f) { var q = map.project(f.geometry.coordinates); return Math.hypot(q.x - p.x, q.y - p.y); };
+            return map.queryRenderedFeatures([[p.x - 12, p.y - 12], [p.x + 12, p.y + 12]], { layers: TAP_LAYERS })
+              .sort(function(a, b) { return dist(a) - dist(b); })[0] || null;
+          }
+          // Ett tryck utanför ett ställe stänger kapseln, som ett tryck utanför ett ark.
+          map.on('click', function(e) {
+            var f = venueAtTap(e.point);
+            if (!f) { if (_vcMode === 'map') closeVenueCard(); return; }
             if (f.layer.id === 'venues-more') {
               map.easeTo({ center: f.geometry.coordinates, zoom: Math.min(map.getZoom() + 1.5, 18), duration: 500 });
               return;
@@ -2432,18 +2489,12 @@ import './style.css';
             if (venue) openVenueCard(venue, 'karta');
           });
 
-          ['venues-more', 'venues-pins', 'venues-icons', 'venues-empty-pins', 'venues-empty-dots'].forEach(function(l) {
+          TAP_LAYERS.forEach(function(l) {
             map.on('mouseenter', l, function() { map.getCanvas().style.cursor = 'pointer'; });
             map.on('mouseleave', l, function() { map.getCanvas().style.cursor = ''; });
           });
-          // Kapseln följer stället när kartan rör sig. Ett tryck på kartan utanför ett ställe stänger den, som ett tryck
-          // utanför ett ark; ett tryck på ett annat ställe öppnar dess kapsel (klicket ovan).
+          // Kapseln följer stället när kartan rör sig.
           map.on('move', vcPlace);
-          map.on('click', function(e) {
-            if (_vcMode !== 'map') return;
-            if (map.queryRenderedFeatures(e.point, { layers: ['venues-more', 'venues-pins', 'venues-icons', 'venues-empty-pins', 'venues-empty-dots'] }).length) return;
-            closeVenueCard();
-          });
           // Avstånden på skärmen ändras med zoom och lutning: räkna om vilka pillar som krockar när kartan står still.
           map.on('moveend', declutterPills);
 
@@ -2573,14 +2624,28 @@ import './style.css';
     // De kolumner andra får läsa. user_id får inte läsas (det är nyckeln till din data); reporter är sha256 av det och net
     // en hash av nätet (kräver 20261122000000_report_hardening.sql i databasen, annars nekas läsningen).
     var REPORT_COLUMNS = 'id, venue_id, venue_name, queue_status, people_ahead, report_type, queue_session, near_venue, created_at, expires_at, reporter, net';
-    // Svaret ger reporter, som känner igen dina egna rapporter (spärren, historiken). Ett avbrutet svar kan ändå ha
-    // sparats: läs om, så att spärren mot dubbletter ser det innan nästa tryck.
+    // Svaret ger hela raden: den syns direkt (kartan, listan, kortet) i stället för först när nästa läsning lyckas, och
+    // reporter känner igen dina egna rapporter (spärren, historiken). Ett avbrutet svar kan ändå ha sparats: läs om, så
+    // att spärren mot dubbletter ser det innan nästa tryck.
     async function insertReport(row) {
       var result;
-      try { result = await timed(supabase.from('reports').insert(row).select('reporter')); } catch (e) { result = { error: e }; }
+      try { result = await timed(supabase.from('reports').insert(row).select(REPORT_COLUMNS)); } catch (e) { result = { error: e }; }
       if (result.error) { loadReports(); throw result.error; }
       var saved = result.data && result.data[0];
       if (saved && saved.reporter) localStorage.setItem('qb_reporter', saved.reporter);
+      if (saved && saved.id && !allReports.some(function(r) { return r.id === saved.id; })) {
+        allReports = [toPhoneClock(saved)].concat(allReports);
+        renderReports();
+      }
+    }
+    // Serverns tider flyttade till telefonens klocka: all ålder räknas mot Date.now(). Under 30 s är bara Date-huvudets
+    // sekundupplösning och nätets fördröjning, och då rörs inget.
+    function toPhoneClock(r) {
+      var skew = Math.abs(_clockOffset) >= 30000 ? _clockOffset : 0;
+      if (!skew) return r;
+      r.created_at = new Date(Date.parse(r.created_at) - skew).toISOString();
+      r.expires_at = new Date(Date.parse(r.expires_at) - skew).toISOString();
+      return r;
     }
     async function loadReports() {
       if (!supabase) {
@@ -2611,15 +2676,7 @@ import './style.css';
           _loadState = 'ok';
           _lastLoadAt = Date.now();
           // Bara kända ställen: venue_id hamnar i onclick-attribut och okända id:n kan inte visas meningsfullt ändå.
-          // Tiderna flyttas till telefonens klocka: all ålder räknas mot Date.now(). Under 30 s är bara Date-huvudets
-          // sekundupplösning och nätets fördröjning, och då rörs inget.
-          var skew = Math.abs(_clockOffset) >= 30000 ? _clockOffset : 0;
-          allReports = result.data.filter(function(r) { return getVenueById(r.venue_id); }).map(function(r) {
-            if (!skew) return r;
-            r.created_at = new Date(Date.parse(r.created_at) - skew).toISOString();
-            r.expires_at = new Date(Date.parse(r.expires_at) - skew).toISOString();
-            return r;
-          });
+          allReports = result.data.filter(function(r) { return getVenueById(r.venue_id); }).map(toPhoneClock);
           console.log('[QueueBar] loadReports: ' + allReports.length + ' Supabase-rapporter inladdade');
           if (testDataEnabled()) injectTestData();
           renderReports();
@@ -3010,8 +3067,8 @@ import './style.css';
         r('hells-kitchen', 20, 5, { session: 'ts-dr1' }), r('hells-kitchen', 2, 5, { session: 'ts-dr1', type: 'followup' }),
         r('hells-kitchen', 22, 5, { session: 'ts-dr2' }), r('hells-kitchen', 1, 5, { session: 'ts-dr2', type: 'followup' }),
         r('hells-kitchen', 6, 37),
-        // uppskattning från dörrtakt (inga sessioner). Kristall, Berns, Soap Bar, Tjoget och Morfar Ginko har tre personer
-        // i samma intervall och visar minuter; övriga har färre och visar vad som rapporterats (CONFIRM_PEOPLE).
+        // Utan sessioner. Kristall, Berns, Soap Bar, Tjoget och Morfar Ginko har tre personer i samma intervall; bara
+        // Kristall har takt (tidigare kvällar, _historicalRatesTest) och visar minuter, övriga visar antalet.
         r('kristall', 35, 37), r('kristall', 10, 60), r('kristall', 6, 60), r('kristall', 2, 60),
         r('berns', 28, 17), r('berns', 15, 37), r('berns', 8, 37), r('berns', 3, 37),
         r('sturecompagniet', 40, 17), r('sturecompagniet', 20, 37), r('sturecompagniet', 5, 37),
@@ -3472,24 +3529,38 @@ import './style.css';
     // just nu räknas inte; den har egen data. "Ingen kö" räknas med, annars överdrivs köerna. Statusen räknas här ur
     // antalet och ställets takt, inte ur rapportens queue_status: den väljer klienten, och en falsk rad kunde säga "lång kö"
     // om 5 personer.
-    // shortcut: de 1000 senaste initial-rapporterna på 8 veckor (PostgREST-taket); flytta till en RPC när det inte räcker.
+    // Historiken för kvällens veckodag de senaste 8 veckorna, 06:00 till 12:00 dagen efter (där ryms både nightKey och
+    // queueStartFor), sida för sida: PostgREST ger högst 1000 rader per anrop, och 8 veckor av alla dagar fick inte plats
+    // (bara ett par fredagar). Kvällen just nu ingår inte, den har egen data. query lägger till anroparens filter.
+    async function loadHistoryNights(columns, query) {
+      var day = new Date(Date.now() - 12 * 3600 * 1000); // kvällen räknas från lunch, som nightIndex
+      day.setHours(6, 0, 0, 0);
+      var nights = [];
+      for (var w = 1; w <= 8; w++) {
+        var from = new Date(day); from.setDate(from.getDate() - 7 * w);
+        var to = new Date(from); to.setDate(to.getDate() + 1); to.setHours(12);
+        nights.push('and(created_at.gte.' + from.toISOString() + ',created_at.lt.' + to.toISOString() + ')');
+      }
+      var rows = [];
+      for (var page = 0; page < 10; page++) { // shortcut: högst 10 000 rader; räkna på servern om det inte räcker
+        var res = await query(supabase.rpc('report_history').select(columns).neq('venue_id', DEMO_VENUE_ID).or(nights.join(',')))
+          .order('created_at', { ascending: false }).range(page * 1000, page * 1000 + 999);
+        if (res.error) return res;
+        rows = rows.concat(res.data || []);
+        if (!res.data || res.data.length < 1000) break;
+      }
+      return { data: rows, error: null };
+    }
     async function loadHistoricalPatterns() {
       if (!supabase) return;
       try {
         var now = Date.now();
         var key = nightKey(now);
-        var result = await supabase
-          .rpc('report_history')
-          .select('venue_id, people_ahead, created_at')
-          .gte('created_at', new Date(now - 8 * 7 * 24 * 3600 * 1000).toISOString())
-          .eq('report_type', 'initial')
-          .neq('venue_id', DEMO_VENUE_ID)
-          .order('created_at', { ascending: false })
-          .limit(1000);
+        var result = await loadHistoryNights('venue_id, people_ahead, created_at', function(q) { return q.eq('report_type', 'initial'); });
         if (result.error || !result.data) return;
         _historyRows = result.data.filter(function(r) { return now - new Date(r.created_at).getTime() >= 12 * 3600 * 1000; });
         _queueStarts = {};
-        var byVenue = {};
+        var byVenue = {}, nightsByVenue = {};
         result.data.forEach(function(r) {
           var t = new Date(r.created_at).getTime();
           if (now - t < 12 * 3600 * 1000) return;
@@ -3500,12 +3571,14 @@ import './style.css';
           var s = waitToStatus({ ahead: r.people_ahead, mins: r.people_ahead / PACE_RATE[v.pace], full: false });
           var c = byVenue[r.venue_id] = byVenue[r.venue_id] || {};
           c[s] = (c[s] || 0) + 1;
+          (nightsByVenue[r.venue_id] = nightsByVenue[r.venue_id] || {})[new Date(t - 6 * 3600 * 1000).toDateString()] = true;
         });
         _historicalPatterns = {};
         Object.keys(byVenue).forEach(function(vid) {
           var counts = byVenue[vid];
           var total = Object.values(counts).reduce(function(a, b) { return a + b; }, 0);
-          if (total < 3) return;
+          // Minst 3 kvällar, som queueStartFor: tre rapporter samma fredag är ingen vana.
+          if (total < 3 || Object.keys(nightsByVenue[vid]).length < 3) return;
           var modal = Object.keys(counts).reduce(function(a, b) { return counts[a] >= counts[b] ? a : b; });
           _historicalPatterns[vid] = { level: modal, count: total };
         });
@@ -3515,19 +3588,12 @@ import './style.css';
     }
 
     // ── Historisk dörrtakt + kalibrering ─────────────────────────────────────
-    // Hämtar kö-sessioner 8 veckor bakåt. PostgREST ger max 1000 rader — flytta till en RPC när datan växer.
+    // Kö-sessioner samma veckodag 8 veckor bakåt (historicalRateFor jämför bara med den); qbCalibration räknar på samma urval.
     var _calibration = [];
 
     async function loadHistoricalRates() {
       if (!supabase) return;
-      var since = new Date(Date.now() - 8 * 7 * 24 * 3600 * 1000).toISOString();
-      var res = await supabase.rpc('report_history')
-        .select('venue_id, queue_session, people_ahead, report_type, created_at')
-        .not('queue_session', 'is', null)
-        .neq('venue_id', DEMO_VENUE_ID)
-        .gte('created_at', since)
-        .order('created_at', { ascending: false })
-        .limit(1000);
+      var res = await loadHistoryNights('venue_id, queue_session, people_ahead, report_type, created_at', function(q) { return q.not('queue_session', 'is', null); });
       if (res.error || !res.data) {
         if (res.error) console.warn('[QueueBar] loadHistoricalRates:', res.error.message);
         return;
@@ -3752,6 +3818,13 @@ import './style.css';
       hidePushPrompt();
     }
 
+    // Tar bort status, typ, Öppet nu och Mina ställen (tomma listans "Rensa filter", notisen).
+    function clearListFilters() {
+      if (_openNow || _favOnly) { _openNow = _favOnly = false; syncToggles(); renderReports(); }
+      if (_venueType !== 'all') setVenueType('all');
+      setExploreFilter('all');
+    }
+
     // En notis öppnar stället i listan, under sin rad: listan finns utan kartan och har alla ställen, även stängda.
     // Sök, typ, status, Öppet nu och Mina ställen nollas, annars kan raden vara bortfiltrerad.
     function openVenueFromNotification(id) {
@@ -3759,10 +3832,8 @@ import './style.css';
       if (!v) return;
       var q = document.getElementById('explore-search');
       if (q) q.value = '';
-      if (_openNow || _favOnly) { _openNow = _favOnly = false; syncToggles(); renderReports(); }
-      if (_venueType !== 'all') setVenueType('all');
       showScreen('explore');
-      setExploreFilter('all');
+      clearListFilters();
       openVenueCard(v, 'notis');
     }
 
@@ -3852,7 +3923,7 @@ import './style.css';
         var row = _vcMode === 'inline' && document.querySelector('.is-open[data-venue]');
         var st = row ? (row.querySelector('.erow-hero') || row) : document.getElementById('vc-status'), t = st.textContent;
         var copy = /min/.test(t) ? ['Här ser du väntetiden.', 'En uppskattning utifrån vad folk i kön har rapporterat.']
-          : /i kö/.test(t) ? ['Här ser du hur många som står i kön.', 'Minuter visas först när tre personer är överens.']
+          : /i kö/.test(t) ? ['Här ser du hur många som står i kön.', 'Minuter visas när tre är överens och takten vid dörren är mätt.']
           : ['Här ser du köläget.', 'Ingen kö: de som är där säger att man går rakt in.'];
         tourNote({ n: 3, target: st, anchor: vcCard(), title: copy[0], text: copy[1], acts: [['Fortsätt', function() { tourGo('reports'); }]] });
       } else if (step === 'reports') {
@@ -4432,7 +4503,7 @@ import './style.css';
       var minsLeft = minutesToClose(venue);
       var closingSoonHtml = minsLeft !== null && minsLeft > 0 && minsLeft <= 90
         ? '<span class="erow-tertiary-sep">·</span><span class="erow-closing">Stänger ' + closingTonight(venue) + '</span>' : '';
-      var estHtml = est && est.confirmed && est.ahead && !est.full && est.source !== 'live' ? '<span class="erow-tertiary-sep">·</span><span class="erow-est-label">≈ ' + (est.source === 'history' ? 'tidigare kvällar' : 'uppskattning') + '</span>' : '';
+      var estHtml = est && est.confirmed && est.ahead && !est.full && est.source === 'history' ? '<span class="erow-tertiary-sep">·</span><span class="erow-est-label">≈ tidigare kvällar</span>' : '';
       var tertiaryHtml = hasData
         ? '<div class="erow-tertiary">' +
             '<span>' + reportCount + ' rapport' + (reportCount === 1 ? '' : 'er') + '</span>' +
@@ -4537,6 +4608,7 @@ import './style.css';
       } else if (_exploreFilter === 'long') {
         list = list.filter(function(v) { return queueLevel(v.id) === 'long'; });
       }
+      var byStatus = list.length; // före typ, Öppet nu och Mina ställen: avgör vilket filter som tömde listan
       list = list.filter(listShown); // typ, Öppet nu och Mina ställen
       // 'all' — no additional filter
 
@@ -4546,15 +4618,18 @@ import './style.css';
         if (_favOnly && !favorites.length) {
           emptyTitle = 'Inga favoriter än';
           emptySub = 'Tryck på stjärnan på ett ställe så hamnar det här.';
-        } else if (_exploreFilter !== 'all' && !rawQ) {
+        } else if (_exploreFilter !== 'all' && !rawQ && !byStatus) {
           emptyTitle = { free: 'Inga ställen utan kö just nu', short: 'Inga ställen med kort kö just nu', long: 'Inga ställen med lång kö just nu' }[_exploreFilter] || 'Inga träffar just nu';
           emptySub = 'Ingen har rapporterat en sådan kö de senaste 45 minuterna.';
         } else if (_openNow && !rawQ) {
           emptyTitle = 'Inga öppna ställen just nu';
-          emptySub = 'Stängda ställen döljs av Öppet nu.';
+          emptySub = 'Stängda ställen och ställen utan kända tider döljs av Öppet nu.';
         } else if (_favOnly && !rawQ) {
           emptyTitle = 'Inga favoriter här';
           emptySub = 'Dina favoriter döljs av filtret.';
+        } else if (!rawQ) {
+          emptyTitle = 'Inga träffar';
+          emptySub = 'Ställena döljs av filtret.';
         } else {
           var term = rawQ ? '”' + escapeHtml(rawQ) + '”' : '';
           emptyTitle = 'Inga resultat' + (term ? ' för ' + term : '');
@@ -4568,9 +4643,11 @@ import './style.css';
             ? '<button class="explore-suggest" onclick="useListSuggestion(this.dataset.q)" data-q="' + escapeHtml(sug.text) + '">Menade du ' + escapeHtml(sug.text) + '?</button>'
             : 'Sök på ett namn, en gata eller ett område';
         }
+        var filtered = _exploreFilter !== 'all' || _openNow || _favOnly || _venueType !== 'all';
         el.innerHTML = '<div class="explore-empty">' +
           '<div class="explore-empty-title">' + emptyTitle + '</div>' +
           '<div class="explore-empty-sub">' + emptySub + '</div>' +
+          (filtered ? '<button class="explore-suggest" onclick="clearListFilters()">Rensa filter</button>' : '') +
           '</div>';
         updateFilterCounts();
         return;
@@ -4969,8 +5046,7 @@ import './style.css';
         var pat = _historicalPatterns[_onMyWay.venueId];
         var hintMap = { none: 'brukar gå rakt in den här tiden', short: 'brukar ha kort kö den här tiden', medium: 'brukar ha medellång kö den här tiden', long: 'brukar ha lång kö den här tiden' };
         var fc = forecastWait(_onMyWay.venueId, minsLeft, othersOnWay(_onMyWay.venueId));
-        var fcText = fc ? formatWait(fc) : '';
-        var context = fc ? (fcText === 'Ingen kö' ? 'troligen ingen kö då' : 'troligen ' + fcText + ' kö då')
+        var context = fc ? forecastText(fc)
           : waitNow ? 'kön nu ' + waitNow : (pat && hintMap[pat.level]) || 'ingen färsk rapport';
         kicker = 'På väg · ' + name;
         big = '<span class="qs-num">~' + minsLeft + ' min</span> <span class="qs-unit">kvar</span>';
@@ -5348,6 +5424,7 @@ Object.assign(window, {
   acceptInstall,
   backToRs1,
   cancelOnMyWay,
+  clearListFilters,
   clearMapSearch,
   clearRecent,
   closeQuickReport,

@@ -10,9 +10,9 @@ const FIELDS = ['id', 'name', 'address', 'area', 'type', 'lat', 'lng', 'closing'
 
 describe('VENUES — struktur', () => {
   // Vakt mot trunkering: src/main.js har kapats två gånger av AI-redigeringar.
-  // 316 rader (28 handskrivna + 280 från OSM + 15 tillagda för hand − 7 stängda för gott) minus 32 dolda i HIDDEN_VENUES.
-  it('innehåller 284 synliga ställen', () => {
-    expect(VENUES).toHaveLength(284);
+  // 316 rader (28 handskrivna + 280 från OSM + 15 tillagda för hand − 7 stängda för gott) minus 34 dolda i HIDDEN_VENUES.
+  it('innehåller 282 synliga ställen', () => {
+    expect(VENUES).toHaveLength(282);
   });
 
   it('varje dolt id finns som rad och syns inte', () => {

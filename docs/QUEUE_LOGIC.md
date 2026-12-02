@@ -45,10 +45,11 @@ median hamnar i (`aheadBucket`, `qbar_bucket` i SQL): 0 och 5 ger medianen 2,5, 
 
 1. Ta alla rapporter för stället där `report_type` är `'initial'` (eller saknas), `people_ahead`
    finns, och åldern är **0–45 minuter**.
-2. Finns några under **20 minuter** gamla: använd **medianen** av dem. Rapporter **långt från stället**
-   (`near_venue === false`, mer än 300 m bort när de skickades) räknas bara när ingen på plats har rapporterat.
-   Okänd plats (`null`) räknas som på plats.
-3. Annars: använd **enbart den senaste** rapporten (den senaste på plats, om det finns någon).
+2. Finns några under **20 minuter** gamla: använd **medianen** av dem. Rapporter med position vid stället
+   (`near_venue === true`) väger först: finns någon räknas bara de. Annars räknas okänd plats (`null`, nekad plats)
+   som på plats, och rapporter **långt från stället** (`near_venue === false`, mer än 300 m bort när de skickades)
+   räknas bara när ingen på plats eller med okänd plats har rapporterat.
+3. Annars: använd **enbart den senaste** rapporten (i samma ordning: med position vid stället, okänd plats, långt ifrån).
 4. Finns ingen rapport inom 45 minuter: returnera `null` → stället visas som "ingen data".
 
 Median, inte medelvärde. En avvikande rapport bland tre kan därför inte dra iväg siffran.
@@ -151,7 +152,9 @@ som sedan räknas om var 30:e minut.
 | ≥3 | **±20 %** |
 | 0–2 | **±35 %** |
 
-Gränserna avrundas till närmaste 5 minuter. `formatWait` väljer text:
+Gränserna avrundas till närmaste 5 minuter. Minuter visas bara när minst 3 är överens och dörrens takt är mätt (i kväll
+eller tidigare kvällar); med bara startgissningen per `pace` visas antalet, "25–49 i kö" (`estimateText`). `formatWait`
+väljer text:
 
 | Villkor | Visas |
 |---|---|
@@ -343,10 +346,10 @@ Data som är 15–45 min gammal ser gammal ut överallt:
 
 ### ~~B-04 — `source` visas inte konsekvent~~ — åtgärdat
 
-`estimateWait` returnerar `source: 'live' | 'history' | 'estimate'`. När siffran inte vilar på kvällens mätningar säger
-kortet "enligt tidigare kvällar" (`history`: samma veckodag och tid) eller "uppskattning" (`estimate`: handsatt `pace`),
-och listan "≈ tidigare kvällar" eller "≈ uppskattning". Kartans pill visar bara siffran: den har inte plats för mer, och
-källan står ett tryck bort i kortet.
+`estimateWait` returnerar `source: 'live' | 'history' | 'estimate'`. När siffran vilar på tidigare kvällar säger kortet
+"enligt tidigare kvällar" och listan "≈ tidigare kvällar". `estimate` (bara handsatt `pace`) ger inga minuter alls:
+antalet visas, och kortet säger "minuter när dörrens takt är mätt". Kartans pill visar bara siffran: den har inte plats
+för mer, och källan står ett tryck bort i kortet.
 
 ### ~~B-05 — `limit(100)` kan tysta hastighetsmätningen~~ — åtgärdat
 
