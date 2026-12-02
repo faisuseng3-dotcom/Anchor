@@ -283,10 +283,16 @@ describe('waitToStatus — nivå och därmed färg', () => {
 describe('aheadBucket och median', () => {
   it('varje mittvärde hamnar i rätt intervall', () => {
     expect(aheadBucket(0).label).toBe('Ingen kö');
-    expect(aheadBucket(5).label).toBe('1–10');
-    expect(aheadBucket(17).label).toBe('10–25');
-    expect(aheadBucket(37).label).toBe('25–50');
+    expect(aheadBucket(5).label).toBe('1–9');
+    expect(aheadBucket(17).label).toBe('10–24');
+    expect(aheadBucket(37).label).toBe('25–49');
     expect(aheadBucket(60).label).toBe('50+');
+  });
+
+  it('en median mellan två knappar hamnar i intervallet den ligger i, aldrig "Ingen kö" när någon såg kö', () => {
+    expect(aheadBucket(median([0, 5])).label).toBe('1–9'); // 2,5; förut "Ingen kö" → "Ingen kö i kö"
+    expect(aheadBucket(median([5, 17])).label).toBe('10–24'); // 11
+    expect(aheadBucket(median([17, 37])).label).toBe('25–49'); // 27
   });
 
   it('median hanterar jämnt och ojämnt antal', () => {

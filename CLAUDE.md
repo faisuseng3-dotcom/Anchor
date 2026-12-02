@@ -329,7 +329,7 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
 - Utforska utan sökning: färska först, **kortast kö överst** (`QUEUE_RANK`), sedan nyast rapport. Chippet "Kort" är
   bara `short`; medel syns under "Alla". Trenden (kortets ändringsrad och listans pil) är **en** regel, `queueChange`:
   senaste mätningen mot den senaste som är ≥10 min äldre, i olika intervall
-- **"Ingen kö" (`'none'`) betyder att ingen står framför** — aldrig "det går fort". 1–10 personer vid en snabb dörr är
+- **"Ingen kö" (`'none'`) betyder att ingen står framför** — aldrig "det går fort". 1–9 personer vid en snabb dörr är
   `short` och "<5 min". Låst fast av `tests/wait.test.js` och `tests/status.test.js`
 - **Stängt** (`isClosed`: från kvällens stängningstid till lunch, från lunch till kvällens kända öppning, och hela
   kvällen en dag stället inte öppnar): ingen

@@ -10,7 +10,7 @@ import {
   estimateWait, formatWait, reportedText, waitToStatus, sessionRates, historicalRateFor, NOW
 } from './harness.js';
 
-const MIGRATIONS = ['20261118000000_krog.sql', '20261118010000_krog_no_direct_reports.sql']
+const MIGRATIONS = ['20261118000000_krog.sql', '20261118010000_krog_no_direct_reports.sql', '20261202000000_queue_buckets.sql']
   .map((f) => readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 const MIN = 60000;
 let db;
@@ -64,7 +64,7 @@ beforeAll(async () => {
     grant usage on schema auth to anon, authenticated;
     create table public.reports (id uuid primary key default gen_random_uuid(), venue_id text not null,
       report_type text not null default 'initial', people_ahead smallint, queue_session text, near_venue boolean,
-      reporter text, user_id text, created_at timestamptz not null);
+      reporter text, net text, user_id text, created_at timestamptz not null);
     create table public.on_my_way (user_id text primary key, venue_id text not null, expires_at timestamptz not null);
     -- Som i produktionen (20261111030000_hide_user_id): alla kolumner utom user_id.
     grant select (id, venue_id, report_type, people_ahead, queue_session, near_venue, reporter, created_at)

@@ -520,22 +520,24 @@ import './style.css';
     // ── Väntetid = kölängd ÷ köns hastighet ──────────────────────────────────
     // Personer per minut som släpps in, startgissning per venue.pace tills kvällens mätningar finns.
     var PACE_RATE = { slow: 1.0, normal: 2.0, fast: 3.0 };
-    // people_ahead lagras som knappens mittvärde; width används när någon står kvar i samma intervall.
+    // people_ahead lagras som knappens mittvärde; width används när någon står kvar i samma intervall. from är intervallets
+    // nedre gräns i etiketten: en median mellan två knappar (0 och 5 → 2,5) hamnar i intervallet den ligger i, inte i
+    // "Ingen kö" (då stod det "Ingen kö i kö" fast någon såg kö). Samma gränser i qbar_bucket (SQL).
     var AHEAD_BUCKETS = [
-      { mid: 0,  width: 0,  label: 'Ingen kö' },
-      { mid: 5,  width: 9,  label: '1–10' },
-      { mid: 17, width: 15, label: '10–25' },
-      { mid: 37, width: 25, label: '25–50' },
-      { mid: 60, width: 30, label: '50+' }
+      { mid: 0,  from: 0,  width: 0,  label: 'Ingen kö' },
+      { mid: 5,  from: 1,  width: 9,  label: '1–9' },
+      { mid: 17, from: 10, width: 15, label: '10–24' },
+      { mid: 37, from: 25, width: 25, label: '25–49' },
+      { mid: 60, from: 50, width: 30, label: '50+' }
     ];
     // Minuter visas först när så många olika personer rapporterat samma intervall (senaste 45 min). Färre: appen visar
-    // vad de rapporterade ("10–25 i kö") i färgen för få rapporter, aldrig en uträknad väntetid. En enda person (eller
+    // vad de rapporterade ("10–24 i kö") i färgen för få rapporter, aldrig en uträknad väntetid. En enda person (eller
     // en som ljuger) kan då aldrig ensam bestämma minuterna alla ser.
     var CONFIRM_PEOPLE = 3;
 
     function aheadBucket(n) {
       for (var i = AHEAD_BUCKETS.length - 1; i >= 0; i--) {
-        if (n >= AHEAD_BUCKETS[i].mid) return AHEAD_BUCKETS[i];
+        if (n >= AHEAD_BUCKETS[i].from) return AHEAD_BUCKETS[i];
       }
       return AHEAD_BUCKETS[0];
     }
@@ -776,9 +778,9 @@ import './style.css';
       return getStatusLabel(computeStatus(venueId, allReports));
     }
 
-    // För få personer för minuter: det de rapporterade, i antal personer. Oense (ingen kö och 25–50) säger det.
+    // För få personer för minuter: det de rapporterade, i antal personer. Oense (ingen kö och 25–49) säger det.
     function reportedText(est) {
-      if (est.conflict) return 'Går isär';
+      if (est.conflict) return 'Oklart läge';
       return est.ahead === 0 ? 'Ingen kö' : aheadBucket(est.ahead).label + ' i kö';
     }
 
@@ -827,7 +829,7 @@ import './style.css';
 
     // Köns nivå för listans filter och sortering och kartans prioritering. Som computeStatus, men 'few' (färre än tre
     // överens, vit i listan) räknas efter det som rapporterats: två som säger "Ingen kö" är ingen kö, inte okänt.
-    // Oense rapporter ("Går isär") har ingen nivå. "Bäst nu" använder computeStatus: där krävs tre överens.
+    // Oense rapporter ("Oklart läge") har ingen nivå. "Bäst nu" använder computeStatus: där krävs tre överens.
     function queueLevel(venueId) {
       var s = computeStatus(venueId, allReports);
       if (s !== 'few') return s;
@@ -896,7 +898,7 @@ import './style.css';
       var latest = allReports.filter(function(r) { return r.venue_id === venueId && isQueueReport(r); })
         .sort(function(a, b) { return new Date(b.created_at) - new Date(a.created_at); })[0];
       // "10–25 min" → "10–25 min kö"; "10–25 i kö" säger redan kö (blev förut "i kö kö").
-      var shareWait = /min$/.test(waitText) ? waitText + ' kö' : waitText === 'Går isär' ? 'rapporterna går isär' : waitText.toLowerCase();
+      var shareWait = /min$/.test(waitText) ? waitText + ' kö' : waitText.toLowerCase();
       var statusText = waitText && latest
         ? venue.name + ': ' + shareWait + ' · rapporterat ' + timeAgo(latest.created_at)
         : venue.name + (isClosed(venue) ? ' har stängt' : ': ingen färsk rapport');
@@ -4735,7 +4737,7 @@ import './style.css';
           (area ? '<div class="lv-meta">' + area + '</div>' : '') +
           '<div class="lv-sub">' + subParts.join(' · ') + '</div>' +
         '</div>' +
-        // Ren text ("Ingen kö", "Går isär") i mindre storlek, som förut: siffrorna är hjältarna.
+        // Ren text ("Ingen kö", "Oklart läge") i mindre storlek, som förut: siffrorna är hjältarna.
         '<div class="lv-right"><span class="lv-hero" style="color:' + color + (/\d/.test(heroText) ? '' : ';font-size:calc(18 * var(--u));letter-spacing:-0.03em') + '">' + waitHtml(heroText) + '</span>' +
           olderBtn + '</div></div></div>';
     }

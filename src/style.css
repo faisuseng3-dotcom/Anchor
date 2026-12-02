@@ -924,7 +924,7 @@
 
     /* Antal framför: siffran och en förklaring, inget mer. Samma typsnitt som resten av knapparna. */
     .q-btn-count { display: flex; align-items: center; gap: 16px; }
-    .q-btn-num { font-size: calc(24 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; min-width: 88px; } /* "25–50" är 87 px bred */
+    .q-btn-num { font-size: calc(24 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; min-width: 88px; } /* "25–49" är ~87 px bred */
     .q-btn-sub { position: relative; font-size: calc(15 * var(--u)); font-weight: 500; color: var(--text-secondary); }
     .erow-est-label { color: rgba(255,255,255,0.45); }
 

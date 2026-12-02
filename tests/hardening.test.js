@@ -144,6 +144,14 @@ describe('läsning och antal', () => {
     await insert(0, 'none');
   });
 
+  it('people_ahead tar bara knapparnas värden; 0 och 5 ger "1–9 i kö", inte "Ingen kö i kö"', async () => {
+    await expect(insert(3, 'short')).rejects.toThrow(/reports_people_ahead_buttons/);
+    await expect(insert(200, 'long')).rejects.toThrow(/reports_people_ahead_buttons/);
+    await insert(0, 'none');
+    await insert(5, 'short');
+    expect((await db.query("select wait_text from qbar_estimate('berns', now(), 2)")).rows[0].wait_text).toBe('1–9 i kö');
+  });
+
   it('anon läser bara aktiva rader; historiken utan reporter, den egna bara med id:t', async () => {
     const me = 'u-test-telefon-gammal0001';
     await insert(17, 'short', me);

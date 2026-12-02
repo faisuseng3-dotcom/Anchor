@@ -31,9 +31,11 @@ describe('minst 3 personer för en väntetid', () => {
     const tva = [p('kristall', 5, 17, 'a'), p('kristall', 3, 17, 'b')];
     setTestReports(tva);
     expect(computeStatus('kristall', tva)).toBe('few');
-    expect(venueWaitText('kristall')).toBe('10–25 i kö');
+    expect(venueWaitText('kristall')).toBe('10–24 i kö');
     setTestReports([p('kristall', 5, 0, 'a')]);
     expect(venueWaitText('kristall')).toBe('Ingen kö');
+    setTestReports([p('kristall', 5, 0, 'a'), p('kristall', 3, 5, 'b')]);
+    expect(venueWaitText('kristall')).toBe('1–9 i kö'); // förut "Ingen kö i kö"
   });
 
   it('samma person tre gånger räknas som en', () => {
@@ -52,9 +54,9 @@ describe('minst 3 personer för en väntetid', () => {
     expect(venueWaitText('kristall')).toMatch(/min$/);
   });
 
-  it('två oense personer: "Går isär"', () => {
+  it('två oense personer: "Oklart läge"', () => {
     setTestReports([p('kristall', 5, 0, 'a'), p('kristall', 3, 37, 'b')]);
-    expect(venueWaitText('kristall')).toBe('Går isär');
+    expect(venueWaitText('kristall')).toBe('Oklart läge');
   });
 });
 

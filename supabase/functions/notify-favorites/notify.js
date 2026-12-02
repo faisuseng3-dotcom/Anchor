@@ -4,9 +4,9 @@ import { VENUE_NAMES } from './venue-names.js';
 
 const AHEAD_TEXT = [
   [60, 'Över 50 personer i kö'],
-  [37, '25–50 personer i kö'],
-  [17, '10–25 personer i kö'],
-  [5, '1–10 personer i kö'],
+  [37, '25–49 personer i kö'],
+  [17, '10–24 personer i kö'],
+  [5, '1–9 personer i kö'],
   [0, 'Ingen kö just nu']
 ];
 
