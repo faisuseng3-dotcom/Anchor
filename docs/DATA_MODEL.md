@@ -116,10 +116,12 @@ användaren tryckte på (`AHEAD_BUCKETS`, `src/main.js`):
 | Knapp | Lagrat `people_ahead` | Intervallbredd |
 |---|---|---|
 | Ingen kö | 0 | 0 |
-| 1–10 | 5 | 9 |
-| 10–25 | 17 | 15 |
-| 25–50 | 37 | 25 |
+| 1–9 | 5 | 9 |
+| 10–24 | 17 | 15 |
+| 25–49 | 37 | 25 |
 | 50+ | 60 | 30 |
+
+Databasen tar bara emot de här fem värdena (`reports_people_ahead_buttons`, null går igenom).
 
 Bredden används när samma person rapporterar samma intervall två gånger: rörelsen är då okänd men
 mindre än intervallets bredd. Detta är avsiktligt och ska inte "städas bort".

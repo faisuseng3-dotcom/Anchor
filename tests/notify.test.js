@@ -9,12 +9,12 @@ const base = { venue_id: 'spy-bar', venue_name: 'Spy Bar', report_type: 'initial
 describe('notificationFor', () => {
   it('har en text per intervall i appen, så att notisen säger samma sak som knappen man tryckte på', () => {
     const bodies = AHEAD_BUCKETS.map((b) => notificationFor({ ...base, people_ahead: b.mid }).body);
-    expect(bodies).toEqual(['Ingen kö just nu', '1–10 personer i kö', '10–25 personer i kö', '25–50 personer i kö', 'Över 50 personer i kö']);
+    expect(bodies).toEqual(['Ingen kö just nu', '1–9 personer i kö', '10–24 personer i kö', '25–49 personer i kö', 'Över 50 personer i kö']);
   });
 
   it('säger "lång kö" bara när rapporten själv bedömdes lång, aldrig vid "Ingen kö"', () => {
-    expect(notificationFor({ ...base, people_ahead: 37, queue_status: 'long' }).body).toBe('25–50 personer i kö · lång kö');
-    expect(notificationFor({ ...base, people_ahead: 37, queue_status: 'medium' }).body).toBe('25–50 personer i kö');
+    expect(notificationFor({ ...base, people_ahead: 37, queue_status: 'long' }).body).toBe('25–49 personer i kö · lång kö');
+    expect(notificationFor({ ...base, people_ahead: 37, queue_status: 'medium' }).body).toBe('25–49 personer i kö');
     expect(notificationFor({ ...base, people_ahead: 0, queue_status: 'long' }).body).toBe('Ingen kö just nu');
   });
 
@@ -59,7 +59,7 @@ describe('shortAlertFor', () => {
   const none = { ...base, people_ahead: 0, queue_status: 'none' };
 
   it('säger till när kön blir kort eller försvinner, och surrar', () => {
-    expect(shortAlertFor(short, 'long')).toMatchObject({ title: 'Spy Bar', tag: 'venue-spy-bar', renotify: true, body: 'Kort kö nu · 1–10 personer i kö' });
+    expect(shortAlertFor(short, 'long')).toMatchObject({ title: 'Spy Bar', tag: 'venue-spy-bar', renotify: true, body: 'Kort kö nu · 1–9 personer i kö' });
     expect(shortAlertFor(short, 'medium')).not.toBeNull();
     expect(shortAlertFor(none, null).body).toBe('Ingen kö just nu'); // ingen mätning de senaste 45 min
   });

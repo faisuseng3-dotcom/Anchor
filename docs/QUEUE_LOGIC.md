@@ -28,15 +28,16 @@ framför dig på Spy Bar (långsam dörr) är 25–50 minuter. 37 personer på S
 Användaren trycker på ett intervall, inte en siffra. Det lagrade `people_ahead` är intervallets
 **mittvärde** (`AHEAD_BUCKETS`, `src/main.js`):
 
-| Knappen säger | `people_ahead` | `width` |
-|---|---|---|
-| Ingen kö | 0 | 0 |
-| 1–10 | 5 | 9 |
-| 10–25 | 17 | 15 |
-| 25–50 | 37 | 25 |
-| 50+ | 60 | 30 |
+| Knappen säger | `people_ahead` | `from` | `width` |
+|---|---|---|---|
+| Ingen kö | 0 | 0 | 0 |
+| 1–9 | 5 | 1 | 9 |
+| 10–24 | 17 | 10 | 15 |
+| 25–49 | 37 | 25 | 25 |
+| 50+ | 60 | 50 | 30 |
 
-`width` används bara i hastighetsmätningen (avsnitt 3).
+`width` används bara i hastighetsmätningen (avsnitt 3). `from` är etikettens nedre gräns och avgör vilket intervall en
+median hamnar i (`aheadBucket`, `qbar_bucket` i SQL): 0 och 5 ger medianen 2,5, som är "1–9", inte "Ingen kö".
 
 ### Vilken kölängd används?
 
@@ -210,7 +211,7 @@ samma intervall som siffran de senaste 45 min. En person är ett nät (`net`, se
 | Läge | Väntetidstext (`venueWaitText`) | Status (`computeStatus`) | Färg |
 |---|---|---|---|
 | 3+ personer i samma intervall | minuter ("10–15 min", "Fullt") | `none`/`short`/`medium`/`long` | statusfärgen |
-| 1–2 personer, eller ingen majoritet | det som rapporterades ("10–25 i kö", "Ingen kö", "Går isär") | `few` | `#FFFFFF` (helvit, fylld; ingen data är grå prickar och mörka ringar) |
+| 1–2 personer, eller ingen majoritet | det som rapporterades ("10–24 i kö", "Ingen kö", "Oklart läge") | `few` | `#FFFFFF` (helvit, fylld; ingen data är grå prickar och mörka ringar) |
 
 Samma person tre gånger räknas som en. Med `few` blir ett ställe aldrig "Bäst nu", får ingen prognos (`forecastWait`)
 och räknas inte i filterchipsen. Kortet säger "1 av 3 rapporter för väntetid"; rapporterna syns under Visa rapporter.
