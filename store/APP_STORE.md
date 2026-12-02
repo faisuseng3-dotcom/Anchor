@@ -2,16 +2,16 @@
 
 Texterna nedan klistras in i App Store Connect som de står.
 
-## Läge 2026-11-26
+## Läge 2026-12-02
 
 Kontot finns (team `MMV92X5HDJ`), appen finns i App Store Connect (Qbar, Apple ID `6838267075`, bundle-id `se.qbar.app`).
-Senaste bygget: **1.0 (6)**, uppladdat 2026-11-26. Interna testare: gruppen "Qbar team" i TestFlight. Inte inskickad till
-App Review. Bygge 1–4 har den gamla Mapbox-token: välj **6** eller senare. 6 = 5 + kartan utan skuggor och terräng,
-lutningen tillbaka till 28° när kortet stängs, kartdata skrivs inte om mitt i en panorering, Profil och Rapportera
-rullar och studsar alltid (Profil var kortare än skärmen och stod helt still).
+Senaste bygget: **1.0 (7)**, uppladdat 2026-12-02 från datorn (se "Bygga och ladda upp"). Interna testare: gruppen
+"Qbar team" i TestFlight. Inte inskickad till App Review. Bygge 1–4 har den gamla Mapbox-token: välj **7** eller senare.
+7 = 6 + martiniglaset ritas i introt, vit accent i stället för blått, egna ikoner, pricken följer dig, öppettider på
+kortet, Öppet nu / Mina ställen / Närmast, senaste sökningar, "brukar få kö runt …".
 
 Kvar före inskick:
-1. Testa bygge 6 på en riktig iPhone: att kartan inte laggar (panorera, zooma, öppna och stäng ett ställe, byt karttyp;
+1. Testa bygge 7 på en riktig iPhone: att kartan inte laggar (panorera, zooma, öppna och stäng ett ställe, byt karttyp;
    strömsparläget av, det låser webbvyn på 30 bilder/s), att Profil och Rapportera går att dra och studsar (rättat i 6),
    kartkapseln (knappen över väntetiden, rättat i 4), Radera min data, rundturen, flygplansläge.
 2. När kartan fungerar i 6: Mapbox → Tokens → Default public token → **Refresh** (den gamla, `…Pxmzf6pY69jIwHwdxsFzzg`,
