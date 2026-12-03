@@ -2,19 +2,23 @@
 
 Texterna nedan klistras in i App Store Connect som de står.
 
-## Läge 2026-12-02
+## Läge 2026-12-03
 
 Kontot finns (team `MMV92X5HDJ`), appen finns i App Store Connect (Qbar, Apple ID `6838267075`, bundle-id `se.qbar.app`).
-Senaste bygget: **1.0 (8)**, uppladdat 2026-12-02 från datorn (se "Bygga och ladda upp"). Interna testare: gruppen
-"Qbar team" i TestFlight. Inte inskickad till App Review. Bygge 1–4 har den gamla Mapbox-token: välj **8** eller senare.
+Senaste bygget: **1.0 (9)**, uppladdat 2026-12-03 från datorn (se "Bygga och ladda upp"). Interna testare: gruppen
+"Qbar team" i TestFlight. Inte inskickad till App Review. Bygge 1–4 har den gamla Mapbox-token: välj **9** eller senare.
 7 = 6 + martiniglaset ritas i introt, vit accent i stället för blått, egna ikoner, pricken följer dig, öppettider på
 kortet, Öppet nu / Mina ställen / Närmast, senaste sökningar, "brukar få kö runt …".
 8 = 7 + köintervallen 1–9, 10–24, 25–49, 50+ (aldrig "Ingen kö i kö"), "Oklart läge" när rapporterna går isär.
+9 = 8 + minuter bara med mätt dörrtakt (annars antalet), "Öppettider okända", "N kom inte in", adress och "Fel uppgift?
+Anmäl" alltid på kortet, bakåt stänger kortet, egen rapport syns direkt, större tryckyta på kartans prickar, Rensa filter.
 
 Kvar före inskick:
-1. Testa bygge 7 på en riktig iPhone: att kartan inte laggar (panorera, zooma, öppna och stäng ett ställe, byt karttyp;
+1. Testa bygge 9 på en riktig iPhone: att kartan inte laggar (panorera, zooma, öppna och stäng ett ställe, byt karttyp;
    strömsparläget av, det låser webbvyn på 30 bilder/s), att Profil och Rapportera går att dra och studsar (rättat i 6),
-   kartkapseln (knappen över väntetiden, rättat i 4), Radera min data, rundturen, flygplansläge.
+   kartkapseln (knappen över väntetiden, rättat i 4), Radera min data, rundturen, flygplansläge. Nytt i 9: tryck på en
+   liten prick utzoomat, bakåtsvep med ett kort öppet, ett stängt ställe (kortet har "Fel uppgift? Anmäl"), en rapport
+   som syns direkt i listan.
 2. När kartan fungerar i 6: Mapbox → Tokens → Default public token → **Refresh** (den gamla, `…Pxmzf6pY69jIwHwdxsFzzg`,
    ligger kvar i git-historiken och är obegränsad).
 3. Xcode Cloud (arbetsflödet Default bygger vid varje push till `main`): lägg `VITE_MAPBOX_TOKEN` = token "Qbar app"
