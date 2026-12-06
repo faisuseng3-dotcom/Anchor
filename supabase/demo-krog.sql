@@ -25,8 +25,10 @@ with nights as (
     from nights n, generate_series(0, 35) k
 ), rows as (
   select t, lvl, (k + d) % 4 p from slots where t <= now()
-  union all -- "Kön just nu" även när demon visas dagtid
+  union all -- "Kön just nu" när demon visas dagtid. På kvällen har kvällens rader det redan; 37 framför bredvid dem gav
+  -- "Oklart läge", och 37 framför genom kvällens långsamma dörr blev 60+ min i kurvan.
   select now() - m * interval '1 minute', 3, i from unnest(array[25, 18, 11, 4]) with ordinality x(m, i)
+   where not exists (select 1 from slots where t between now() - interval '45 minutes' and now())
 ), ins as (
   insert into public.reports (venue_id, venue_name, queue_status, user_id, reporter, people_ahead, report_type, near_venue,
                               queue_session, created_at, expires_at)

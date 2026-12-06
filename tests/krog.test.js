@@ -11,7 +11,8 @@ import {
 } from './harness.js';
 
 const MIGRATIONS = ['20261118000000_krog.sql', '20261118010000_krog_no_direct_reports.sql', '20261202000000_queue_buckets.sql',
-  '20261203010000_near_venue_sure.sql', '20261203020000_minutes_need_rate.sql', '20261206000000_krog_minutes_measured.sql']
+  '20261203010000_near_venue_sure.sql', '20261203020000_minutes_need_rate.sql', '20261206000000_krog_minutes_measured.sql',
+  '20261207000000_krog_stats_speed.sql']
   .map((f) => readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 const MIN = 60000;
 let db;
