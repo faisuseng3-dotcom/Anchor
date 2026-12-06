@@ -30,7 +30,8 @@ Nycklarna ligger i `~/Desktop/qbar-push-nycklar.txt` på datorn där de skapades
 | "Säg till när kön är kort": `push_subscriptions.short_venue_ids`, `save_push_subscription` med `p_short_venue_ids` (default `'{}'`, gamla femargumentsversionen borttagen; bara ställen i `venues` sparas) | `migrations/20261130000000_short_alerts.sql` | i SQL Editor, körd 2026-11-30; `notify-favorites` driftsatt efteråt samma dag (version 7) |
 | Notiserna följer appens bedömning: `qbar_notify_estimate(venue, pace, at)` (qbar_estimate med venue_stats startgissning, och statusen strax före). "Kort kö nu" bara när den bekräftade statusen blir short/none; obekräftat ger appens text ("10–24 i kö", "Oklart läge") | `migrations/20261203000000_notify_estimate.sql` (kräver `20261202000000_queue_buckets.sql`) | `db query --remote=awwmfsjsrjktekmbgadx --yes -f`, **sedan** `functions deploy notify-favorites` (den nya funktionen anropar RPC:n och får 500 utan den) |
 | Plats i `qbar_estimate`: `near_venue` true väger före null, som väger före false (som `onSite` i appen) | `migrations/20261203010000_near_venue_sure.sql` | `db query --remote=awwmfsjsrjktekmbgadx --yes -f`, **inte körd än**; samtidigt som klienten driftsätts, annars skiljer krogsidan och appen sig |
-| Minuter bara med mätt dörrtakt: `qbar_estimate(..., p_rate_known)` (gamla treargumentsversionen borttagen), `venue_stats` och `qbar_notify_estimate` skickar om takten kom ur tidigare kvällar | `migrations/20261203020000_minutes_need_rate.sql` (efter `20261203000000` och `20261203010000`) | samma, **inte körd än**; samtidigt som klienten, sedan `functions deploy notify-favorites` |
+| Minuter bara med mätt dörrtakt: `qbar_estimate(..., p_rate_known)` (gamla treargumentsversionen borttagen), `venue_stats` och `qbar_notify_estimate` skickar om takten kom ur tidigare kvällar | `migrations/20261203020000_minutes_need_rate.sql` (efter `20261203000000` och `20261203010000`) | samma; körd (fyrargumentsversionen fanns i produktionen 2026-12-06, och den innehåller platsregeln ovan). Om `functions deploy notify-favorites` gjorts efteråt är inte kontrollerat |
+| Krogsidans kurva och rutnät har minuter bara där appen hade visat minuter (bekräftat och mätt takt); demon får kö-sessioner (`qbar_demo_tick` följer upp förra kömätningen) och demons rad återställs var 10:e minut | `migrations/20261206000000_krog_minutes_measured.sql` (efter `20261203020000`), sedan `demo-krog.sql` | samma, körd 2026-12-06 02:12; `demo-krog.sql` **inte körd än** (inte mitt i en kväll): tills dess har demons tidigare kvällar inga sessioner, och rutnätet och förra veckans kurva är tomma |
 | `venues`: House of Q och Sommarbaren borttagna (dolda i appen) | `venues.sql` | samma, **inte körd än**; tar bara bort rader (rapporter till dem nekas) |
 
 `VAPID_PUBLIC_KEY` måste vara samma som `PUSH_PUBLIC_KEY` i `src/main.js`. Byts nycklarna slutar alla befintliga
@@ -75,7 +76,7 @@ under Users kan logga in.
 3. Ändras `pace` i `VENUES`: `update venue_accounts set pace = '…' where venue_id = '…';`. Ändras namn eller ställen:
    `node scripts/venue-names.mjs` (krogsidan tar namnet därifrån) och kör `supabase/venues.sql` (rapporter tas bara emot
    för ställena där). Hamnar stället i `HIDDEN_VENUES` eller tas bort
-   ur `VENUES` säger krogsidan "Syns inte i Qbar"; säg upp avtalet eller öppna stället igen.
+   ur `VENUES` säger krogsidan "Syns inte i appen just nu"; säg upp avtalet eller öppna stället igen.
 
 Avtalet upphör: `delete from venue_accounts where email = '…';` (raden i `venue_notes` försvinner ur appen efter 06:00).
 
@@ -87,13 +88,14 @@ SMTP Settings) före fler än några ställen. Det kräver en registrerad avsän
 ### Demo
 
 `supabase/demo-krog.sql` lägger 8 veckors kvällar på det påhittade stället `qbar-demo` (inte i `VENUES`, syns aldrig i
-appen) och kopplar kontot `demo@qbar.invalid` (auth-användaren skapad 2026-11-18; `.invalid` kan aldrig registreras,
-så ingen kan ta emot en länk till kontot). Sedan håller pg_cron-jobbet `qbar-demo` stället levande: en kömätning och
-sex "på väg" var 10:e minut (`qbar_demo_tick`, `migrations/20261118020000_krog_demo_tick.sql`), så demo-krog.sql
-behöver bara köras om rutnätet ska fyllas om från början. Appens historik hoppar över `qbar-demo` (`DEMO_VENUE_ID`).
+appen) och kopplar kontot `qbarmanagment@qbar.invalid` (auth-användaren skapad 2026-11-18 som `demo@qbar.invalid`, bytt 2026-12-06; `.invalid` kan aldrig registreras,
+så ingen kan ta emot en länk till kontot). Sedan håller pg_cron-jobbet `qbar-demo` stället levande var 10:e minut: en
+kömätning som startar en kö-session, en uppföljning på förra sessionen, sex "på väg", och demons rad återställs
+(`qbar_demo_tick`, `migrations/20261206000000_krog_minutes_measured.sql`), så demo-krog.sql behöver bara köras om
+rutnätet ska fyllas om från början. Appens historik hoppar över `qbar-demo` (`DEMO_VENUE_ID`).
 
-Demokontot har ett lösenord (bara det kontot; ställena har inga): krog.html → "Logga in med lösenord", användarnamn
-`demo` (ett namn utan @ blir `<namn>@qbar.invalid`). Lösenordet finns
+Demokontot har ett lösenord (bara det kontot; ställena har inga): krog.html?demo → "Logga in med lösenord", användarnamn
+`qbarmanagment` (ett namn utan @ blir `<namn>@qbar.invalid`). Lösenordet finns
 i `~/Desktop/qbar-krog-demo-inlogg.txt` på grundarens dator, aldrig i repot. Byt det:
 
 ```bash

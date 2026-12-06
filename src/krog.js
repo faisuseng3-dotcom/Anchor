@@ -60,11 +60,12 @@ function render(s) {
   venueId = s.venue_id;
   // venue-names.js har bara ställen som syns i appen (VENUES utan HIDDEN_VENUES). Saknas id:t ser ingen raden eller
   // stället i Qbar: säg det i stället för att visa "Verifierat ställe".
-  const listed = s.venue_id in VENUE_NAMES;
-  $('kr-venue').textContent = VENUE_NAMES[s.venue_id] || s.venue_id;
+  const listed = s.venue_id in VENUE_NAMES, demo = s.venue_id === 'qbar-demo'; // demo: supabase/demo-krog.sql
+  $('kr-venue').textContent = demo ? 'Demo' : VENUE_NAMES[s.venue_id] || s.venue_id;
   $('kr-verified').textContent = listed ? 'Ansluten' : 'Syns inte i appen just nu';
   $('kr-verified').className = 'kr-pill ' + (listed ? 'kr-pill--ok' : 'kr-pill--warn');
-  $('kr-venue').hidden = $('kr-verified').hidden = $('kr-logout').hidden = false;
+  $('kr-venue').hidden = $('kr-logout').hidden = false;
+  $('kr-verified').hidden = demo;
   $('kr-clock').textContent = new Date().toLocaleString('sv-SE',
     { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -123,7 +124,9 @@ function drawHeat(cells) {
   DOWS.forEach((d, r) => {
     html += `<div class="kr-dd">${DOW_LABELS[r]}</div>` + HOURS.map((h) => {
       const c = at[d + ':' + h];
-      return c ? `<div class="kr-cell kr-st-${c.status}" title="${DOW_LABELS[r]} ${h}:00 · ${c.mins} min">${c.mins}</div>`
+      // Snitt under en halv minut avrundas till 0 men är ändå kö (status short): "0" i gult sa emot sig själv.
+      const mins = c && c.mins === 0 && c.status !== 'none' ? '<1' : c && c.mins;
+      return c ? `<div class="kr-cell kr-st-${c.status}" title="${DOW_LABELS[r]} ${h}:00 · ${mins} min">${mins}</div>`
         : '<div class="kr-cell" title="Ingen data"></div>';
     }).join('');
   });
@@ -170,7 +173,7 @@ $('kr-pw').hidden = !new URLSearchParams(location.search).has('demo');
 $('kr-pw-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('kr-login-msg').textContent = 'Loggar in…';
-  // Användarnamn utan @ är ett konto på qbar.invalid ("demo" = demo@qbar.invalid). Telefonens tangentbord och kopiering
+  // Användarnamn utan @ är ett konto på qbar.invalid ("qbarmanagment" = qbarmanagment@qbar.invalid). Telefonens tangentbord och kopiering
   // lägger lätt till stor bokstav eller ett mellanslag på slutet; inget av våra lösenord har det.
   const user = $('kr-pw-email').value.trim().toLowerCase();
   const { error } = await sb.auth.signInWithPassword({ email: user.includes('@') ? user : user + '@qbar.invalid',

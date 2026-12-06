@@ -11,7 +11,7 @@ import {
 } from './harness.js';
 
 const MIGRATIONS = ['20261118000000_krog.sql', '20261118010000_krog_no_direct_reports.sql', '20261202000000_queue_buckets.sql',
-  '20261203010000_near_venue_sure.sql', '20261203020000_minutes_need_rate.sql']
+  '20261203010000_near_venue_sure.sql', '20261203020000_minutes_need_rate.sql', '20261206000000_krog_minutes_measured.sql']
   .map((f) => readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 const MIN = 60000;
 let db;
@@ -158,6 +158,24 @@ describe('Vem når vad', () => {
     const est = estimateWait('berns', rows, now, null); // berns har pace slow, som kontot
     expect(stats.now).toEqual({ text: estimateText(est), status: waitToStatus(est), fresh: 3 });
     expect(stats.now.text).toBe('25–49 i kö'); // ingen takt mätt, varken i kväll eller tidigare kvällar: inga minuter
+  });
+
+  it('kurvan har minuter bara där appen hade visat minuter: med mätt dörrtakt', async () => {
+    // Förra veckans kväll 22:00 är punkt 8 i last_week (var 15:e minut från 20:00).
+    const at = (await db.query(`select ((((now() - interval '6 hours') at time zone 'Europe/Stockholm')::date - 7)
+      + time '22:00') at time zone 'Europe/Stockholm' t`)).rows[0].t.getTime();
+    const row = (p, minsBefore, extra = {}) => ({ venue_id: 'berns', report_type: 'initial', people_ahead: 37,
+      queue_session: null, near_venue: true, reporter: p, created_at: new Date(at - minsBefore * MIN).toISOString(), ...extra });
+    const point = async () => (await as('authenticated', BERNS, 'select venue_stats() s')).rows[0].s.last_week[8];
+    const agreed = [row('p1', 5), row('p2', 6), row('p3', 7)];
+    await load(agreed);
+    expect(await point()).toBeNull(); // "25–49 i kö": bara startgissningen, ingen mätt takt
+    const measured = [...agreed, row('p4', 20, { queue_session: 'qs' }),
+      row('p4', 8, { queue_session: 'qs', report_type: 'followup', people_ahead: 17 })];
+    await load(measured);
+    const est = estimateWait('berns', measured, at, null);
+    expect(estimateText(est)).toMatch(/min$/);
+    expect(await point()).toBeCloseTo(est.mins, 1);
   });
 
   it('raden läses av alla men skrivs bara av stället, och bara via save_venue_note', async () => {
