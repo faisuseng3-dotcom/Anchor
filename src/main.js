@@ -1187,12 +1187,14 @@ import './style.css';
     }
 
     // Kameran för ett valt ställe: zoom 15 och lutning, där syns Standard-kartans 3D-byggnader och landmärken. Ljus går
-    // närmare, brantare och vrider kartan. Stället hamnar en bit ovanför mitten av det som syns, så kapseln ryms under.
+    // närmare, brantare och vrider kartan 30° till. Stället hamnar en bit ovanför mitten av det som syns, så kapseln ryms
+    // under. Annars behålls riktningen du vridit kartan till.
     function vcFocusCamera(venue) {
       var b = vcMapBounds(), f3d = mapStyle().focus3d;
       return { center: [venue.lng, venue.lat], zoom: Math.max(f3d ? 16.2 : 15, map.getZoom()), pitch: f3d ? 60 : Math.max(45, map.getPitch()),
-        bearing: f3d ? -30 : 0, offset: [0, b.top + (b.bottom - b.top) * 0.35 - b.height / 2] };
+        bearing: f3d ? _vcBearing - 30 : map.getBearing(), offset: [0, b.top + (b.bottom - b.top) * 0.35 - b.height / 2] };
     }
+    var _vcBearing = null; // riktningen innan Ljus vred kartan; tillbaka dit när kapseln stängs
 
     // Kapseln sitter på stället: pillens mitt i höjd med kapselns översta rad, i sidled inom skärmen. Körs när kartan
     // rör sig, när innehållet ändras och när kapseln fälls ut.
@@ -1291,6 +1293,7 @@ import './style.css';
         applyMapFocus();
         // Ljus färgar ställets hus i statusfärgen när kameran är framme.
         var f3d = mapStyle().focus3d;
+        if (f3d && _vcBearing === null) _vcBearing = map.getBearing();
         // 500 ms, inte 800: varje bildruta under flygningen ritar 3D-kartan, och kartan står still ~300 ms tidigare.
         map.flyTo(Object.assign(vcFocusCamera(venue), { duration: 500 }));
         if (f3d) map.once('moveend', function() { if (activeVenue === venue) lightVenueBuilding(venue); });
@@ -1525,9 +1528,14 @@ import './style.css';
       var wasMap = _vcMode === 'map';
       _vcMode = null;
       card.classList.remove('vc--map', 'vc--inline', 'vc--open');
-      // Ljus vred kartan, och den går inte att vrida tillbaka med fingrarna (dragRotate är av).
-      // Lutningen tillbaka till startkamerans 28°: kartan blev annars kvar på 45–60° resten av kvällen, med fler hus att rita.
-      if (wasMap && map) { unlightBuildings(); if (map.getBearing() || map.getPitch() > 28) map.easeTo({ bearing: 0, pitch: Math.min(map.getPitch(), 28), duration: 500 }); }
+      // Ljus vred kartan: tillbaka till riktningen före. Lutningen tillbaka till startkamerans 28°: kartan blev annars kvar
+      // på 45–60° resten av kvällen, med fler hus att rita.
+      if (wasMap && map) {
+        unlightBuildings();
+        var bearing = _vcBearing === null ? map.getBearing() : _vcBearing;
+        _vcBearing = null;
+        if (bearing !== map.getBearing() || map.getPitch() > 28) map.easeTo({ bearing: bearing, pitch: Math.min(map.getPitch(), 28), duration: 500 });
+      }
       document.body.appendChild(card);
       // Fokus tillbaka dit det kom ifrån: knappen eller kartan som öppnade kapseln, raden som fälldes ut.
       if (wasMap && _vcReturnFocus && document.contains(_vcReturnFocus)) _vcReturnFocus.focus({ preventScroll: true });
@@ -2066,8 +2074,10 @@ import './style.css';
           pitch: 0,
           maxPitch: 60,
           bearing: 0,
+          // Vrids med två fingrar (som i Google Maps) och på datorn med höger musknapp eller Ctrl + dra. Lutning bara med
+          // två fingrar uppåt/nedåt (touchPitch), inte när man vrider.
           pitchWithRotate: false,
-          dragRotate: false,
+          dragRotate: true,
           logoPosition: 'bottom-right',
           // Den inbyggda attributionControl (© Mapbox © OpenStreetMap, krävs av Mapbox villkor och OSM:s licens) står kvar:
           // under 640 px bred karta är den kompakt, ett (i), och ligger under loggan, synlig under "Bäst nu". En egen
@@ -2075,7 +2085,6 @@ import './style.css';
           // Mapbox prestandamätningar (gljs.performance) skickas inte; kartladdningarna räknas ändå (fakturering).
           performanceMetricsCollection: false,
         });
-        map.touchZoomRotate.disableRotation();
 
         // Statusfärger för kartnålar (hero-färger från CLAUDE.md)
         var PIN_STATUS_COLORS = {
@@ -2495,6 +2504,7 @@ import './style.css';
           });
           // Kapseln följer stället när kartan rör sig.
           map.on('move', vcPlace);
+          map.on('rotate', updateCompass);
           // Avstånden på skärmen ändras med zoom och lutning: räkna om vilka pillar som krockar när kartan står still.
           map.on('moveend', declutterPills);
 
@@ -3437,6 +3447,16 @@ import './style.css';
       if (window._userPos) return flyToMe();
       _flyToMe = true;
       startLocation(true);
+    }
+    // Kompassen (#compass-btn) syns bara när kartan är vriden och vrids med den, så att nålen pekar mot norr. Bara
+    // transform på en ikon i varje bildruta, ingen layout; hidden skrivs bara när den byts.
+    function updateCompass() {
+      var btn = document.getElementById('compass-btn'), bearing = map.getBearing(), off = Math.abs(bearing) < 0.5;
+      if (btn.hidden !== off) btn.hidden = off;
+      if (!off) btn.firstElementChild.style.transform = 'rotate(' + -bearing + 'deg)';
+    }
+    function resetNorth() {
+      if (map) map.easeTo({ bearing: 0, duration: _reduceMotion ? 0 : 400 });
     }
 
     // Du är här: en Marker (DOM-element, utseende i .me-marker) flyttas utan att 3D-kartan ritas om, vilket ett lager
@@ -5458,6 +5478,7 @@ Object.assign(window, {
   queueSessionLeave,
   queueSessionUpdate,
   quickPickAhead,
+  resetNorth,
   retrySupabase,
   selectMapSearchArea,
   selectMapSearchVenue,

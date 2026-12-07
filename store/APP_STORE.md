@@ -5,13 +5,16 @@ Texterna nedan klistras in i App Store Connect som de står.
 ## Läge 2026-12-03
 
 Kontot finns (team `MMV92X5HDJ`), appen finns i App Store Connect (Qbar, Apple ID `6838267075`, bundle-id `se.qbar.app`).
-Senaste bygget: **1.0 (9)**, uppladdat 2026-12-03 från datorn (se "Bygga och ladda upp"). Interna testare: gruppen
+Senaste bygget: **1.0 (10)**, uppladdat 2026-12-07 från datorn (se "Bygga och ladda upp"). Interna testare: gruppen
 "Qbar team" i TestFlight. Inte inskickad till App Review. Bygge 1–4 har den gamla Mapbox-token: välj **9** eller senare.
 7 = 6 + martiniglaset ritas i introt, vit accent i stället för blått, egna ikoner, pricken följer dig, öppettider på
 kortet, Öppet nu / Mina ställen / Närmast, senaste sökningar, "brukar få kö runt …".
 8 = 7 + köintervallen 1–9, 10–24, 25–49, 50+ (aldrig "Ingen kö i kö"), "Oklart läge" när rapporterna går isär.
 9 = 8 + minuter bara med mätt dörrtakt (annars antalet), "Öppettider okända", "N kom inte in", adress och "Fel uppgift?
 Anmäl" alltid på kortet, bakåt stänger kortet, egen rapport syns direkt, större tryckyta på kartans prickar, Rensa filter.
+10 = 9 + kartan vrids med två fingrar som i Google Maps (höger musknapp eller Ctrl + dra på datorn), kompass som syns
+när kartan är vriden och vrider tillbaka mot norr; ett valt ställe behåller riktningen. Testa på en riktig iPhone att
+vridningen inte hackar (testerna i Chromium gick igenom; i WebKit blev testet aldrig klart).
 
 Kvar före inskick:
 1. Testa bygge 9 på en riktig iPhone: att kartan inte laggar (panorera, zooma, öppna och stäng ett ställe, byt karttyp;

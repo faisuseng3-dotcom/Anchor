@@ -261,6 +261,9 @@
     .map-style-btn:active { transform: scale(var(--press-scale)); }
     .locate-btn { top: calc(12px + 48px + 8px + 40px + 8px + 44px + 8px + env(safe-area-inset-top) + var(--banner-h, 0px)); }
     .locate-btn svg { stroke-linecap: round; }
+    .compass-btn { top: calc(12px + 48px + 8px + 40px + 8px + 44px + 8px + 44px + 8px + env(safe-area-inset-top) + var(--banner-h, 0px)); }
+    .compass-btn[hidden] { display: none; }
+    .compass-btn .compass-n { fill: currentColor; }
     /* Med kapseln öppen på kartan ligger knapparna ovanpå dess huvudknapp (iPhone SE): de göms tills kapseln stängs. */
     body:has(#venue-card.vc--map) .map-style-btn { opacity: 0; pointer-events: none; }
     /* Menyn: en rad med förhandsbilder, valt läge med vit ram. Fäller ut under knappen, till vänster om den. */

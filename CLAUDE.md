@@ -414,11 +414,15 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
   ställe flyger till zoom 15 med lutning 45°, där 3D-byggnaderna syns
 - **Ljus** ersatte Skymning (som var för likt Natt): Standard i dagsljus med vita hus (`colorBuildings`) mot grå mark
   (`colorLand`), så att 3D-modellen syns och statusen är den enda färgen. `focus3d`: ett valt ställe flyger till zoom
-  16,2, lutning 60° och vrids −30°, och ställets hus färgas i statusfärgen (`lightVenueBuilding`: featureset
-  `buildings`, tillståndet `select`, `colorBuildingSelect`). Okänd status färgar inget. Huset och vridningen tas bort i
-  `vcHideNow` (rotation med fingrarna är avstängd, så kartan får aldrig bli kvar vriden; lutningen går tillbaka till högst
-  28°, annars ritades 45–60° resten av kvällen) och vid byte av karttyp. Den
-  valda knappen (`.fbtn.active`) och testlägets etikett har en mörk kant, annars försvann de mot den vita kartan
+  16,2, lutning 60° och vrids 30° till (`_vcBearing` minns riktningen före), och ställets hus färgas i statusfärgen
+  (`lightVenueBuilding`: featureset `buildings`, tillståndet `select`, `colorBuildingSelect`). Okänd status färgar inget.
+  Huset tas bort och riktningen går tillbaka i `vcHideNow` (lutningen till högst 28°, annars ritades 45–60° resten av
+  kvällen) och vid byte av karttyp. Den valda knappen (`.fbtn.active`) och testlägets etikett har en mörk kant, annars
+  försvann de mot den vita kartan
+- **Kartan vrids som i Google Maps**: två fingrar (`touchZoomRotate`), på datorn höger musknapp eller Ctrl + dra
+  (`dragRotate`); lutning bara med två fingrar uppåt/nedåt (`pitchWithRotate: false`). Ett valt ställe behåller din
+  riktning. Kompassen (`#compass-btn` under positionsknappen, `updateCompass` på `rotate`, `resetNorth`) syns bara när
+  kartan är vriden; nålen pekar mot norr och ett tryck vrider tillbaka. Den skriver bara `transform` per bildruta
 - **Varje symbollager på källan `venues` måste bero på feature-state (`APPEAR`)**, även när värdet är fast (t.ex.
   `['*', APPEAR, 0]`). Annars kraschar Mapbox 3.33 i `updateBuckets` när kartans ljus räknas om ("reading 'paint'":
   inga state-beroende lager i en bucket som har feature-state). Hände i hälften av gångerna en kapsel öppnades
