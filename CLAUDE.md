@@ -575,9 +575,9 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
   en timme). Kortet (`#vc-crowd`, bara öppet): "Publik: 55% män / 45% kvinnor" + "Baserat på 22 frivilliga rapporter
   senaste timmen", bara från 10 rapporter (`crowd_mix`); icke-binära räknas först från 5. Aldrig i lista, karta,
   filter, "Bäst nu", notiser eller `venue_stats()`. Låst av "publiken" i `tests/hardening.test.js`. Testdatan: Spy Bar
-  och Berns. **Frågan efter rundturen** (`askGender`, `#gender-modal`, samma kort som samtycket): "Klart" i rundturens
-  sista steg frågar en gång (`qb_gender_asked`), aldrig efter "Hoppa över"/Escape eller om kön redan valts i Profil;
-  Escape i frågan = "Vill inte säga"
+  och Berns. **Frågan efter rundturen** (`askGender`, `#gender-modal`: kort mitt på skärmen, mörk bakgrund utan oskärpa,
+  fyra lika stora svar): "Klart" i rundturens sista steg frågar en gång (`qb_gender_asked`), aldrig efter "Hoppa
+  över"/Escape eller om kön redan valts i Profil; Escape i frågan = "Vill inte säga"
 - **Qbar för krogar** (`krog.html`, `src/krog.js`, `src/krog.css`; egen ingång i `vite.config.js`): ställen med avtal
   loggar in med e-postlänk (Supabase Auth, `shouldCreateUser: false`; konto + rad i `venue_accounts` läggs upp för hand,
   `supabase/README.md`). Statistiken räknas i `venue_stats()` och kommer bara sammanställd för inloggat ställe. Modellen

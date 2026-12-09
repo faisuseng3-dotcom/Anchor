@@ -349,17 +349,16 @@
 
   <!-- Efter en hel rundtur (askGender), en gång. Samma val som Profil → Publik. -->
   <div id="gender-modal" role="dialog" aria-modal="true" aria-labelledby="gender-title">
-    <div class="consent-card">
-      <div class="consent-title" id="gender-title">En sista sak</div>
-      <p class="consent-text">För en bättre upplevelse, välj ditt kön. Då räknas du i ställets publik när du trycker
-        "Jag är inne", så att alla kan se vilken publik ett ställe har just nu. Andra ser bara fördelningen, och valet
-        sparas bara i telefonen. Du kan ändra det när som helst i Profil.</p>
-      <div class="pf-gender">
+    <div class="gq-card">
+      <div class="gq-title" id="gender-title">Vilket kön har du?</div>
+      <p class="gq-text">Då räknas du i publiken när du är inne någonstans. Andra ser bara fördelningen.</p>
+      <div class="gq-options">
         <button class="fbtn" onclick="answerGender('m')">Man</button>
         <button class="fbtn" onclick="answerGender('k')">Kvinna</button>
         <button class="fbtn" onclick="answerGender('x')">Icke-binär</button>
         <button class="fbtn" onclick="answerGender('')">Vill inte säga</button>
       </div>
+      <p class="gq-note">Sparas bara i telefonen. Ändra under Profil.</p>
     </div>
   </div>
 
