@@ -230,6 +230,21 @@
       </div>
 
       <div class="pf-section">
+        <div class="rs-label">Publik</div>
+        <div class="pf-card">
+          <p class="pf-note">Välj ditt kön om du vill räknas i ställets publik när du trycker "Jag är inne" (bara när din
+            plats visar att du köade vid stället). Andra ser bara fördelningen, och först från 10 rapporter senaste timmen.
+            Valet sparas bara i telefonen.</p>
+          <div id="pf-gender" class="pf-gender" role="radiogroup" aria-label="Ditt kön">
+            <button class="fbtn" role="radio" data-g="m" onclick="setGender('m')">Man</button>
+            <button class="fbtn" role="radio" data-g="k" onclick="setGender('k')">Kvinna</button>
+            <button class="fbtn" role="radio" data-g="x" onclick="setGender('x')">Icke-binär</button>
+            <button class="fbtn" role="radio" data-g="" onclick="setGender('')">Vill inte säga</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pf-section">
         <div class="rs-label">Kontakt och data</div>
         <div class="pf-card" style="padding-top:0;padding-bottom:0">
           <a class="pf-row" href="mailto:qbar.info1@gmail.com"><span>Skriv till oss<small>qbar.info1@gmail.com</small></span></a>
@@ -300,6 +315,7 @@
       <div id="vc-sub"></div>
       <div id="vc-from"></div>
       <div id="vc-meta"></div>
+      <div id="vc-crowd"></div>
       <div id="vc-area"></div>
       <div id="vc-go"></div>
       <div class="vc-links">

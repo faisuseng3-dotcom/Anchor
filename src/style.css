@@ -435,7 +435,7 @@
     }
     .vc--inline .vc-title, .vc--inline #vc-area { display: none; }
     .vc--inline .vc-more { display: contents; }
-    .vc--inline #vc-sub, .vc--inline #vc-from, .vc--inline #vc-meta, .vc--inline #vc-go { order: 1; }
+    .vc--inline #vc-sub, .vc--inline #vc-from, .vc--inline #vc-meta, .vc--inline #vc-crowd, .vc--inline #vc-go { order: 1; }
     .vc--inline .vc-head { order: 2; margin-top: 12px; }
     .vc--inline .vc-links { order: 3; }
     .vc--inline #vc-timeline { order: 4; }
@@ -462,7 +462,10 @@
     #vc-sub { font-size: calc(13 * var(--u)); font-weight: 600; }
     .vc--nodata #vc-sub { color: var(--text-muted); }
     #vc-meta, #vc-area { margin-top: 2px; font-size: calc(13 * var(--u)); font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-    #vc-meta:empty, #vc-go:empty, #vc-timeline:empty, #vc-from:empty { display: none; }
+    #vc-meta:empty, #vc-go:empty, #vc-timeline:empty, #vc-from:empty, #vc-crowd:empty { display: none; }
+    /* Publiken: tal som väntetiden, underlaget på en lugn rad under. */
+    #vc-crowd { margin-top: 8px; font-size: calc(13 * var(--u)); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .vc-crowd-sub { font-weight: 500; color: var(--text-muted); }
     /* Ställets egen rad (krog.html): egen yta, så att den aldrig läses som besökarnas rapporter. */
     #vc-from { margin-top: 8px; padding: 8px 12px; background: var(--surface-raised); border-radius: var(--radius-sm); font-size: calc(13 * var(--u)); font-weight: 600; overflow-wrap: anywhere; }
     .vc-from-label { font-size: calc(13 * var(--u)); font-weight: 600; color: var(--text-secondary); }
@@ -1014,6 +1017,8 @@
     .pf-last span { font-size: calc(15 * var(--u)); color: var(--text-secondary); }
     .pf-undo { flex-shrink: 0; min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--accent); font: 600 calc(15 * var(--u)) var(--font-base); cursor: pointer; }
     .pf-section { flex-shrink: 0; margin-top: var(--space-3); }
+    .pf-note { margin: 0 0 12px; font-size: calc(13 * var(--u)); line-height: 1.45; color: var(--text-secondary); }
+    .pf-gender { display: flex; flex-wrap: wrap; gap: 8px; }
 
     .pf-row {
       display: flex; align-items: center; justify-content: space-between;

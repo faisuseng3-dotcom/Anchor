@@ -119,6 +119,7 @@ installation, och Apple räknar data med ett beständigt id som kopplad till anv
 | Användarinnehåll → Övrigt användarinnehåll (kö-rapporter: antal, tid, ställe; "Jag ska dit": ställe, ankomsttid) | Ja | Appens funktion | Ja | Nej |
 | Identifierare → Användar-id (slumpat id per installation, nyckeln till Radera min data) | Ja | Appens funktion | Ja | Nej |
 | Plats → Ungefärlig plats (om du var inom 300 m från stället när du rapporterade, ja/nej) | Ja | Appens funktion | Ja | Nej |
+| Övrig data → Övriga datatyper (kön, frivilligt valt under Profil; skickas med "Jag är inne" och raderas efter en timme) | Ja | Appens funktion | Ja | Nej |
 | Användningsdata → Produktinteraktion (Mapbox räknar kartladdningar) | Ja | Analys (tredje part) | Nej | Nej |
 | Identifierare → Enhets-id (Mapbox: slumpat id i kartans kartladdningshändelser, för Mapbox fakturering) | Ja | Analys (tredje part) | Nej | Nej |
 

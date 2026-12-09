@@ -4,7 +4,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import { VENUES, estimateWait } from './harness.js';
+import { VENUES, estimateWait, crowdText } from './harness.js';
 
 const dir = new URL('../supabase/migrations/', import.meta.url);
 const venuesSql = readFileSync(new URL('../supabase/venues.sql', import.meta.url), 'utf8');
@@ -38,7 +38,7 @@ beforeAll(async () => {
 }, 60000);
 
 beforeEach(async () => {
-  await db.exec('delete from reports; delete from report_ip_log; delete from on_my_way; delete from push_subscriptions;');
+  await db.exec('delete from reports; delete from report_ip_log; delete from on_my_way; delete from push_subscriptions; delete from crowd_entries;');
   await headers(null);
 });
 
@@ -193,5 +193,71 @@ describe('på väg och notiser', () => {
     const ids = Array.from({ length: 60 }, (_, i) => 'v' + i);
     await db.query("select save_push_subscription('https://web.push.apple.com/x', 'p', 'a', 'u', $1)", [ids]);
     expect((await db.query('select cardinality(venue_ids) n from push_subscriptions')).rows[0].n).toBe(50);
+  });
+});
+
+describe('publiken (20261209000000_crowd.sql)', () => {
+  const user = (i) => 'u-test-publik-' + String(i).padStart(8, '0');
+  // En kö-session förbi reports_guard: kömätning för `queued` min sedan, "inne" för `entered` min sedan.
+  async function inne(u, venue, { queued = 10, entered = 1, near = true } = {}) {
+    const session = 'qs-publik-' + (++seq);
+    await db.exec('alter table reports disable trigger user');
+    for (const [type, mins, ahead] of [['initial', queued, 17], ['entered', entered, 0]]) {
+      await db.query(`insert into reports (venue_id, venue_name, queue_status, user_id, people_ahead, report_type, queue_session,
+        near_venue, created_at, expires_at) values ($1, 'x', 'short', $2, $3, $4, $5, $6, now() - make_interval(mins => $7), now())`,
+        [venue, u, ahead, type, session, near, mins]);
+    }
+    await db.exec('alter table reports enable trigger user');
+    return session;
+  }
+  const add = (u, session, g) => db.query('select crowd_add($1, $2, $3)', [u, session, g]);
+  const counted = async () => (await db.query('select venue_id, gender from crowd_entries order by venue_id, gender')).rows;
+  const put = (venue, gender, n, minsAgo = 5) => db.query(
+    `insert into crowd_entries (venue_id, gender, token, created_at)
+     select $1, $2, md5(random()::text), now() - make_interval(mins => $4) from generate_series(1, $3)`, [venue, gender, n, minsAgo]);
+  const mix = async () => (await db.query('select * from crowd_mix()')).rows;
+
+  it('en röst kräver ett eget "inne" efter en kö vid stället: nära, minst 2 min i kön, inne senaste 5 min', async () => {
+    await add(user(1), await inne(user(1), 'berns'), 'm');
+    await add(user(2), await inne(user(2), 'berns', { near: null }), 'k'); // okänd plats
+    await add(user(3), await inne(user(3), 'berns', { queued: 2, entered: 1 }), 'k'); // 1 min i kön
+    await add(user(4), await inne(user(4), 'berns', { entered: 6 }), 'k'); // "inne" för gammalt
+    await add(user(5), await inne(user(1), 'kristall'), 'k'); // någon annans session
+    expect(await counted()).toEqual([{ venue_id: 'berns', gender: 'm' }]);
+    await expect(add(user(1), 'qs-x', 'kvinna')).rejects.toThrow(/ogiltigt anrop/);
+  });
+
+  it('en telefon räknas en gång per ställe och timme; Radera min data tar rösterna', async () => {
+    await add(user(1), await inne(user(1), 'berns'), 'm');
+    await add(user(1), await inne(user(1), 'berns', { queued: 9 }), 'm');
+    await add(user(1), await inne(user(1), 'kristall'), 'm');
+    await add(user(2), await inne(user(2), 'berns'), 'k');
+    expect(await counted()).toHaveLength(3);
+    await db.query('select delete_my_data($1)', [user(1)]);
+    expect(await counted()).toEqual([{ venue_id: 'berns', gender: 'k' }]);
+  });
+
+  it('crowd_mix: inget under 10 rapporter senaste timmen; icke-binära räknas först från 5', async () => {
+    await put('berns', 'm', 5); await put('berns', 'k', 4); await put('berns', 'x', 1); await put('berns', 'k', 3, 61);
+    expect(await mix()).toEqual([]); // 9 + en icke-binär, som inte räknas; tre äldre än en timme
+    await put('berns', 'k', 1);
+    expect(await mix()).toEqual([{ venue_id: 'berns', men: 5, women: 5, nonbinary: 0 }]);
+    await put('berns', 'x', 4);
+    expect(await mix()).toEqual([{ venue_id: 'berns', men: 5, women: 5, nonbinary: 5 }]);
+  });
+
+  it('anon når bara summorna', async () => {
+    await put('berns', 'm', 10);
+    await db.exec('set role anon');
+    try {
+      await expect(db.query('select gender from crowd_entries')).rejects.toThrow(/permission denied/);
+      expect(await mix()).toHaveLength(1);
+    } finally { await db.exec('reset role'); }
+  });
+
+  it('texten: procenten blir 100 och säger vad den bygger på', () => {
+    expect(crowdText({ men: 12, women: 10, nonbinary: 0 }))
+      .toEqual(['Publik: 55% män / 45% kvinnor', 'Baserat på 22 frivilliga rapporter senaste timmen']);
+    expect(crowdText({ men: 9, women: 14, nonbinary: 5 })[0]).toBe('Publik: 32% män / 50% kvinnor / 18% icke-binära');
   });
 });

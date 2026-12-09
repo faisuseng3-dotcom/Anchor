@@ -220,6 +220,20 @@ Ingen funktion i modellen läser `venue_notes`: ett ställe kan inte påverka v�
 (`authenticated`) har ingen rätt alls på `reports` (`20261118010000_krog_no_direct_reports.sql`); appen kör som anon.
 Demoställe: `qbar-demo` (`supabase/demo-krog.sql`), finns inte i `VENUES` och syns därför aldrig i appen.
 
+## 5c. Publiken: `crowd_entries`, `crowd_add`, `crowd_mix`
+
+`supabase/migrations/20261209000000_crowd.sql`. Kortets "Publik: 55% män / 45% kvinnor · Baserat på 22 frivilliga
+rapporter senaste timmen" (`crowdText`, `#vc-crowd`).
+
+| Del | Vem når den | Innehåll |
+|---|---|---|
+| `crowd_entries` | ingen (RLS utan policyer) | `venue_id`, `gender` (`m`/`k`/`x`), `token` = sha256(user_id:venue_id), `created_at`. Raderas efter en timme (pg_cron `qbar-publik`, var 15:e min). Inget id, ingen session, aldrig i `reports`, arkivet eller `venue_stats()` |
+| `crowd_add(user_id, session, gender)` | anon | Efter "Jag är inne" (`sendCrowd` i `recordEntered`), bara med `qb_gender` satt. Räknas bara om sessionen är telefonens egen, kömätningen hade `near_venue = true`, "inne" kom ≥2 min efter den och är ≤5 min gammalt, och samma token inte räknats senaste timmen. Svarar likadant oavsett |
+| `crowd_mix()` | anon | Per ställe `men`, `women`, `nonbinary` senaste timmen, bara från 10 rapporter; icke-binära räknas (även i tröskeln) först från 5 |
+
+`delete_my_data` och `delete_my_report` tar också rösten (token räknas om ur id:t). Restrisk: "inne"-raden syns för anon i
+45 min med `reporter`, så den som bevakar `crowd_mix` när en ny "inne"-rad dyker upp kan se vilket kön den hade.
+
 ---
 
 ## ~~6. `increment_points` — en RPC som inte finns~~ — åtgärdat
@@ -245,6 +259,7 @@ som inte finns i databasen. Felet var tyst (returvärdet kontrollerades inte) oc
 | `qb_install_dismissed` | PWA-prompten avvisad | — |
 | `qb_push` | `'1'` = notiser påslagna här | Profilen visar "Av"; prenumerationen finns kvar tills den slås på igen |
 | `qb_push_dismissed` | Rutan "Få notiser" efter en ny favorit stängd med × | — |
+| `qb_gender` | `'m'`/`'k'`/`'x'` = räknas i publiken efter "Jag är inne"; saknas = "Vill inte säga" | Räknas inte i publiken |
 
 ---
 
@@ -263,8 +278,8 @@ som inte finns i databasen. Felet var tyst (returvärdet kontrollerades inte) oc
 4. **`queue_status` beräknas i klienten** och skickas med. Servern kräver bara att `'none'` ⇔ 0 framför
    (`status_mismatch`); i övrigt kan den vara vilken känd status som helst. Därför läser varken kartan, listan eller
    "Brukar vara" den: allt räknas ur `people_ahead`.
-5. **Radera min data** är ett anrop: `delete_my_data(p_user_id)` (security definer) raderar dina rader i `reports` och
-   `push_subscriptions`. Bara vid svar utan fel rensas `localStorage`. Låst fast av "5. Radera min data" i
+5. **Radera min data** är ett anrop: `delete_my_data(p_user_id)` (security definer) raderar dina rader i `reports`,
+   `push_subscriptions`, `on_my_way` och `crowd_entries`. Bara vid svar utan fel rensas `localStorage`. Låst fast av "5. Radera min data" i
    `e2e/app.spec.js`. Förut stoppade `stop_on_my_way` (som inte finns) och den saknade delete-policyn varje radering.
    **Ångra** din senaste kömätning: `delete_my_report(p_user_id, p_report_id)`, bara din egen, bara `initial` under 45 min,
    och resten av kö-sessionen följer med (`supabase/migrations/20261111050000_delete_my_report.sql`).

@@ -73,7 +73,7 @@ import './style.css';
         if (el.dataset.screen === name) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
       });
       if (name === 'home') setTimeout(function() { if (map) map.resize(); }, 50);
-      if (name === 'profile') { loadUserHistory(); renderPushUI(); }
+      if (name === 'profile') { loadUserHistory(); renderPushUI(); renderGenderUI(); }
       // Rapportera-fliken börjar alltid om från listan, även när man står på frågan eller tacket (inte mitt i en sändning).
       if (name === 'report' && !_reportSending && typeof rsStep === 'function') {
         if (!_touring) startLocation(); // listan sorteras på avstånd, och en rapport långt ifrån ska inte starta en kö-session. Övningen frågar inte om plats
@@ -1407,6 +1407,11 @@ import './style.css';
       }
       if (hintLow) meta.push(meta.length ? hint.text.toLowerCase() : hint.text);
       document.getElementById('vc-meta').textContent = meta.join(' · ');
+      // Publiken: bara öppet, och bara när servern har minst 10 rapporter senaste timmen (crowd_mix). Annars ingen rad.
+      var crowd = closed ? null : _crowd[venue.id];
+      document.getElementById('vc-crowd').innerHTML = crowd
+        ? crowdText(crowd).map(function(l, i) { return '<div' + (i ? ' class="vc-crowd-sub"' : '') + '>' + escapeHtml(l) + '</div>'; }).join('')
+        : '';
 
       // Om du går nu: när du är framme och kön då. Samma prognos och ordval som "På väg"-bannern. Stänger stället innan
       // du hinner fram säger kortet det i stället — en kö vid en stängd dörr är ingen prognos.
@@ -2693,6 +2698,7 @@ import './style.css';
           // Kortets "N på väg" och prognos använder antalen — rita om det när de har kommit, inte en pollning senare.
           loadOnMyWayCounts().then(function() { updateOnMyWayUI(); refreshVenueCard(); });
           loadVenueNotes().then(refreshVenueCard);
+          loadCrowd().then(refreshVenueCard);
         }
       } catch(err) {
         if (seq !== _loadSeq) return;
@@ -2713,6 +2719,54 @@ import './style.css';
       if (res.error) { console.warn('[QueueBar] venue_notes:', res.error.message); return; }
       _venueNotes = {};
       (res.data || []).forEach(function(n) { _venueNotes[n.venue_id] = n; });
+    }
+
+    // Publiken: könsfördelningen bland dem som rapporterat "Jag är inne" senaste timmen. Könet väljs frivilligt i Profil
+    // och finns bara i telefonen (qb_gender) tills det skickas med crowd_add efter "inne". Servern lämnar bara summor, från
+    // 10 rapporter (crowd_mix, supabase/migrations/20261209000000_crowd.sql). Ingen del av väntetidsmodellen läser det.
+    var GENDER_KEY = 'qb_gender';
+    var _crowd = {};
+    // { men, women, nonbinary } → ['Publik: 55% män / 45% kvinnor', 'Baserat på 22 frivilliga rapporter senaste timmen'].
+    // Procenten avrundas med största resten först, så att de alltid blir 100 tillsammans.
+    function crowdText(c) {
+      var parts = [[c.men, 'män'], [c.women, 'kvinnor']];
+      if (c.nonbinary) parts.push([c.nonbinary, 'icke-binära']); // 0 under 5 personer: servern räknar dem då inte alls
+      var n = parts.reduce(function(sum, p) { return sum + p[0]; }, 0);
+      var pct = parts.map(function(p) { return Math.floor(p[0] * 100 / n); });
+      var left = 100 - pct.reduce(function(a, b) { return a + b; }, 0);
+      parts.map(function(p, i) { return i; })
+        .sort(function(a, b) { return parts[b][0] * 100 % n - parts[a][0] * 100 % n; })
+        .slice(0, left).forEach(function(i) { pct[i]++; });
+      return ['Publik: ' + parts.map(function(p, i) { return pct[i] + '% ' + p[1]; }).join(' / '),
+        'Baserat på ' + n + ' frivilliga rapporter senaste timmen'];
+    }
+    async function loadCrowd() {
+      if (!supabase || testDataEnabled()) return; // testläget har sin egen publik (injectTestData)
+      var res = await supabase.rpc('crowd_mix');
+      if (res.error) { console.warn('[QueueBar] crowd_mix:', res.error.message); return; }
+      _crowd = {};
+      (res.data || []).forEach(function(c) { _crowd[c.venue_id] = c; });
+    }
+    // Efter ett lyckat "inne". Servern räknar bara ett "inne" från en kö som rapporterades vid stället; svaret är tomt
+    // oavsett, så ett fel här stör aldrig tacket.
+    function sendCrowd(s) {
+      var g = localStorage.getItem(GENDER_KEY);
+      if (!g || !supabase) return;
+      supabase.rpc('crowd_add', { p_user_id: getUserId(), p_session: s.id, p_gender: g }).then(function(res) {
+        if (res.error) console.warn('[QueueBar] crowd_add:', res.error.message);
+      }, function(err) { console.warn('[QueueBar] crowd_add:', err); });
+    }
+    function setGender(g) {
+      try { if (g) localStorage.setItem(GENDER_KEY, g); else localStorage.removeItem(GENDER_KEY); } catch(e) {}
+      renderGenderUI();
+    }
+    function renderGenderUI() {
+      var g = localStorage.getItem(GENDER_KEY) || '';
+      document.querySelectorAll('#pf-gender .fbtn').forEach(function(b) {
+        var on = b.dataset.g === g;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
     }
 
     // Telefonen väcks efter en stund i fickan: rita om direkt ur det vi har (så att 23:10-läget ser gammalt ut klockan
@@ -3104,6 +3158,8 @@ import './style.css';
       // Historical patterns for test mode — simulate typical Friday night data
       // Sturecompagniet under tröskeln (3) — ska inte visas.
       _omwTestCounts = { 'spy-bar': 5, 'berns': 3, 'sturecompagniet': 2 };
+      // Publiken, som crowd_mix ger den: Spy Bar två grupper, Berns tre (icke-binära från 5).
+      _crowd = { 'spy-bar': { men: 12, women: 10, nonbinary: 0 }, 'berns': { men: 9, women: 14, nonbinary: 5 } };
       // Kristall: ingen session ikväll men dörrtakt från tidigare fredagar.
       _historicalRatesTest = { 'kristall': { rate: 0.7, n: 6 } };
       _historicalRates = Object.assign({}, _historicalRates, _historicalRatesTest);
@@ -3301,6 +3357,7 @@ import './style.css';
     // Sista punkten: inne. Kastar vid fel.
     async function recordEntered(s) {
       var res = await submitSessionReport('entered', 0);
+      sendCrowd(s);
       endQueueSession();
       loadReports();
       return Math.max(1, Math.round((res.at - s.startedAt) / 60000));
@@ -4121,6 +4178,7 @@ import './style.css';
       _historicalPatterns = _tourSaved.patterns;
       _omwTestCounts = _tourSaved.omw;
       allReports = allReports.filter(function(r) { return !String(r.id).startsWith('test-'); });
+      _crowd = {}; // testdatans publik; loadReports nedan hämtar den riktiga
       _prevPill = null; // de riktiga köerna tänds som vid start, utan vågor som ser ut som nya rapporter
       renderReports();
       loadReports();
@@ -5483,6 +5541,7 @@ Object.assign(window, {
   selectMapSearchArea,
   selectMapSearchVenue,
   setExploreFilter,
+  setGender,
   setVenueType,
   shareVenue,
   showRecentBox,

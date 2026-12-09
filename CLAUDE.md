@@ -568,6 +568,14 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
   `save_push_subscription(..., p_short_venue_ids)`, `20261130000000_short_alerts.sql`); har man stället som favorit
   också får man vanliga notisen. Notiserna av: klockan slår på dem med samma flöde som Profil. Dold i appskalet
   (`IS_NATIVE_APP`) tills APNs finns
+- **Publiken** (`crowdText`, `loadCrowd`, `sendCrowd`, `setGender`; `supabase/migrations/20261209000000_crowd.sql`): kön
+  väljs frivilligt i Profil (`qb_gender`, förvalt "Vill inte säga" = inget skickas). Efter ett lyckat "Jag är inne"
+  skickar `recordEntered` `crowd_add`; servern räknar bara ett eget "inne" efter en kömätning vid stället (`near_venue`
+  true, ≥2 min i kön, "inne" ≤5 min), en gång per telefon och ställe och timme, utan id (`crowd_entries`, raderas efter
+  en timme). Kortet (`#vc-crowd`, bara öppet): "Publik: 55% män / 45% kvinnor" + "Baserat på 22 frivilliga rapporter
+  senaste timmen", bara från 10 rapporter (`crowd_mix`); icke-binära räknas först från 5. Aldrig i lista, karta,
+  filter, "Bäst nu", notiser eller `venue_stats()`. Låst av "publiken" i `tests/hardening.test.js`. Testdatan: Spy Bar
+  och Berns
 - **Qbar för krogar** (`krog.html`, `src/krog.js`, `src/krog.css`; egen ingång i `vite.config.js`): ställen med avtal
   loggar in med e-postlänk (Supabase Auth, `shouldCreateUser: false`; konto + rad i `venue_accounts` läggs upp för hand,
   `supabase/README.md`). Statistiken räknas i `venue_stats()` och kommer bara sammanställd för inloggat ställe. Modellen

@@ -48,6 +48,9 @@ const bestNowBlock = [
   between('function computeBestNow', 'function renderExploreVenues')
 ].join('\n');
 
+// Publikens text: procenten och underlaget ur crowd_mix-summorna.
+const crowdBlock = between('function crowdText', 'async function loadCrowd');
+
 // Beroenden som modellblocket använder men som deklareras utanför det.
 const shims = `
   function getVenueById(id) { return VENUES.find(function(v) { return v.id === id; }); }
@@ -65,12 +68,12 @@ const exported = [
   'aheadBucket', 'isQueueReport', 'median', 'computeStatus', 'forecastWait',
   'getVenueById', '_searchNorm', 'venueScore', 'venueSearch', 'areaHits', 'didYouMean',
   'exsumText', 'exsumTimeSince', 'computeBestNow', 'setTestReports', 'closingTonight', 'openingTonight', 'isClosed', 'venueWaitText',
-  'closedText', 'nextOpeningText'
+  'closedText', 'nextOpeningText', 'crowdText'
 ];
 
 const box = {};
 new Function('exports', [
-  venuesBlock, shims, modelBlock, searchBlock, exsumBlock, bestNowBlock,
+  venuesBlock, shims, modelBlock, searchBlock, exsumBlock, bestNowBlock, crowdBlock,
   `Object.assign(exports, { ${exported.join(', ')} });`
 ].join('\n'))(box);
 
@@ -85,7 +88,7 @@ export const {
   aheadBucket, isQueueReport, median, computeStatus, forecastWait,
   getVenueById, _searchNorm, venueScore, venueSearch, areaHits, didYouMean,
   exsumText, exsumTimeSince, computeBestNow, setTestReports, closingTonight, openingTonight, isClosed, venueWaitText,
-  closedText, nextOpeningText
+  closedText, nextOpeningText, crowdText
 } = box;
 
 // ── Testdatabyggare ─────────────────────────────────────────────────────────
