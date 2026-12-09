@@ -260,6 +260,7 @@ som inte finns i databasen. Felet var tyst (returvärdet kontrollerades inte) oc
 | `qb_push` | `'1'` = notiser påslagna här | Profilen visar "Av"; prenumerationen finns kvar tills den slås på igen |
 | `qb_push_dismissed` | Rutan "Få notiser" efter en ny favorit stängd med × | — |
 | `qb_gender` | `'m'`/`'k'`/`'x'` = räknas i publiken efter "Jag är inne"; saknas = "Vill inte säga" | Räknas inte i publiken |
+| `qb_gender_asked` | `'1'` när frågan om kön efter rundturen besvarats | Frågan kommer igen efter nästa hela rundtur (om inget kön är valt) |
 
 ---
 

@@ -2768,6 +2768,20 @@ import './style.css';
         b.setAttribute('aria-checked', on ? 'true' : 'false');
       });
     }
+    // Efter en hel rundtur ("Klart"), en gång: samma val som Profil → Publik. Hoppar man över rundturen, eller har redan
+    // valt i Profil, kommer frågan aldrig; valet finns kvar i Profil.
+    function askGender() {
+      if (localStorage.getItem('qb_gender_asked') || localStorage.getItem(GENDER_KEY)) return;
+      var m = document.getElementById('gender-modal');
+      m.style.display = 'flex';
+      m.querySelector('.fbtn').focus({ preventScroll: true });
+    }
+    function answerGender(g) {
+      try { localStorage.setItem('qb_gender_asked', '1'); } catch(e) {}
+      setGender(g);
+      document.getElementById('gender-modal').style.display = 'none';
+      showToast(g ? 'Sparat. Du kan ändra det i Profil.' : 'Inget sparat. Du kan välja senare i Profil.');
+    }
 
     // Telefonen väcks efter en stund i fickan: rita om direkt ur det vi har (så att 23:10-läget ser gammalt ut klockan
     // 01:30 i stället för färskt), läs sedan in nytt.
@@ -3069,6 +3083,7 @@ import './style.css';
     document.addEventListener('keydown', function(e) {
       if (e.key === 'Escape') {
         if (_touring) { endTour(); return; }
+        if (document.getElementById('gender-modal').style.display === 'flex') { answerGender(''); return; }
         var sheet = document.getElementById('qr-sheet');
         if (sheet && sheet.style.display === 'block') { closeQuickReport(); return; }
         var msMenu = document.getElementById('map-style-menu');
@@ -4031,7 +4046,7 @@ import './style.css';
           acts: [['Fortsätt', function() { showScreen('home'); tourGo('done'); }]] }); // avslutet visas över kartan
       } else if (step === 'done') {
         tourNote({ center: true, title: 'Kolla läget ikväll.', text: 'Är kartan tom har ingen rapporterat än.',
-          acts: [['Klart', endTour]] });
+          acts: [['Klart', function() { endTour(); askGender(); }]] }); // frågan om kön bara efter en hel rundtur
       }
     }
 
@@ -5500,6 +5515,7 @@ import './style.css';
 Object.assign(window, {
   acceptConsent,
   acceptInstall,
+  answerGender,
   backToRs1,
   cancelOnMyWay,
   clearListFilters,
