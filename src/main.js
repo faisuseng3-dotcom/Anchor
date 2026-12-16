@@ -2937,7 +2937,19 @@ import './style.css';
       if (document.visibilityState !== 'visible') return;
       renderReports();
       if (supabase) { loadReports(); sendPendingReport(); }
+      checkMinBuild();
     });
+
+    // Spärr för gamla iOS-byggen: servern säger lägsta tillåtna bygge (min_ios_build). Äldre bygge får en helskärm som
+    // skickar till TestFlight. Inget svar (inget nät, fel) släpper fram appen: hellre en gammal version än ingen app.
+    function checkMinBuild() {
+      if (!IS_NATIVE_APP || !supabase) return;
+      Promise.all([App.getInfo(), supabase.rpc('min_ios_build')]).then(function(r) {
+        var build = Number(r[0].build), min = Number(r[1].data);
+        document.getElementById('update-gate').hidden = !(min > 0 && build > 0 && build < min);
+      }, function() {});
+    }
+    checkMinBuild();
     // Nätet kommer ofta tillbaka först några sekunder efter väckningen; läs då direkt i stället för att vänta på pollningen.
     window.addEventListener('online', function() { if (supabase) { loadReports(); sendPendingReport(); } });
 

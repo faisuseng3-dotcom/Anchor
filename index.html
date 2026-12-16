@@ -412,5 +412,11 @@
     <div class="rw-night" id="rw-night"></div>
     <button class="consent-accept" onclick="closeReward()">Stäng</button>
   </div>
+  <!-- Gammalt iOS-bygge (checkMinBuild): appen går inte att använda förrän man uppdaterat i TestFlight. -->
+  <div id="update-gate" role="alertdialog" aria-modal="true" aria-labelledby="ug-title" hidden>
+    <div class="rw-text" id="ug-title">Ny version av Qbar</div>
+    <div class="rw-night">Den här versionen fungerar inte längre. Öppna TestFlight och tryck Uppdatera vid Qbar.</div>
+    <a class="consent-accept" href="itms-beta://">Öppna TestFlight</a>
+  </div>
 </body>
 </html>

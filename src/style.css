@@ -570,13 +570,15 @@
       font: 600 calc(15 * var(--u)) var(--font-base); color: var(--text-secondary);
     }
     /* Uppnådd belöning (openReward): helskärm att visa i dörren. Klockan går, så det syns att den inte är en skärmbild. */
-    #reward-view {
+    #reward-view, #update-gate {
       position: fixed; inset: 0; z-index: 950; display: flex; flex-direction: column; align-items: center;
       justify-content: center; gap: 12px; text-align: center; background: var(--bg-primary);
       padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
     }
-    #reward-view[hidden] { display: none; }
-    #reward-view .consent-accept { max-width: 340px; margin-top: var(--space-3); }
+    #update-gate { z-index: 2000; } /* över allt, också samtyckesrutan och rundturen */
+    #reward-view[hidden], #update-gate[hidden] { display: none; }
+    #reward-view .consent-accept, #update-gate .consent-accept { max-width: 340px; margin-top: var(--space-3); }
+    #update-gate .consent-accept { display: flex; align-items: center; justify-content: center; text-decoration: none; }
     .rw-venue { font-size: calc(17 * var(--u)); font-weight: 600; color: var(--text-secondary); }
     .rw-text { font-size: calc(30 * var(--u)); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
     .rw-clock { font-size: calc(56 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }

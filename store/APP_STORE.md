@@ -5,7 +5,7 @@ Texterna nedan klistras in i App Store Connect som de står.
 ## Läge 2026-12-16
 
 Kontot finns (team `MMV92X5HDJ`), appen finns i App Store Connect (Qbar, Apple ID `6838267075`, bundle-id `se.qbar.app`).
-Senaste bygget: **1.0 (12)**, uppladdat 2026-12-16 från datorn (se "Bygga och ladda upp"). Interna testare: gruppen
+Senaste bygget: **1.0 (13)**, uppladdat 2026-12-16 från datorn (se "Bygga och ladda upp"). Interna testare: gruppen
 "Qbar team" i TestFlight. Inte inskickad till App Review. Bygge 1–4 har den gamla Mapbox-token: välj **9** eller senare.
 7 = 6 + martiniglaset ritas i introt, vit accent i stället för blått, egna ikoner, pricken följer dig, öppettider på
 kortet, Öppet nu / Mina ställen / Närmast, senaste sökningar, "brukar få kö runt …".
@@ -22,6 +22,8 @@ rapporter. Kräver `supabase/migrations/20261209000000_crowd.sql` (körd i produ
 låsskärmen (widget-target `se.qbar.app.QbarWidgets`), QR/NFC-länkar, App Attest, Rörelse och träning. Kräver
 migreringarna `20261215000000` och `20261215010000` och Edge Function `app-attest` (alla i produktionen 2026-12-16)
 samt App Attest och Associated Domains på App ID:t (påslagna 2026-12-16).
+13 = 12 + spärr för gamla byggen: appen frågar `min_ios_build()` (`20261216000000_min_build.sql`) och ett äldre bygge
+visar "Ny version av Qbar" med knappen Öppna TestFlight. Byggen före 13 har ingen spärr; de stoppas bara av Expire.
 
 Kvar före inskick:
 1. Testa bygge 9 på en riktig iPhone: att kartan inte laggar (panorera, zooma, öppna och stäng ett ställe, byt karttyp;
@@ -44,8 +46,8 @@ Kan vänta till 1.1: App Attest för rapporter, tak per ställe och kväll, stat
 ## Bygga och ladda upp
 
 Från datorn, utan Xcode-fönstret (så laddades bygge 1–5 upp). `.env` måste finnas (mall: `.env.example`).
-1. Höj `CURRENT_PROJECT_VERSION` (två ställen i `ios/App/App.xcodeproj/project.pbxproj`): App Store Connect nekar ett
-   byggnummer som redan finns.
+1. Höj `CURRENT_PROJECT_VERSION` (fyra ställen i `ios/App/App.xcodeproj/project.pbxproj`: appen och QbarWidgets,
+   Debug och Release): App Store Connect nekar ett byggnummer som redan finns.
 2. `npm run build && npx cap sync ios`
 3. `xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS'
    -archivePath /tmp/qbar/Qbar.xcarchive archive CODE_SIGNING_ALLOWED=NO` (osignerat: teamet har inga enheter
@@ -53,6 +55,9 @@ Från datorn, utan Xcode-fönstret (så laddades bygge 1–5 upp). `.env` måste
 4. `xcodebuild -exportArchive -archivePath /tmp/qbar/Qbar.xcarchive -exportPath /tmp/qbar/upload
    -allowProvisioningUpdates -exportOptionsPlist <plist>` med `method` = `app-store-connect`, `teamID` = `MMV92X5HDJ`,
    `signingStyle` = `automatic`, `destination` = `upload`. Ger "Upload succeeded"; Apple behandlar bygget på 5–30 min.
+5. När bygget syns i TestFlight och finns i gruppen **Qbar Beta**: höj spärren i Supabase SQL Editor, så att äldre
+   byggen (från 13) visar "Ny version av Qbar":
+   `insert into app_secrets (key, value) values ('min_ios_build', '<nya numret>') on conflict (key) do update set value = excluded.value;`
 
 ## Butikstexter (svenska)
 

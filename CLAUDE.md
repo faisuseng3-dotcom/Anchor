@@ -55,7 +55,7 @@ den gamla koden. Pusha inte till `main` för att "uppdatera" den: Xcode Cloud by
   `venue_rewards`, `venue_beacons`, `attest_keys`. RPC:er: `on_my_way_counts`, `delete_my_data`, `delete_my_report`,
   `my_reports`, `report_history`, `venue_stats`, `crowd_add`/`crowd_mix`, `save_push_subscription`, `dwell_*`,
   `queue_live`, `venues_to_check`, `door_tick`/`door_rates`, `my_impact`, `my_rewards`. Edge Function `app-attest`.
-  29 migreringar i `supabase/migrations/`
+  30 migreringar i `supabase/migrations/`
 - **Notiser:** Edge Function `supabase/functions/notify-favorites` (databas-webhook vid ny rapport) för favoriter och
   "Säg till när kön är kort"; web push, i iOS-appen dold tills APNs finns. Lokal påminnelse i kön via
   `@capacitor/local-notifications`
@@ -584,6 +584,9 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
 - **Utan täckning** (`holdReport`, `sendPendingReport`): en rapport som inte når fram (nätfel, inte serverns nej) sparas i
   `qb_pending_report` och skickas vid `online`, väckning och pollning, **bara inom 3 min**: servern sätter tiden när den
   kommer fram, så en äldre mätning skulle se färsk ut. Uppföljningar sparas inte
+- **Spärr för gamla iOS-byggen** (`checkMinBuild`, från bygge 13): vid start och väckning jämförs `App.getInfo().build`
+  med `min_ios_build()` (`app_secrets`); äldre bygge får helskärmen `#update-gate` med länk till TestFlight. Inget svar
+  släpper fram appen. Höj värdet efter varje nytt bygge (store/APP_STORE.md, "Bygga och ladda upp" steg 5)
 - Testläget skickar aldrig något (rapporter, sessioner, "på väg") och syns med en etikett längst ned. Stängning räknas
   mot 23:00 i testläge (`_testNightMin`): testdatan är en kväll, och klockan 10 var annars varje testställe stängt
 - "På väg" i localStorage `qb_on_my_way`; efter ankomst frågar bannern om rapport i 30 min
