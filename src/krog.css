@@ -40,15 +40,20 @@ input:focus { outline: none; border-color: var(--border-focus); }
 .kr-btn:active { transform: scale(var(--press-scale, 0.96)); }
 .kr-login .kr-btn { justify-self: stretch; }
 
-/* Dator: tre rutor, kurvan och rutnätet till vänster, raden till höger. Telefon: kön och raden först. */
+/* Dator: tre rutor, mätningarna, kurvan och rutnätet till vänster; dörräknaren, raden och inställningarna till höger.
+   Telefon: kön, dörräknaren och raden först. */
 .kr-dash { max-width: 1180px; margin: 20px auto 0; display: grid; gap: 12px;
   grid-template-columns: repeat(3, 1fr) minmax(280px, 1.15fr);
-  grid-template-areas: "now omw count note" "chart chart chart note" "heat heat heat note" "foot foot foot foot"; }
+  grid-template-areas: "now omw count door" "measured measured measured door" "chart chart chart note"
+    "heat heat heat reward" "poster poster poster beacon" "foot foot foot foot"; }
 .kr-dash[hidden], .kr-login[hidden] { display: none; }
 .kr-now { grid-area: now; } .kr-omw { grid-area: omw; } .kr-count { grid-area: count; }
 .kr-chart { grid-area: chart; } .kr-heat { grid-area: heat; } .kr-note { grid-area: note; align-self: start; } .kr-foot { grid-area: foot; }
+.kr-door { grid-area: door; } .kr-measured { grid-area: measured; } .kr-poster { grid-area: poster; }
+.kr-reward { grid-area: reward; align-self: start; } .kr-beacon { grid-area: beacon; align-self: start; }
 @media (max-width: 860px) {
-  .kr-dash { grid-template-columns: 1fr 1fr; grid-template-areas: "now now" "note note" "omw count" "chart chart" "heat heat" "foot foot"; }
+  .kr-dash { grid-template-columns: 1fr 1fr; grid-template-areas: "now now" "door door" "note note" "omw count" "measured measured"
+    "chart chart" "heat heat" "reward reward" "beacon beacon" "poster poster" "foot foot"; }
   .kr-omw { border-left: 0; padding-left: 0; }
 }
 
@@ -79,3 +84,37 @@ input:focus { outline: none; border-color: var(--border-focus); }
 .kr-dd { justify-content: flex-start !important; color: var(--text-secondary); }
 .kr-hh { color: var(--text-muted); }
 .kr-cell { border-radius: 6px; background: var(--st, var(--surface-raised)); color: var(--bg-primary); font-weight: 700; }
+
+/* Dörräknaren: knappen ska gå att träffa utan att titta, med tummen i dörren. */
+.kr-door-in { width: 100%; min-height: 96px; margin: 12px 0; border: 0; border-radius: var(--radius-lg); background: var(--text-primary);
+  color: var(--bg-primary); font: 700 calc(32 * var(--u)) var(--font-base); cursor: pointer; touch-action: manipulation; }
+.kr-door-in:active { transform: scale(var(--press-scale, 0.96)); }
+.kr-door-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.kr-measured-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+@media (max-width: 860px) { .kr-measured-grid { grid-template-columns: 1fr 1fr; } }
+
+.kr-check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.kr-check input { width: 20px; height: 20px; accent-color: var(--text-primary); }
+
+/* Skylten är svart på vitt redan på skärmen, så att förhandsvisningen är det som skrivs ut. */
+.kr-sheet { max-width: 360px; margin: 0 auto 16px; padding: 24px; border-radius: var(--radius-lg); background: #fff; color: #000; text-align: center; }
+.kr-sheet-venue { font-size: calc(15 * var(--u)); font-weight: 600; }
+.kr-sheet-title { margin: 4px 0 16px; font-size: calc(28 * var(--u)); font-weight: 700; letter-spacing: -0.02em; }
+.kr-qr svg { display: block; width: 100%; height: auto; }
+.kr-sheet-text { margin-top: 16px; font-size: calc(15 * var(--u)); line-height: 1.4; }
+.kr-sheet-url { margin-top: 8px; font-size: calc(12 * var(--u)); }
+
+@media print {
+  @page { margin: 15mm; }
+  html, body { background: #fff; padding: 0; }
+  .kr-top, .kr-dash > :not(.kr-poster), .kr-poster > :not(.kr-sheet) { display: none; }
+  .kr-dash { display: block; margin: 0; }
+  .kr-poster { border: 0; padding: 0; background: none; }
+  .kr-sheet { max-width: none; margin: 0; padding: 0; }
+  .kr-sheet-venue { font-size: 20pt; }
+  .kr-sheet-title { font-size: 44pt; }
+  .kr-qr { width: 70%; margin: 0 auto; }
+  .kr-sheet-text { font-size: 20pt; }
+  .kr-sheet-url { font-size: 12pt; }
+}

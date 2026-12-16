@@ -7,7 +7,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Köfrågan: iOS startar appen i bakgrunden när du går in i ett bevakat område; bevakningen måste vara igång då.
+        QueueDetector.shared.resume()
         return true
     }
 

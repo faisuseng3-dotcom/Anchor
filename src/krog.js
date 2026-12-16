@@ -1,7 +1,9 @@
 // Qbar för krogar (krog.html). Inloggning med e-postlänk (Supabase Auth), siffrorna från venue_stats() och raden via
-// save_venue_note(), båda i supabase/migrations/20261118000000_krog.sql. Sidan räknar ingenting själv: databasen
+// save_venue_note(), båda i supabase/migrations/20261118000000_krog.sql. Dörräknaren (door_tick), belöningen
+// (krog_set_reward) och sändaren (krog_set_beacon) enligt docs/KOMATNING.md. Sidan räknar ingenting själv: databasen
 // skickar bara sammanställda siffror för det inloggade stället, aldrig enskilda rapporter eller användar-id.
 import { createClient } from '@supabase/supabase-js';
+import QRCode from 'qrcode';
 import { VENUE_NAMES } from '../supabase/functions/notify-favorites/venue-names.js';
 import './style.css';
 import './krog.css';
@@ -14,7 +16,8 @@ const $ = (id) => document.getElementById(id);
 const DOWS = [1, 2, 3, 4, 5, 6, 0], DOW_LABELS = ['Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör', 'Sön'];
 const DOW_DEF = ['söndagen', 'måndagen', 'tisdagen', 'onsdagen', 'torsdagen', 'fredagen', 'lördagen'];
 const HOURS = [20, 21, 22, 23, 0, 1, 2, 3];
-let venueId = null, timer = null;
+const SITE = 'https://qbar-app.vercel.app'; // QR-skylten och NFC-brickan pekar alltid hit, oavsett var sidan körs
+let venueId = null, timer = null, door = { rate: null, n: 0 };
 
 // Kvällen börjar 06:00, som i appen (nightKey) och i venue_stats.
 function nightStart() {
@@ -37,6 +40,9 @@ async function showDash() {
   $('kr-login').hidden = true;
   $('kr-dash').hidden = false;
   loadNote();
+  loadReward();
+  loadBeacon();
+  drawPoster();
   clearInterval(timer);
   timer = setInterval(loadStats, 60000);
 }
@@ -94,7 +100,49 @@ function render(s) {
 
   drawChart(s.tonight || [], s.last_week || []);
   drawHeat(s.heat || []);
+
+  // Uppmätta köer (queue_dwells) och dörräknaren: venue_stats räknar, sidan visar bara.
+  const ms = s.measured || {};
+  $('kr-m-now').textContent = ms.now_n || 0;
+  $('kr-m-tonight').textContent = ms.tonight_n || 0;
+  $('kr-m-wait').textContent = ms.wait_min == null ? '–' : Math.round(ms.wait_min) + ' min';
+  $('kr-m-in').textContent = ms.in_share == null ? '–' : Math.round(ms.in_share * 100) + ' %';
+  door = { rate: s.door ? s.door.rate : null, n: s.door ? s.door.n : 0 };
+  renderDoor();
 }
+
+// Takten kommer bara med stats-uppdateringen (varje minut); ett tryck uppdaterar antalet direkt.
+function renderDoor() {
+  $('kr-door-rate').textContent = door.rate == null ? '–'
+    : door.rate.toLocaleString('sv-SE', { maximumFractionDigits: 1 }) + ' in/min';
+  $('kr-door-n').textContent = door.n + ' in senaste 15 min' + (door.rate == null ? ' · takten syns från 5' : '');
+}
+
+// Inte spärrad under anropet; servern nekar tätare än 1,5 s per ställe (too_fast) och trycket räknas då inte.
+async function doorTick(delta) {
+  const { data, error } = await sb.rpc('door_tick', { p_delta: delta });
+  if (error) {
+    if (!/too_fast/.test(error.message)) console.error('[QueueBar]', error);
+    $('kr-door-msg').textContent = /too_fast/.test(error.message) ? 'Vänta en sekund mellan trycken.' : 'Kunde inte räkna. Försök igen.';
+    return;
+  }
+  // −1 utan något tryck senaste 5 min gör ingenting och ger samma antal tillbaka.
+  $('kr-door-msg').textContent = delta > 0 ? '' : data < door.n ? 'Ångrat' : 'Inget att ångra från senaste 5 min';
+  door.n = data;
+  renderDoor();
+}
+
+$('kr-door-in').addEventListener('click', () => doorTick(1));
+$('kr-door-undo').addEventListener('click', () => doorTick(-1));
+
+// Skylten vid kön öppnar snabbrapporten; NFC-brickan vid dörren säger "Jag är inne" (docs/KOMATNING.md, Länkar).
+async function drawPoster() {
+  const id = encodeURIComponent(venueId), url = SITE + '/ko/' + id;
+  $('kr-sheet-venue').textContent = $('kr-venue').textContent;
+  $('kr-qr-url').textContent = url.replace('https://', '');
+  $('kr-qr').innerHTML = await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' });
+  $('kr-nfc-url').value = SITE + '/inne/' + id;
+ }
 
 // Minuter var 15:e minut 20:00–03:00 (29 punkter). null = appen visade inga minuter då, och linjen bryts.
 function drawChart(tonight, lastWeek) {
@@ -145,6 +193,49 @@ async function loadNote() {
     : 'Syns inte nu: sparad ' + new Date(data.updated_at).toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' }) +
       '. Spara för att visa den i kväll.';
 }
+
+// Egen rad läses direkt (RLS: bara det inloggade ställets); venue_rewards_public visar bara aktiva.
+async function loadReward() {
+  const { data, error } = await sb.from('venue_rewards').select('needed, reward, active').eq('venue_id', venueId).maybeSingle();
+  if (error) { console.error('[QueueBar]', error); $('kr-reward-msg').textContent = 'Kunde inte läsa belöningen. Försök igen.'; return; }
+  $('kr-reward-needed').value = data ? data.needed : 5;
+  $('kr-reward-text').value = (data && data.reward) || '';
+  $('kr-reward-active').checked = !data || data.active;
+  $('kr-reward-msg').textContent = !data ? '' : data.active ? 'Syns i appen.' : 'Avstängd: syns inte i appen.';
+}
+
+$('kr-reward-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('kr-reward-msg').textContent = 'Sparar…';
+  const { error } = await sb.rpc('krog_set_reward', { p_needed: +$('kr-reward-needed').value,
+    p_reward: $('kr-reward-text').value.trim(), p_active: $('kr-reward-active').checked });
+  if (error) { console.error('[QueueBar]', error); $('kr-reward-msg').textContent = 'Kunde inte spara. Försök igen.'; }
+  else loadReward();
+});
+
+async function loadBeacon() {
+  const { data, error } = await sb.from('venue_beacons').select('uuid, major, minor').eq('venue_id', venueId).maybeSingle();
+  if (error) { console.error('[QueueBar]', error); $('kr-beacon-msg').textContent = 'Kunde inte läsa sändaren. Försök igen.'; return; }
+  $('kr-beacon-uuid').value = data ? data.uuid.toUpperCase() : '';
+  $('kr-beacon-major').value = data ? data.major : '';
+  $('kr-beacon-minor').value = data ? data.minor : '';
+  $('kr-beacon-msg').textContent = data ? 'Sparad.' : 'Ingen sändare.';
+}
+
+$('kr-beacon-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const uuid = $('kr-beacon-uuid').value.trim(), major = $('kr-beacon-major').value, minor = $('kr-beacon-minor').value;
+  // Med UUID kräver krog_set_beacon major och minor; tom UUID tar bort sändaren.
+  if (uuid && (major === '' || minor === '')) { $('kr-beacon-msg').textContent = 'Fyll i major och minor, eller töm UUID.'; return; }
+  $('kr-beacon-msg').textContent = 'Sparar…';
+  const { error } = await sb.rpc('krog_set_beacon',
+    { p_uuid: uuid || null, p_major: uuid ? +major : null, p_minor: uuid ? +minor : null });
+  if (error) { console.error('[QueueBar]', error); $('kr-beacon-msg').textContent = 'Kunde inte spara. Försök igen.'; }
+  else loadBeacon();
+});
+
+$('kr-print').addEventListener('click', () => window.print());
+$('kr-nfc-url').addEventListener('focus', (e) => e.target.select());
 
 $('kr-note-form').addEventListener('submit', async (e) => {
   e.preventDefault();

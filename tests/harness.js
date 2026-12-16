@@ -51,6 +51,13 @@ const bestNowBlock = [
 // Publikens text: procenten och underlaget ur crowd_mix-summorna.
 const crowdBlock = between('function crowdText', 'async function loadCrowd');
 
+// QR/NFC-länkarna och köfrågans notisknappar (docs/KOMATNING.md): rena tolkningar, före sina DOM-beroende grannar.
+const queueBlock = [
+  between('function parseQueueLink', '// ko: snabbrapporten'),
+  between('var QUEUE_ASK_TYPE', 'function startQueueDetect'),
+  between('function queueNoticeAction', '// Talar om för telefonen')
+].join('\n');
+
 // Beroenden som modellblocket använder men som deklareras utanför det.
 const shims = `
   function getVenueById(id) { return VENUES.find(function(v) { return v.id === id; }); }
@@ -59,6 +66,10 @@ const shims = `
   var _onMyWay = null;
   // omw: { venueId: antal på väg } — samma form som on_my_way_counts ger (_omwCounts i modellblocket).
   function setTestReports(reports, pos, omw) { allReports = reports; window._userPos = pos || null; _omwCounts = omw || {}; }
+  // Krogens dörräknare och kalibreringen, som loadDoorRates/loadCalibration fyller dem: { venueId: { rate, n } }, { venueId: faktor }.
+  function setModelInputs(door, calibration) { _doorRates = door || {}; _calibration = calibration || {}; }
+  // Uppmätta köer, som queue_live ger dem: { venueId: { now_n, wait_min, wait_n } }.
+  function setQueueLive(q) { _queueLive = q || {}; }
 `;
 
 const exported = [
@@ -68,12 +79,12 @@ const exported = [
   'aheadBucket', 'isQueueReport', 'median', 'computeStatus', 'forecastWait',
   'getVenueById', '_searchNorm', 'venueScore', 'venueSearch', 'areaHits', 'didYouMean',
   'exsumText', 'exsumTimeSince', 'computeBestNow', 'setTestReports', 'closingTonight', 'openingTonight', 'isClosed', 'venueWaitText',
-  'closedText', 'nextOpeningText', 'crowdText'
+  'closedText', 'nextOpeningText', 'crowdText', 'setModelInputs', 'setQueueLive', 'parseQueueLink', 'queueNoticeAction'
 ];
 
 const box = {};
 new Function('exports', [
-  venuesBlock, shims, modelBlock, searchBlock, exsumBlock, bestNowBlock, crowdBlock,
+  venuesBlock, shims, modelBlock, searchBlock, exsumBlock, bestNowBlock, crowdBlock, queueBlock,
   `Object.assign(exports, { ${exported.join(', ')} });`
 ].join('\n'))(box);
 
@@ -88,7 +99,7 @@ export const {
   aheadBucket, isQueueReport, median, computeStatus, forecastWait,
   getVenueById, _searchNorm, venueScore, venueSearch, areaHits, didYouMean,
   exsumText, exsumTimeSince, computeBestNow, setTestReports, closingTonight, openingTonight, isClosed, venueWaitText,
-  closedText, nextOpeningText, crowdText
+  closedText, nextOpeningText, crowdText, setModelInputs, setQueueLive, parseQueueLink, queueNoticeAction
 } = box;
 
 // ── Testdatabyggare ─────────────────────────────────────────────────────────

@@ -2,10 +2,17 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import { createClient } from '@supabase/supabase-js';
 import { Geolocation } from '@capacitor/geolocation';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { registerPlugin } from '@capacitor/core';
+import { App } from '@capacitor/app';
+import VENUE_GEO from './venue-geo.json';
 import './style.css';
 
     // Capacitor-skalet (App Store) sätter window.Capacitor. Där finns ingen hemskärm, ingen webbpush och inget Safari.
     var IS_NATIVE_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    // Egna iOS-plugin (ios/App/App/): köfrågan och köklockan på låsskärmen (docs/KOMATNING.md). Överst, för att en
+    // utgången kö-session avslutas (LiveQueue.end) redan vid första ritningen.
+    var QueueDetect = registerPlugin('QueueDetect');
+    var LiveQueue = registerPlugin('LiveQueue');
 
     // ── PWA install prompt ───────────────────────────────────────────────────
     var _deferredInstallPrompt = null;
@@ -73,7 +80,7 @@ import './style.css';
         if (el.dataset.screen === name) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
       });
       if (name === 'home') setTimeout(function() { if (map) map.resize(); }, 50);
-      if (name === 'profile') { loadUserHistory(); renderPushUI(); renderGenderUI(); }
+      if (name === 'profile') { loadUserHistory(); loadImpact(false); renderPushUI(); renderQueueDetectUI(); renderGenderUI(); }
       // Rapportera-fliken börjar alltid om från listan, även när man står på frågan eller tacket (inte mitt i en sändning).
       if (name === 'report' && !_reportSending && typeof rsStep === 'function') {
         if (!_touring) startLocation(); // listan sorteras på avstånd, och en rapport långt ifrån ska inte starta en kö-session. Övningen frågar inte om plats
@@ -609,6 +616,10 @@ import './style.css';
     // (den täcks av ikvällens mätningar). Kräver ≥3 sessioner.
     var _historicalRates = {};
     var _historicalRatesTest = {};
+    // Krogens dörräknare (door_rates: { rate, n }, bara ställen med ≥5 tick senaste 15 min) och ställets kalibrering
+    // (venue_calibration_public: kvoten uppmätt kötid / modellens minuter). Fylls av loadDoorRates och loadCalibration.
+    var _doorRates = {};
+    var _calibration = {};
 
     function historicalRateFor(venueId, rates, at) {
       var key = nightKey(at);
@@ -681,15 +692,21 @@ import './style.css';
       var values = basis.map(function(r) { return r.people_ahead; });
       var ahead = median(values);
 
-      // Lager: ikvällens mätningar → tidigare kvällar → startgissning per venue.pace.
+      // Lager: ikvällens mätningar och krogens dörräknare → tidigare kvällar → startgissning per venue.pace.
       var venue = getVenueById(venueId);
       var prior = hist ? hist.rate : PACE_RATE[(venue && venue.pace) || 'normal'];
       var measured = measureQueueRates(venueId, reports, now);
       var n = measured.length;
       var measuredRate = n ? median(measured) : null;
+      var door = _doorRates[venueId];
       var rate = n ? (n * measuredRate + 2 * prior) / (n + 2) : prior;
+      // Dörren kläms till 0,5–2× takten utan den: krogen kan inte ensam styra sin väntetid. Samma i qbar_estimate.
+      if (door) rate = (n * (measuredRate || 0) + 3 * Math.min(2 * rate, Math.max(0.5 * rate, door.rate)) + 2 * prior) / (n + 3 + 2);
+      // Kalibreringen delar takten: minuterna, intervallen, prognosen och "Bäst nu" (alla ahead / rate) följer med.
+      rate = rate / (_calibration[venueId] || 1);
 
-      var est = { ahead: ahead, rate: rate, source: n ? 'live' : hist ? 'history' : 'estimate', full: false, mins: 0, low: 0, high: 0 };
+      // Dörräknaren är mätt takt: minuterna får visas.
+      var est = { ahead: ahead, rate: rate, source: n || door ? 'live' : hist ? 'history' : 'estimate', full: false, mins: 0, low: 0, high: 0 };
       // Per nät (net, servern sätter den), annars per telefon: en telefon med påhittade id ska inte ensam bli "3 överens".
       // Samma räkning som qbar_estimate (supabase/migrations/20261122000000_report_hardening.sql).
       var same = {};
@@ -791,8 +808,8 @@ import './style.css';
     function venueWaitText(venueId) {
       if (isClosed(getVenueById(venueId))) return '';
       var est = estimateWait(venueId, allReports);
-      if (est) return estimateText(est);
-      return getStatusLabel(computeStatus(venueId, allReports));
+      var t = est ? estimateText(est) : ''; // utan rapporter är computeStatus 'unknown' (tom text) eller den uppmätta
+      return reportHasMinutes(t) ? t : measuredWaitText(venueId) || t;
     }
 
     // Minuter bara när de bygger på något: minst 3 överens och dörrens takt mätt i kväll eller tidigare kvällar. Med bara
@@ -813,6 +830,20 @@ import './style.css';
     function forecastText(fc) {
       var t = estimateText(Object.assign({ confirmed: true }, fc));
       return t === 'Ingen kö' ? 'troligen ingen kö då' : / i kö$/.test(t) ? 'troligen ' + t + ' då' : 'troligen ' + t + ' kö då';
+    }
+
+    // ── Uppmätt kötid (queue_live): telefonerna som stod i kön och kom in ───────
+    // Visas bara när rapporterna inte ger minuter. "Ingen kö" och "Fullt" säger mer om just nu än en kötid som tog
+    // 45 min att mäta, så de står kvar. Servern ger 0/null under 3 olika nät.
+    var _queueLive = {};
+    function reportHasMinutes(t) { return /min$|^Ingen kö$|^Fullt$/.test(t || ''); }
+    // ±20 %, avrundat till 5 min: en median ur några telefoner är inte exakt. 12 → "10–15 min".
+    function measuredWait(waitMin) {
+      return { low: Math.round(waitMin * 0.8 / 5) * 5, high: Math.round(waitMin * 1.2 / 5) * 5, mins: waitMin };
+    }
+    function measuredWaitText(venueId) {
+      var q = _queueLive[venueId];
+      return q && q.wait_min > 0 ? formatWait(measuredWait(q.wait_min)) : '';
     }
 
     // Siffran är hjälten, enheten är underordnad ("20–30" stort, "min" litet). Ren text ("Fri", "Fullt") lämnas orörd.
@@ -873,8 +904,9 @@ import './style.css';
       var est = estimateWait(venueId, reports);
       if (est) return est.confirmed ? waitToStatus(est) : 'few';
       // En kömätning utan antal tas inte emot (ahead_required, 20261124000000_reports_active_only.sql): klientens
-      // queue_status ensam får aldrig bli en status på kartan.
-      return 'unknown';
+      // queue_status ensam får aldrig bli en status på kartan. Uppmätt kötid från 3 nät får det.
+      var q = _queueLive[venueId];
+      return q && q.wait_min > 0 ? waitToStatus(measuredWait(q.wait_min)) : 'unknown';
     }
 
     function getStatusLabel(status) {
@@ -1259,6 +1291,7 @@ import './style.css';
       vcHideNow(); // ett annat öppet kort, eller ett som håller på att stänga, försvinner direkt
       if (!onMap && !row) return;
       activeVenue = venue;
+      sendVenueView(venue.id);
       if (!onMap) applyMapFocus(); // på kartan först när kapselns animation har börjat (nedan)
       _vcListOpen = false; // varje kort börjar hopfällt
       _vcMode = onMap ? 'map' : 'inline';
@@ -1344,6 +1377,8 @@ import './style.css';
       // Under siffran: vad den bygger på, i vardagsspråk. estimateWait tar medianen av rapporterna senaste 20 min
       // (annars den senaste) — därför står antalet här, annars ser siffran ut att motsäga trendraden under.
       var subParts = [];
+      // Uppmätt kötid i stället för rapporternas antal (venueWaitText): antalet flyttar hit och raden säger "uppmätt".
+      var measured = !closed && !reportHasMinutes(est ? estimateText(est) : '') && !!measuredWaitText(venue.id);
       if (est) {
         var nMedian = reports.filter(function(r) {
           return r.people_ahead != null && Date.now() - new Date(r.created_at).getTime() < 20 * 60 * 1000;
@@ -1352,7 +1387,7 @@ import './style.css';
         if (est.conflict) {
           subParts.push('rapporterna går isär: ' + (est.conflict.low ? aheadBucket(est.conflict.low).label : 'ingen kö') +
             ' till ' + aheadBucket(est.conflict.high).label + ' personer');
-        } else if (est.ahead && est.confirmed && est.source !== 'estimate') subParts.push(aheadBucket(est.ahead).label + ' personer i kö'); // annars står antalet stort ovanför
+        } else if (est.ahead && (measured || est.confirmed && est.source !== 'estimate')) subParts.push(aheadBucket(est.ahead).label + ' personer i kö'); // annars står antalet stort ovanför
         // Färre än CONFIRM_PEOPLE överens: säg hur långt det är kvar till en väntetid (färgen för få rapporter), inte
         // att siffran är osäker. Antal i kö står redan stort ovanför.
         // Kort: hur många som är överens och när minuterna visas. est.agree räknar personer, inte rapporter.
@@ -1360,7 +1395,8 @@ import './style.css';
         else subParts.push(nMedian >= 2 ? nMedian + ' rapporter senaste 20 min' : 'enligt senaste rapporten');
       }
       // Minuter ur tidigare kvällars takt säger det. Utan mätt takt står antalet ovanför, och raden säger varför.
-      if (est && est.confirmed && !est.full && est.ahead && est.source !== 'live') subParts.push(est.source === 'history' ? 'enligt tidigare kvällar' : 'minuter när dörrens takt är mätt');
+      if (est && est.confirmed && !est.full && est.ahead && est.source !== 'live' && !measured) subParts.push(est.source === 'history' ? 'enligt tidigare kvällar' : 'minuter när dörrens takt är mätt');
+      if (measured) subParts.push('uppmätt');
       if (reports[0]) subParts.push('senast ' + timeAgo(reports[0].created_at)); // hur gammal siffran är, alltid
       if (minsOld >= 15 && minsOld < 45) subParts.push('kan vara gammal');
       // Kvällens köstart ur historiken (queueStartHint). Inte när stället stängt för kvällen; före öppningen hjälper den att
@@ -1404,6 +1440,8 @@ import './style.css';
         });
         var nRefused = Object.keys(refused).length;
         if (nRefused) meta.push(nRefused + ' kom inte in senaste 45 min');
+        var nowN = (_queueLive[venue.id] || {}).now_n;
+        if (nowN >= 3) meta.push(nowN + ' står i kö nu · uppmätt');
       }
       if (hintLow) meta.push(meta.length ? hint.text.toLowerCase() : hint.text);
       document.getElementById('vc-meta').textContent = meta.join(' · ');
@@ -1412,6 +1450,11 @@ import './style.css';
       document.getElementById('vc-crowd').innerHTML = crowd
         ? crowdText(crowd).map(function(l, i) { return '<div' + (i ? ' class="vc-crowd-sub"' : '') + '>' + escapeHtml(l) + '</div>'; }).join('')
         : '';
+      // Krogens belöning: dina kvällar med rapport vid stället (my_rewards). Uppnådd: knappen till vyn man visar i kassan.
+      var rw = _rewards[venue.id], mine = _myRewards[venue.id] || {};
+      document.getElementById('vc-reward').innerHTML = !rw ? ''
+        : mine.earned ? '<button class="vc-link" onclick="openReward()">Din belöning: ' + escapeHtml(rw.reward) + ' · Visa</button>'
+        : escapeHtml('Rapportera här ' + Number(rw.needed) + ' kvällar → ' + rw.reward + ' (' + Math.min(Number(mine.nights) || 0, Number(rw.needed)) + '/' + Number(rw.needed) + ')');
 
       // Om du går nu: när du är framme och kön då. Samma prognos och ordval som "På väg"-bannern. Stänger stället innan
       // du hinner fram säger kortet det i stället — en kö vid en stängd dörr är ingen prognos.
@@ -1463,6 +1506,27 @@ import './style.css';
     // Kortets knappar — activeVenue är modul-lokal, så inline-onclick går via dessa
     function vcGoThere() { if (!activeVenue || _touring) return; openDirections(); goOnMyWay(activeVenue.id); } // goOnMyWay stänger kortet
     function vcShare() { if (activeVenue) shareVenue(activeVenue.id); }
+    // Uppnådd belöning: helskärm att visa i kassan. Klockan går och kvällens datum står, så att personalen ser att det
+    // inte är en skärmbild från en annan kväll.
+    var _rewardClock = null;
+    function openReward() {
+      var rw = activeVenue && _rewards[activeVenue.id];
+      if (!rw || !(_myRewards[activeVenue.id] || {}).earned) return;
+      document.getElementById('rw-venue').textContent = activeVenue.name;
+      document.getElementById('rw-text').textContent = rw.reward;
+      // Kvällen börjar 06:00, som i my_rewards: 01:30 natten till lördag hör till fredagen.
+      document.getElementById('rw-night').textContent = 'Kvällen ' +
+        new Date(Date.now() - 6 * 3600 * 1000).toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
+      var tick = function() { document.getElementById('rw-clock').textContent = new Date().toLocaleTimeString('sv-SE'); };
+      tick();
+      clearInterval(_rewardClock);
+      _rewardClock = setInterval(tick, 1000);
+      document.getElementById('reward-view').hidden = false;
+    }
+    function closeReward() {
+      clearInterval(_rewardClock);
+      document.getElementById('reward-view').hidden = true;
+    }
     function vcToggleFavorite(event) {
       if (!activeVenue) return;
       toggleFavorite(event, activeVenue.id);
@@ -2695,10 +2759,14 @@ import './style.css';
           console.log('[QueueBar] loadReports: ' + allReports.length + ' Supabase-rapporter inladdade');
           if (testDataEnabled()) injectTestData();
           renderReports();
+          loadQueueLive(); // ritar om själv när de uppmätta köerna ändrats
+          loadRewards().then(refreshVenueCard);
           // Kortets "N på väg" och prognos använder antalen — rita om det när de har kommit, inte en pollning senare.
           loadOnMyWayCounts().then(function() { updateOnMyWayUI(); refreshVenueCard(); });
           loadVenueNotes().then(refreshVenueCard);
           loadCrowd().then(refreshVenueCard);
+          // Dörräknaren och kalibreringen ändrar minuterna: rita om listan och kortet när de har kommit.
+          Promise.all([loadDoorRates(), loadCalibration()]).then(function() { renderReports(); refreshVenueCard(); });
         }
       } catch(err) {
         if (seq !== _loadSeq) return;
@@ -2719,6 +2787,23 @@ import './style.css';
       if (res.error) { console.warn('[QueueBar] venue_notes:', res.error.message); return; }
       _venueNotes = {};
       (res.data || []).forEach(function(n) { _venueNotes[n.venue_id] = n; });
+    }
+
+    // Krogens dörräknare och ställenas kalibrering, som estimateWait läser (_doorRates, _calibration i modellen).
+    // Ett fel lämnar det förra värdet: modellen räknar då som utan dem.
+    async function loadDoorRates() {
+      if (!supabase) return;
+      var res = await supabase.rpc('door_rates');
+      if (res.error) { console.warn('[QueueBar] door_rates:', res.error.message); return; }
+      _doorRates = {};
+      (res.data || []).forEach(function(d) { _doorRates[d.venue_id] = { rate: Number(d.rate), n: Number(d.n) }; });
+    }
+    async function loadCalibration() {
+      if (!supabase) return;
+      var res = await supabase.rpc('venue_calibration_public');
+      if (res.error) { console.warn('[QueueBar] venue_calibration_public:', res.error.message); return; }
+      _calibration = {};
+      (res.data || []).forEach(function(c) { _calibration[c.venue_id] = Number(c.factor); });
     }
 
     // Publiken: könsfördelningen bland dem som rapporterat "Jag är inne" senaste timmen. Könet väljs frivilligt i Profil
@@ -2756,6 +2841,69 @@ import './style.css';
         if (res.error) console.warn('[QueueBar] crowd_add:', res.error.message);
       }, function(err) { console.warn('[QueueBar] crowd_add:', err); });
     }
+    // Uppmätta köer (queue_live, se docs/KOMATNING.md): telefoner med Köfrågor som stod i kön. Bara kända ställen, som
+    // rapporterna. Ritar om allt bara när något ändrats, annars en extra omritning vid varje pollning.
+    async function loadQueueLive() {
+      if (!supabase || testDataEnabled()) return; // testläget visar bara påhittade köer
+      var res = await supabase.rpc('queue_live');
+      if (res.error) { console.warn('[QueueBar] queue_live:', res.error.message); return; }
+      var next = {};
+      (res.data || []).forEach(function(q) {
+        if (getVenueById(q.venue_id)) next[q.venue_id] = { now_n: Number(q.now_n) || 0, wait_min: Number(q.wait_min) || 0 };
+      });
+      if (JSON.stringify(next) === JSON.stringify(_queueLive)) return;
+      _queueLive = next;
+      renderReports();
+    }
+
+    // Krogens belöning: "N kvällar med rapport vid stället → belöningen" (venue_rewards_public), och dina kvällar
+    // (my_rewards). Belöningstexten är krogens egen: escapeHtml när den ritas. Utan id har du inga kvällar att läsa.
+    var _rewards = {}, _myRewards = {};
+    async function loadRewards() {
+      if (!supabase) return;
+      var res = await supabase.rpc('venue_rewards_public');
+      if (res.error) { console.warn('[QueueBar] venue_rewards_public:', res.error.message); return; }
+      _rewards = {};
+      (res.data || []).forEach(function(r) { if (getVenueById(r.venue_id) && r.needed > 0 && r.reward) _rewards[r.venue_id] = r; });
+      if (!Object.keys(_rewards).length || !localStorage.getItem('qb_user_id')) { _myRewards = {}; return; }
+      var mine = await supabase.rpc('my_rewards', { p_user_id: getUserId() });
+      if (mine.error) { console.warn('[QueueBar] my_rewards:', mine.error.message); return; }
+      _myRewards = {};
+      (mine.data || []).forEach(function(r) { _myRewards[r.venue_id] = r; });
+    }
+
+    // "Dina rapporter visades N gånger senaste veckan" (my_impact). Vid start en toast när siffran vuxit sedan den
+    // senast visades (qb_impact_seen): den som rapporterar ska se att det gör nytta, men inte samma siffra två gånger.
+    var _impact = 0;
+    function impactText(n) { return 'Dina rapporter visades ' + n + (n === 1 ? ' gång' : ' gånger') + ' senaste veckan'; }
+    async function loadImpact(toast) {
+      if (!supabase || !localStorage.getItem('qb_user_id')) return;
+      var res = await supabase.rpc('my_impact', { p_user_id: getUserId() });
+      if (res.error) { console.warn('[QueueBar] my_impact:', res.error.message); return; }
+      _impact = Number(res.data) || 0;
+      var el = document.getElementById('pf-impact');
+      el.hidden = !_impact;
+      el.textContent = impactText(_impact);
+      if (toast && _impact > (Number(localStorage.getItem('qb_impact_seen')) || 0)) showToast(impactText(_impact));
+      try { localStorage.setItem('qb_impact_seen', String(_impact)); } catch(e) {}
+    }
+
+    // Kortet öppnat (venue_view): underlaget för my_impact. Högst en gång per ställe och 10 min från den här telefonen
+    // (qb_viewed), annars räknade fem tryck på samma kort som fem visningar. Aldrig i testläget eller rundturen.
+    var VIEW_KEY = 'qb_viewed', VIEW_GAP = 10 * 60 * 1000;
+    function sendVenueView(venueId) {
+      if (!supabase || testDataEnabled() || _touring) return;
+      var seen = {}, now = Date.now();
+      try { seen = JSON.parse(localStorage.getItem(VIEW_KEY) || '{}') || {}; } catch(e) {}
+      if (now - (seen[venueId] || 0) < VIEW_GAP) return;
+      Object.keys(seen).forEach(function(id) { if (now - seen[id] >= VIEW_GAP) delete seen[id]; });
+      seen[venueId] = now;
+      try { localStorage.setItem(VIEW_KEY, JSON.stringify(seen)); } catch(e) {}
+      supabase.rpc('venue_view', { p_venue: venueId }).then(function(res) {
+        if (res.error) console.warn('[QueueBar] venue_view:', res.error.message);
+      }, function() {});
+    }
+
     function setGender(g) {
       try { if (g) localStorage.setItem(GENDER_KEY, g); else localStorage.removeItem(GENDER_KEY); } catch(e) {}
       renderGenderUI();
@@ -3205,7 +3353,10 @@ import './style.css';
       return km !== null && km - Math.min(window._userPos.acc || 0, 100) / 1000 > 0.3;
     }
 
-    async function submitReport(venueId, venueName, peopleAhead) {
+    // opts.near: telefonen vet att du är vid stället (köfrågans notis, extra.near), även när appen startar kall utan
+    // position. opts.check: "Är kön kvar?" från en som går förbi: rapporten räknas, men ingen kö-session.
+    async function submitReport(venueId, venueName, peopleAhead, opts) {
+      opts = opts || {};
       if (!supabase) throw new Error('Supabase är inte tillgänglig');
       assertNotTestMode();
       var venue = getVenueById(venueId);
@@ -3213,8 +3364,9 @@ import './style.css';
       // Står du redan i kön här blir rapporten en del av samma session — med samma regler som bannern: ett sent "inne"
       // frågar först och uppföljningar kräver ≥4 min mellanrum och högst fyra stycken. Långt
       // ifrån, för tätt eller efter fyra uppföljningar blir det en vanlig ny rapport (med 20-minutersspärren).
+      var far = !opts.near && isFarFrom(venue);
       var s = getQueueSession();
-      if (s && s.venueId === venueId && !isFarFrom(venue)) {
+      if (s && s.venueId === venueId && !far && !opts.check) {
         var since = Date.now() - s.lastAt;
         if (peopleAhead === 0) {
           if (since > QS_STALE_GAP) {
@@ -3247,14 +3399,18 @@ import './style.css';
         people_ahead: peopleAhead, report_type: 'initial', queue_session: newQueueSessionId(),
         expires_at: new Date(now.getTime() + 45 * 60 * 1000).toISOString(),
         // Utan position vet vi inte (null, räknas som på plats); långt ifrån väger bara när ingen på plats rapporterat.
-        near_venue: window._userPos ? !isFarFrom(venue) : null
+        near_venue: opts.near ? true : window._userPos ? !far : null
       };
       await insertReport(insertObj);
       // Den som rapporterar vid stället är framme: "På väg" är över, och en kö-session startar om det finns en kö att stå
       // i. Långt ifrån (vidarebefordrat sms, gissning) räknas rapporten, men ingen "I kön" och ingen ändring av "På väg"
       // — annars blev någon hemma en mätpunkt för dörrens takt.
-      if (!isFarFrom(venue)) {
+      if (opts.check) {
+        if (IS_NATIVE_APP) QueueDetect.skip({ venueId: venueId }).catch(function() {});
+      } else if (!far) {
         if (_onMyWay) cancelOnMyWay();
+        // Ingen köfråga om ett rapporterat ställe. Svar på köfrågan (near) skippar inte: då pågår telefonens mätning.
+        if (IS_NATIVE_APP && !opts.near) QueueDetect.skip({ venueId: venueId }).catch(function() {});
         if (peopleAhead > 0) startQueueSession({ id: insertObj.queue_session, venueId: venueId, venueName: venueName, ahead: peopleAhead, at: now.getTime() });
         else endQueueSession(); // en gammal kö på ett annat ställe står man inte längre i
       }
@@ -3295,6 +3451,9 @@ import './style.css';
       var s = { id: r.id, venueId: r.venueId, venueName: r.venueName, startedAt: r.at, lastAhead: r.ahead, lastAt: r.at, followups: 0 };
       try { localStorage.setItem(QS_KEY, JSON.stringify(s)); } catch(e) {}
       scheduleQueueReminder(s);
+      // Köklockan på låsskärmen (iOS 16.1+; äldre avvisar, och då finns bara bannern).
+      if (IS_NATIVE_APP) LiveQueue.start({ sessionId: s.id, venueId: s.venueId, venueName: s.venueName, startedAt: s.startedAt,
+        aheadLabel: aheadBucket(r.ahead).label + ' framför' }).catch(function() {});
       updateOnMyWayUI();
     }
 
@@ -3302,6 +3461,7 @@ import './style.css';
       try { localStorage.removeItem(QS_KEY); } catch(e) {}
       _qsAskWhen = false; _qsAskLeave = false;
       scheduleQueueReminder(null);
+      if (IS_NATIVE_APP) LiveQueue.end().catch(function() {});
       updateOnMyWayUI();
     }
 
@@ -3319,7 +3479,157 @@ import './style.css';
           body: 'Hur många är framför dig nu?', schedule: { at: new Date(s.lastAt + 5 * 60 * 1000) } }] });
       }).catch(function(err) { console.warn('[QueueBar] påminnelse:', err); });
     }
-    if (IS_NATIVE_APP) LocalNotifications.addListener('localNotificationActionPerformed', function() { queueSessionUpdate(); });
+
+    // ── Köfrågan (iOS): "Står du i kön på X?" ────────────────────────────────
+    // Telefonen (ios/App/App/QueueDetect.swift) märker när du står nästan stilla vid ett ställes dörr i 5 min,
+    // fredag–lördag 21–03, frågar med en notis och mäter hur länge du står kvar (docs/KOMATNING.md). Bara iOS-appen,
+    // bara påslaget i Profil (källan till på/av är telefonen, QueueDetect.status). Knapparna är rapportens intervall;
+    // svaret blir en vanlig rapport (quickPickAhead) och talar om för telefonen vilket ställe kön gällde (answer).
+    var QUEUE_ASK_TYPE = 'QUEUE_ASK', QUEUE_CHECK_TYPE = 'QUEUE_CHECK';
+    function startQueueDetect() {
+      var ask = AHEAD_BUCKETS.filter(function(b) { return b.mid > 0; })
+        .map(function(b) { return { id: 'ahead-' + b.mid, title: b.label + ' framför mig', foreground: true }; })
+        .concat([{ id: 'guest', title: 'Gästlista' }, { id: 'no', title: 'Står inte i kö' }]);
+      var check = AHEAD_BUCKETS.filter(function(b) { return b.mid < 60; })
+        .map(function(b) { return { id: 'check-' + b.mid, title: b.mid ? b.label + ' i kö' : 'Ingen kö', foreground: true }; });
+      // Dörren där OpenStreetMap har en (venue-geo.json), annars ställets punkt.
+      var venues = VENUES.map(function(v) {
+        var o = { id: v.id, name: v.name, lat: v.lat, lng: v.lng };
+        if (VENUE_GEO.doors[v.id]) o.door = VENUE_GEO.doors[v.id];
+        return o;
+      });
+      // Krogarnas sändare. Utan dem slutar mätningen på de andra signalerna, så ett fel stoppar inte påslaget.
+      var beacons = !supabase ? Promise.resolve([]) : supabase.rpc('venue_beacons_public').then(function(res) {
+        return (res.data || []).filter(function(b) { return getVenueById(b.venue_id); })
+          .map(function(b) { return { venueId: b.venue_id, uuid: b.uuid, major: b.major, minor: b.minor }; });
+      }, function() { return []; });
+      // registerActionTypes ersätter alla kategorier; telefonen lägger till sina QUEUE_PICK:… efteråt.
+      return LocalNotifications.registerActionTypes({ types: [{ id: QUEUE_ASK_TYPE, actions: ask }, { id: QUEUE_CHECK_TYPE, actions: check }] })
+        .then(function() { return beacons; })
+        .then(function(b) {
+          return QueueDetect.enable({ venues: venues, exclude: VENUE_GEO.exclude, beacons: b, api: { url: SUPABASE_URL, key: SUPABASE_KEY } });
+        });
+    }
+    // Vid varje start: ställena, dörrarna och sändarna kan ha ändrats.
+    if (IS_NATIVE_APP) QueueDetect.status().then(function(s) { if (s.enabled) return startQueueDetect(); })
+      .catch(function(err) { console.warn('[QueueBar] köfrågan:', err); });
+
+    function renderQueueDetectUI() {
+      if (!IS_NATIVE_APP) return;
+      QueueDetect.status().then(function(s) {
+        document.getElementById('pf-qd').hidden = false;
+        // Utan Rörelse och träning gissar telefonen "kom gående" ur GPS:en, och det missar fler köer.
+        document.getElementById('pf-qd-sub').textContent = (s.enabled
+          ? 'På · fre–lör 21–03 · tryck för att stänga av' : 'Av · tryck för att slå på') +
+          (s.motion === 'denied' ? ' · Rörelse och träning är av för Qbar i Inställningar, så fler köer missas' : '');
+      }, function() {});
+    }
+
+    async function toggleQueueDetect() {
+      try {
+        if ((await QueueDetect.status()).enabled) {
+          await QueueDetect.disable();
+        } else if ((await LocalNotifications.requestPermissions()).display !== 'granted') {
+          showToast('Tillåt notiser för Qbar i telefonens inställningar först.');
+        } else if (!(await startQueueDetect()).enabled) {
+          showToast('Köfrågor kräver Plats: Alltid för Qbar i telefonens inställningar.');
+        }
+      } catch (err) {
+        console.warn('[QueueBar] köfrågan:', err);
+        showToast('Det gick inte att ändra köfrågor. Försök igen.');
+      }
+      renderQueueDetectUI();
+    }
+
+    // Vid rätt tillfälle, en gång: efter en lyckad rapport i appen har man just gjort det köfrågan gör åt en (qb_qd_prompted).
+    function maybeAskQueueDetect() {
+      if (!IS_NATIVE_APP || localStorage.getItem('qb_qd_prompted')) return;
+      QueueDetect.status().then(function(s) {
+        if (!s.enabled) document.getElementById('qd-prompt').style.display = 'flex';
+      }, function() {});
+    }
+    function answerQueueDetectPrompt(on) {
+      try { localStorage.setItem('qb_qd_prompted', '1'); } catch(e) {}
+      document.getElementById('qd-prompt').style.display = 'none';
+      if (on) toggleQueueDetect();
+    }
+
+    // Vad ett tryck på köfrågans notiser betyder: { venueId, dwellId, ahead?, answer?, open?, check?, choose? } eller null.
+    // Bara kända knappar och intervall; ett valt ställe måste vara en av kandidaterna. Att stället finns kollar anroparen.
+    function queueNoticeAction(typeId, extra, actionId) {
+      var x = extra || {}, m;
+      if (typeId === QUEUE_ASK_TYPE) {
+        if (actionId === 'tap') return { venueId: x.venueId, dwellId: x.dwellId, open: true };
+        if ((m = /^ahead-(5|17|37|60)$/.exec(actionId))) return { venueId: x.venueId, dwellId: x.dwellId, ahead: Number(m[1]) };
+        if (actionId === 'guest' || actionId === 'no') return { venueId: x.venueId, dwellId: x.dwellId, answer: actionId };
+        return null;
+      }
+      if (/^QUEUE_PICK:/.test(typeId || '')) {
+        var c = Array.isArray(x.candidates) ? x.candidates : [];
+        if (actionId === 'tap') return { dwellId: x.dwellId, choose: c };
+        if ((m = /^pick-(.+)$/.exec(actionId)) && c.indexOf(m[1]) >= 0) return { venueId: m[1], dwellId: x.dwellId, open: true };
+        if (actionId === 'no') return { venueId: c[0], dwellId: x.dwellId, answer: 'no' };
+        return null;
+      }
+      if (typeId === QUEUE_CHECK_TYPE) {
+        if (actionId === 'tap') return { venueId: x.venueId, open: true, check: true };
+        if ((m = /^check-(0|5|17|37)$/.exec(actionId))) return { venueId: x.venueId, ahead: Number(m[1]), check: true };
+        return null;
+      }
+      return null;
+    }
+
+    // Talar om för telefonen vad kön var: 'ahead' (svarade med antal), 'guest' (gästlista), 'no' (står inte i kö).
+    function queueDetectAnswer(dwellId, venueId, kind) {
+      if (!dwellId || testDataEnabled()) return; // testläget skickar ingenting
+      QueueDetect.answer({ dwellId: dwellId, venueId: venueId, kind: kind }).catch(function(err) { console.warn('[QueueBar] köfrågan:', err); });
+    }
+
+    // Notisen säger att telefonen är vid stället (extra.near): rapporten sparas med near_venue, även när appen startar
+    // kall utan position. "Är kön kvar?" (check) startar ingen kö-session.
+    function onQueueNotice(a) {
+      if (a.choose) return showQueuePick(a.choose, a.dwellId);
+      var v = getVenueById(a.venueId);
+      if (!v) return;
+      if (a.answer) return queueDetectAnswer(a.dwellId, v.id, a.answer);
+      var opts = { near: true, check: !!a.check, dwellId: a.dwellId };
+      if (a.open) return openQuickReport(v.id, 'initial', opts);
+      qrVenue = v;
+      qrMode = 'initial';
+      qrOpts = opts;
+      quickPickAhead(a.ahead);
+    }
+
+    // Flera ställen nära (QUEUE_PICK) och man tryckte på själva notisen: välj stället, sedan snabbarket.
+    var _queuePick = null;
+    function showQueuePick(candidates, dwellId) {
+      var list = candidates.filter(getVenueById);
+      if (!list.length) return;
+      _queuePick = { dwellId: dwellId, candidates: list };
+      var m = document.getElementById('qd-pick');
+      m.querySelector('.gq-options').innerHTML = list.map(function(id, i) {
+        return '<button class="fbtn" onclick="pickQueueVenue(' + i + ')">' + escapeHtml(getVenueById(id).name) + '</button>';
+      }).join('') + '<button class="fbtn" onclick="pickQueueVenue(-1)">Står inte i kö</button>';
+      m.style.display = 'flex';
+      m.querySelector('.fbtn').focus({ preventScroll: true });
+    }
+    // i: kandidatens plats, -1 "Står inte i kö", inget: stäng utan svar.
+    function pickQueueVenue(i) {
+      var p = _queuePick;
+      _queuePick = null;
+      document.getElementById('qd-pick').style.display = 'none';
+      if (!p || i == null) return;
+      if (i < 0) return queueDetectAnswer(p.dwellId, p.candidates[0], 'no');
+      openQuickReport(p.candidates[i], 'initial', { near: true, dwellId: p.dwellId });
+    }
+
+    if (IS_NATIVE_APP) LocalNotifications.addListener('localNotificationActionPerformed', function(e) {
+      var n = (e && e.notification) || {};
+      var a = queueNoticeAction(n.actionTypeId, n.extra, e.actionId);
+      if (a) return onQueueNotice(a);
+      if (/^QUEUE_/.test(n.actionTypeId || '')) return; // bortsvept, eller en knapp vi inte känner
+      queueSessionUpdate();
+    });
 
     async function submitSessionReport(type, peopleAhead) {
       var s = getQueueSession();
@@ -3358,6 +3668,7 @@ import './style.css';
       s.lastAhead = peopleAhead; s.lastAt = res.at; s.followups++;
       try { localStorage.setItem(QS_KEY, JSON.stringify(s)); } catch(e) {}
       scheduleQueueReminder(s);
+      if (IS_NATIVE_APP) LiveQueue.update({ aheadLabel: aheadBucket(peopleAhead).label + ' framför' }).catch(function() {});
       updateOnMyWayUI();
       loadReports();
     }
@@ -3373,6 +3684,7 @@ import './style.css';
     async function recordEntered(s) {
       var res = await submitSessionReport('entered', 0);
       sendCrowd(s);
+      if (IS_NATIVE_APP) QueueDetect.entered({ venueId: s.venueId }).catch(function() {}); // telefonens mätning slutar: inne
       endQueueSession();
       loadReports();
       return Math.max(1, Math.round((res.at - s.startedAt) / 60000));
@@ -3755,8 +4067,17 @@ import './style.css';
     // inte öppnar det igen.
     var _venueFromUrl = new URLSearchParams(location.search).get('venue');
     if (_venueFromUrl) history.replaceState(null, '', location.pathname);
-    loadReports().then(function() { if (_venueFromUrl) openVenueFromNotification(_venueFromUrl); })
-      .then(loadHistoricalPatterns).then(loadHistoricalRates);
+    // QR-skylten och NFC-brickan (/ko/<id>, /inne/<id>) öppnar webben på sin egen adress; adressen blir "/" så att en
+    // omladdning inte rapporterar en gång till.
+    var _linkFromUrl = parseQueueLink(location.pathname);
+    if (_linkFromUrl) history.replaceState(null, '', '/');
+    loadReports().then(function() {
+      if (_venueFromUrl) openVenueFromNotification(_venueFromUrl);
+      openQueueLink(_linkFromUrl);
+      loadImpact(true);
+    }).then(loadHistoricalPatterns).then(loadHistoricalRates);
+    // Appen: qbar://… från köklockan och universella länkar (QR, NFC) när appen finns i telefonen.
+    if (IS_NATIVE_APP) App.addListener('appUrlOpen', function(e) { openQueueLink(parseQueueLink(e && e.url)); });
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').then(syncPushFavorites)
         .catch(function(err) { console.warn('[QueueBar] service worker:', err); });
@@ -3929,12 +4250,30 @@ import './style.css';
       openVenueCard(v, 'notis');
     }
 
+    // ── Länkar: QR-skylten vid kön, NFC-brickan vid dörren och köklockans knappar ──
+    // "/ko/<id>" och "qbar://ko/<id>" (även med https://värd framför), "/inne/<id>", "qbar://gav-upp/<id>" →
+    // { action, venueId }, annars null. Att stället finns kollar openQueueLink.
+    function parseQueueLink(url) {
+      var m = /^(?:qbar:\/\/|(?:https?:\/\/[^\/?#]+)?\/)(ko|inne|gav-upp)\/([\w-]+)\/?(?:[?#].*)?$/.exec(url || '');
+      return m ? { action: m[1], venueId: m[2] } : null;
+    }
+    // ko: snabbrapporten (står du redan i kön där blir den en uppföljning, submitReport). inne/gav-upp: avslutar kön du står
+    // i på stället; utan kö där öppnar "inne" ställets kort (brickan sitter vid dörren) och "gav-upp" gör ingenting.
+    function openQueueLink(link) {
+      var v = link && getVenueById(link.venueId);
+      if (!v) return;
+      var s = getQueueSession(), here = !!s && s.venueId === v.id;
+      if (link.action === 'ko') openQuickReport(v.id);
+      else if (here) { if (link.action === 'inne') queueSessionEntered(); else queueSessionLeave('left'); }
+      else if (link.action === 'inne') openVenueFromNotification(v.id);
+    }
+
     // ── Consent ──────────────────────────────────────────────────────────────
     function checkConsent() {
       if (!localStorage.getItem('qb_consent')) {
         document.getElementById('consent-modal').style.display = 'flex';
         document.querySelector('#consent-modal .consent-accept').focus({ preventScroll: true });
-      } else if (!localStorage.getItem('qb_tour_done') && !_venueFromUrl) {
+      } else if (!localStorage.getItem('qb_tour_done') && !_venueFromUrl && !_linkFromUrl) {
         afterSplash(startTour); // avbruten rundtur (omladdning mitt i) börjar om, i stället för att aldrig komma tillbaka
       }
     }
@@ -3943,7 +4282,7 @@ import './style.css';
       document.getElementById('consent-modal').style.display = 'none';
       // Efter "Radera min data" laddas appen om med samtycket först: bekräftelsen syns när rutan är borta.
       try { if (sessionStorage.getItem('qb_deleted')) { sessionStorage.removeItem('qb_deleted'); showToast('Din data är raderad.'); } } catch (e) {}
-      if (!localStorage.getItem('qb_tour_done') && !_venueFromUrl) afterSplash(startTour); // en delad länk visar stället först
+      if (!localStorage.getItem('qb_tour_done') && !_venueFromUrl && !_linkFromUrl) afterSplash(startTour); // en delad länk visar stället först
     }
 
     // ── Rundtur, första gången ───────────────────────────────────────────────
@@ -4215,6 +4554,8 @@ import './style.css';
         return;
       }
       scheduleQueueReminder(null); // avboka påminnelsen om kön, annars kommer den efter raderingen
+      if (IS_NATIVE_APP) QueueDetect.disable().catch(function() {}); // köfrågan: av, och ställena och kvällens lista bort
+      if (IS_NATIVE_APP) LiveQueue.end().catch(function() {}); // köklockan på låsskärmen hör till kön som raderas
       localStorage.clear();
       try { sessionStorage.setItem('qb_deleted', '1'); } catch (e) {} // bekräftelsen visas efter omladdningen
       location.reload();
@@ -4562,7 +4903,10 @@ import './style.css';
 
       // Hero number: samma text som pillen, kortet och Live (venueWaitText).
       var heroText, heroColor;
-      if (!hasData) {
+      var measuredOnly = !hasData && !closed && measuredWaitText(venue.id); // bara telefonernas kömätning (queue_live)
+      if (measuredOnly) {
+        heroText = venueWaitText(venue.id); heroColor = getStatusColor(status);
+      } else if (!hasData) {
         heroText = closed ? 'Stängt' : '–'; heroColor = '#85858A';
       } else {
         heroText = venueWaitText(venue.id); // samma ord som kortet, kartan och Live ("Ingen kö", inte "Fri")
@@ -4610,7 +4954,7 @@ import './style.css';
             // på varje rad blev en vägg av samma mening. Ett historiskt mönster ("Brukar vara …") får stå kvar.
             // Stängt hela kvällen: "Stängt" till höger räcker, "Stängt Stängt" sa samma sak två gånger.
             // Avskiljaren bara mellan två delar: ensam inledde den raden med en lös punkt ("· Stänger 00:00").
-            [closed ? (closingTonight(venue) ? '<span class="erow-empty-cta">' + closedText(venue) + '</span>' : '') : patHtml,
+            [closed ? (closingTonight(venue) ? '<span class="erow-empty-cta">' + closedText(venue) + '</span>' : '') : measuredOnly ? '<span>Uppmätt kö</span>' : patHtml,
               closingSoonHtml.replace('<span class="erow-tertiary-sep">·</span>', '')]
               .filter(Boolean).join('<span class="erow-tertiary-sep">·</span>') +
           '</div>';
@@ -5334,6 +5678,7 @@ import './style.css';
           if (dest === 'explore') flashVenueRow(rv.id);
           if (dest === 'home' && map) map.flyTo({ center: [rv.lng, rv.lat], zoom: Math.max(15, map.getZoom()), duration: _reduceMotion ? 0 : 800 });
           maybeShowInstallPrompt(); // efter tacket, inte över det
+          maybeAskQueueDetect();
         }, 2800);
       } catch(err) { if (!holdReport(err, rv.id, rv.name, peopleAhead)) showToast(reportErrorText(err)); }
       finally { _reportSending = false; }
@@ -5342,13 +5687,16 @@ import './style.css';
     // ── Snabbrapport (ark från "På väg"-bannern och kö-sessionens "Uppdatera") ──
     var qrVenue = null;
     var qrMode = 'initial';
+    var qrOpts = {}; // submitReport-flaggorna från köfrågans notis (near, check) och mätningens id (dwellId)
 
-    function openQuickReport(venueId, mode) {
+    function openQuickReport(venueId, mode, opts) {
       qrVenue = getVenueById(venueId);
       if (!qrVenue) return;
       qrMode = mode === 'followup' ? 'followup' : 'initial';
+      qrOpts = opts || {};
       document.getElementById('qr-vname').textContent = qrVenue.name;
-      document.getElementById('qr-question').textContent = qrMode === 'followup' ? 'Hur många är framför dig nu?' : 'Hur många står framför dig?';
+      document.getElementById('qr-question').textContent = qrMode === 'followup' ? 'Hur många är framför dig nu?'
+        : qrOpts.check ? 'Hur många står i kön nu?' : 'Hur många står framför dig?';
       document.getElementById('qr-overlay').style.display = 'block';
       var sheet = document.getElementById('qr-sheet');
       sheet.style.display = 'block';
@@ -5364,6 +5712,7 @@ import './style.css';
         sheet.classList.remove('visible');
         sheet.style.animation = '';
         qrVenue = null;
+        qrOpts = {};
       }, 200);
     }
 
@@ -5371,12 +5720,16 @@ import './style.css';
       if (!qrVenue || _reportSending) return;
       var v = qrVenue;
       var mode = qrMode;
+      var opts = qrOpts;
       closeQuickReport();
+      // Svaret till telefonen gäller även om rapporten inte går fram (spärren, nätet): stället och kön är ändå kända.
+      if (opts.dwellId) queueDetectAnswer(opts.dwellId, v.id, peopleAhead ? 'ahead' : 'no');
       _reportSending = true;
       try {
         if (mode === 'followup') { await submitQueueFollowup(peopleAhead); return; }
-        await submitReport(v.id, v.name, peopleAhead);
+        await submitReport(v.id, v.name, peopleAhead, opts);
         maybeShowInstallPrompt();
+        maybeAskQueueDetect();
         flashVenueRow(v.id);
         showToast('Rapport skickad.');
       } catch(e) {
@@ -5516,12 +5869,14 @@ Object.assign(window, {
   acceptConsent,
   acceptInstall,
   answerGender,
+  answerQueueDetectPrompt,
   backToRs1,
   cancelOnMyWay,
   clearListFilters,
   clearMapSearch,
   clearRecent,
   closeQuickReport,
+  closeReward,
   closeVenueCard,
   confirmDelete,
   debouncedFilterExplore,
@@ -5544,7 +5899,9 @@ Object.assign(window, {
   onRecentKey,
   openDirections,
   openVenueCard,
+  openReward,
   pickAhead,
+  pickQueueVenue,
   pickRV,
   pickRecent,
   qbCalibration,
@@ -5564,6 +5921,7 @@ Object.assign(window, {
   showScreen,
   toggleLiveVenue,
   togglePushNotifications,
+  toggleQueueDetect,
   toggleFavOnly,
   toggleOpenNow,
   toggleSortNear,

@@ -24,7 +24,7 @@
 <main>
   <a class="back" href="/">← Till Qbar</a>
   <h1>Integritet och villkor</h1>
-  <p class="meta">Gäller från 9 december 2026. Frågor: <a href="mailto:qbar.info1@gmail.com">qbar.info1@gmail.com</a></p>
+  <p class="meta">Gäller från 15 december 2026. Frågor: <a href="mailto:qbar.info1@gmail.com">qbar.info1@gmail.com</a></p>
 
   <h2>Vem som ansvarar</h2>
   <p>Personuppgiftsansvarig för Qbar är Fais Useng, Bandhagen (privatperson). Kontakt:
@@ -59,31 +59,62 @@
     <li><b>Notiser, om du slår på dem:</b> telefonens notisadress, de nycklar notisen krypteras med, dina favoriter och
       ställena där du valt "Säg till när kön är kort". Listorna sparas på servern med notisadressen. Tas bort när du
       stänger av notiserna.</li>
-    <li><b>Skydd mot falska rapporter:</b> när du rapporterar en kö, trycker "Jag ska dit" eller slår på notiser sparas
-      en kod gjord av din IP-adress och en hemlig nyckel (inte adressen själv) i en timme, så att samma nät inte kan göra
-      fler än 50 sådana i timmen. Med varje kö-rapport sparas också en kort nätkod, gjord av samma kod och datumet och
+    <li><b>Skydd mot falska rapporter:</b> när du rapporterar en kö, trycker "Jag ska dit", slår på notiser, öppnar ett
+      ställes kort eller telefonen skickar en kömätning sparas en kod gjord av din IP-adress och en hemlig nyckel (inte
+      adressen själv) i en timme, så att samma nät inte kan göra hur många sådana som helst. Med varje kö-rapport och
+      kömätning sparas också en kort nätkod, gjord av samma kod och datumet och
       utbytt varje natt, så att flera rapporter från samma nät räknas som en person. Andra kan läsa nätkoden, men inte
       räkna tillbaka den till din IP-adress.</li>
+    <li><b>Kömätningar, bara om du slagit på Köfrågor (iOS-appen):</b> när telefonen märker att du köar skickar den en
+      mätning med en slumpad kod för just den kön (inte för dig eller telefonen), vilket ställe det kan vara (högst tre
+      som ligger tätt), när du började stå i kön (till minuten), om du svarade på frågan och, när kön är slut, hur många
+      minuter den tog och om du kom in eller gick därifrån. Ingen position, inget id. Nätkoden tas bort efter ett dygn;
+      därefter går mätningen inte att koppla till dig, och den sparas för att räkna hur länge köer brukar ta. Andra ser
+      bara summor: hur många som står i kö och hur lång tid kön tar, och först när minst tre olika nät mätt samma ställe.</li>
+    <li><b>Äkthetskontroll (iOS-appen, med Köfrågor):</b> för att stoppa påhittade mätningar intygar Apple att mätningen
+      kommer från den riktiga Qbar-appen (App Attest). Vi sparar då en nyckel som telefonen skapat för Qbar, en räknare och
+      när den senast användes; den raderas efter 90 dagar utan användning. Nyckeln sparas inte med dina mätningar eller
+      rapporter.</li>
+    <li><b>Visningar:</b> när du öppnar ett ställes kort sparas stället och tiden, utan id, i 30 dagar. Det används för
+      att kunna visa hur många som såg en kö du rapporterade ("Dina rapporter visades …").</li>
   </ul>
 
   <h2>Det ställen med avtal ser</h2>
   <p>Ett ställe med avtal loggar in på en egen sida och ser sammanställd statistik om sin egen kö: väntetiden just nu,
   hur många kömätningar som kommit i kväll, hur många som är på väg (först från tre personer), hur kön rört sig under
-  kvällen och snittet per veckodag och timme. Siffrorna räknas i databasen och lämnar den bara sammanställda. Stället ser
-  aldrig enskilda rapporter, vem som rapporterat, id:n eller andra ställens siffror. Stället kan också skriva en egen rad
-  om insläpp, gästlista och kvällen; den visas som "Från stället" och påverkar aldrig väntetiden.</p>
+  kvällen, snittet per veckodag och timme och, från telefonernas kömätningar, hur många som står i kö nu, typisk kötid
+  och andelen som kom in. Siffrorna räknas i databasen och lämnar den bara sammanställda. Stället ser
+  aldrig enskilda rapporter eller mätningar, vem som rapporterat, id:n eller andra ställens siffror. Stället kan också
+  skriva en egen rad om insläpp, gästlista och kvällen; den visas som "Från stället" och påverkar aldrig väntetiden.
+  Stället kan räkna sina insläpp med en dörräknare; den takten vägs in i väntetiden, men kan bara flytta den inom
+  hälften till dubbla takten utan räknaren, så att stället inte kan styra sin egen kö. Stället kan också erbjuda en
+  belöning till den som rapporterat vid stället ett antal kvällar; din app räknar det ur dina egna rapporter och stället
+  ser aldrig vem som fått den förrän du visar den i dörren.</p>
 
   <h2>Det som bara finns på telefonen</h2>
   <p>Ditt id, ditt val av kön, dina favoriter och "Säg till när kön är kort" (utom kopian för notiser), dina senaste sökningar, kartläge, en pågående kö, "på väg" och en rapport som väntar på
   täckning (högst 3 minuter). Din exakta position används för avstånd, gångtid och för att avgöra om du är vid stället.
   Själva positionen skickas aldrig; till servern går bara om du var vid stället (ja/nej) och, med "Jag ska dit", beräknad
   ankomsttid.</p>
+  <p><b>Köfrågor och kömätning, bara om du slår på dem under Profil (iOS-appen):</b> fredag och lördag 21–03 använder
+  Qbar din position även när appen är stängd, för att märka när du står nästan stilla inom 40 meter från ett ställes dörr
+  i fem minuter efter att ha kommit gående. Då frågar en notis om kön (högst två gånger per kväll), och telefonen mäter
+  hur länge kön tar tills du kommer in eller går därifrån (högst en timme). För att se om du kom gående och när du går in
+  använder telefonen också stegräknaren och lufttrycket (Rörelse och träning), och en Bluetooth-sändare vid dörren om
+  stället har en. Positionen, stegen och lufttrycket lämnar aldrig telefonen och ingen rutt sparas. Till servern går bara
+  kömätningen (se ovan), också om du inte svarar; svarar du "Står inte i kö" raderas den. För att kunna väcka appen
+  bevakar iOS de 15 ställena närmast dig hela tiden, men utanför fredag och lördag 21–03 gör Qbar ingenting med det.
+  Telefonen sparar vilka ställen du fått frågan om i kväll, ställen där den mätt flera kvällar (så att personal och
+  grannar inte får frågan) och mätningar som väntar på nät (högst 6 timmar). Stäng av under Profil eller genom att ändra
+  Plats för Qbar i telefonens inställningar; då raderas allt det från telefonen.</p>
 
   <h2>Varför vi får spara det (rättslig grund)</h2>
   <ul>
-    <li>Rapporter, "Jag ska dit" och skyddet mot falska rapporter: berättigat intresse (GDPR art. 6.1 f), att kunna visa
-      köer som stämmer och hålla dem fria från fusk.</li>
+    <li>Rapporter, "Jag ska dit", visningar och skyddet mot falska rapporter (också äkthetskontrollen): berättigat
+      intresse (GDPR art. 6.1 f), att kunna visa köer som stämmer och hålla dem fria från fusk.</li>
     <li>Notiser: ditt samtycke (art. 6.1 a). Du drar tillbaka det genom att stänga av notiserna.</li>
+    <li>Köfrågor och kömätningar: ditt samtycke (art. 6.1 a), som du ger när du slår på dem och drar tillbaka genom att
+      stänga av dem.</li>
     <li>Publiken: ditt uttryckliga samtycke (art. 6.1 a och 9.2 a), som du ger genom att välja kön under Profil och drar
       tillbaka med "Vill inte säga".</li>
   </ul>
@@ -95,6 +126,9 @@
     <li>Publiken: en timme.</li>
     <li>Notisadress, favoriter och "Säg till när kön är kort" för notiser: tills du stänger av notiserna eller raderar din data.</li>
     <li>Koden av din IP-adress (skydd mot falska rapporter): en timme.</li>
+    <li>Kömätningar: nätkoden ett dygn; själva mätningen sparas, eftersom den därefter inte går att koppla till någon.</li>
+    <li>Visningar: 30 dagar.</li>
+    <li>Äkthetskontrollens nyckel: 90 dagar efter att den senast användes.</li>
   </ul>
 
   <h2>Tjänster vi använder</h2>
@@ -106,6 +140,8 @@
       Id:t är inte kopplat till dina rapporter.</li>
     <li><b>Google Maps</b>, bara när du trycker på Vägbeskrivning eller Jag ska dit: får ställets namn och adress som mål.</li>
     <li><b>Apple eller Google</b>, bara med notiser på: levererar notisen till telefonen.</li>
+    <li><b>Apple</b>, bara med Köfrågor på i iOS-appen: intygar att mätningar kommer från den riktiga Qbar-appen (App
+      Attest). Apple får veta att appen på din telefon ber om intyget, inget om dina köer.</li>
   </ul>
   <p>Databasen ligger i Stockholm. Vercel och Mapbox är amerikanska företag, så din IP-adress (och Mapbox slumpade id)
   kan behandlas i USA. Båda är anslutna till EU–US Data Privacy Framework, som EU-kommissionen har beslutat ger en adekvat

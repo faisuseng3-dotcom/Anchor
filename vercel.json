@@ -2,9 +2,17 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/krog", "destination": "/krog.html" }
+    { "source": "/krog", "destination": "/krog.html" },
+    { "source": "/ko/:id", "destination": "/index.html" },
+    { "source": "/inne/:id", "destination": "/index.html" }
   ],
   "headers": [
+    {
+      "source": "/.well-known/apple-app-site-association",
+      "headers": [
+        { "key": "Content-Type", "value": "application/json" }
+      ]
+    },
     {
       "source": "/assets/(.*)",
       "headers": [

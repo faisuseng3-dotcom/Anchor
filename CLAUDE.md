@@ -23,25 +23,68 @@ Produktion: `qbar-app.vercel.app` (adressen som delas). `anchor-queuebar.vercel.
 gamla länkar, krogsidans inloggning (Supabase Redirect URLs) och användarnas sparade data (localStorage gäller per
 adress). Använd **aldrig** en Vercel-URL med slumpkod i mitten — de är frysta ögonblicksbilder.
 
-## Teknisk stack (verifierad 2026-10-18)
+## Läget 2026-12-10: var koden finns, funktioner och system
+
+**Aktuell kod = branchen `frontman-latest` i `~/Desktop/fm-wt`.** Den andra utcheckningen,
+`~/Desktop/anchormyfinances1/Anchor` (branch `main`), står kvar i oktober och har en gammal CLAUDE.md om "QueueBar, 28
+barer". `origin/main` är bygge 8 (2026-12-02). Läser du något som säger 28 ställen, Expo eller "ingen iOS-app" är det
+den gamla koden. Pusha inte till `main` för att "uppdatera" den: Xcode Cloud bygger vid varje push dit (`store/APP_STORE.md`).
+
+**Plattformar:** webben (`qbar-app.vercel.app`) och iOS-appen (Capacitor, `se.qbar.app`), samma bygge. Senaste iOS-bygge
+**1.0 (11)** i TestFlight 2026-12-09, inte inskickat till App Review. Krogarnas egen sida är `krog.html`.
+
+**Skärmar** (menyn nertill: Karta · Lista · Rapportera · Live, Profil via knappen på kartan):
+
+| Skärm | Vad den gör |
+|---|---|
+| Karta | Mapbox 3D (Natt/Ljus/Satellit), ikoner utzoomat och pillar med väntetid inzoomat, "Bäst nu"-kortet, områdesknappar, Barer/Klubbar, Öppet nu, sök med områden och platser, vridning med kompass, din position |
+| Lista | Alla synliga ställen sorterade efter färskhet och kö, färskhetsraden, filter (status, typ, Öppet nu, Mina ställen, Närmast) |
+| Venue-kapseln | Växer ur pillen på kartan, fälls ut under raden i Lista/Live: väntetid, underlag, öppettider, "N på väg", "N kom inte in", prognos, köstart, publik, "Från stället ✓", Rapportera/Jag ska dit/Vägbeskrivning/Dela/☆/🔔 |
+| Rapportera | Tre steg: ställe → antal framför (1–9, 10–24, 25–49, 50+, Ingen kö) → tack; startar en kö-session med uppföljningar, "Jag är inne", "Kom inte in", "Gav upp" |
+| Live | Realtidsflöde av rapporter |
+| Profil | Notiser, Publik (kön, frivilligt), Ångra senaste rapport, Radera min data, "Så funkar Qbar" (rundturen), integritet, dolt testläge |
+
+**System:**
+
+- **Väntetidsmodellen** (`estimateWait` → `venueWaitText`): median av rapporternas intervall, dörrtakt ur kö-sessioner
+  (kvällen → historik samma veckodag → `venue.pace`), minuter bara med ≥3 överens **och** mätt takt, annars antalet.
+  Finns också i SQL (`qbar_*`) för notiserna och krogsidan; `tests/krog.test.js` larmar om de glider isär
+- **Supabase:** `reports` (aktiva 45 min för anon, RLS + `reports_guard`), `reports_archive` (gallras efter 90 dagar,
+  pg_cron `qbar-gallring`), `venues`, `push_subscriptions`, `venue_accounts`/`venue_notes` (krogar), `crowd_entries`
+  (publiken, 1 h), `queue_dwells` (kömätningen, utan id), `door_ticks`, `venue_calibration`, `venue_views`,
+  `venue_rewards`, `venue_beacons`, `attest_keys`. RPC:er: `on_my_way_counts`, `delete_my_data`, `delete_my_report`,
+  `my_reports`, `report_history`, `venue_stats`, `crowd_add`/`crowd_mix`, `save_push_subscription`, `dwell_*`,
+  `queue_live`, `venues_to_check`, `door_tick`/`door_rates`, `my_impact`, `my_rewards`. Edge Function `app-attest`.
+  29 migreringar i `supabase/migrations/`
+- **Notiser:** Edge Function `supabase/functions/notify-favorites` (databas-webhook vid ny rapport) för favoriter och
+  "Säg till när kön är kort"; web push, i iOS-appen dold tills APNs finns. Lokal påminnelse i kön via
+  `@capacitor/local-notifications`
+- **Qbar för krogar:** e-postinloggning, statistik ur `venue_stats()`, egen rad som syns i appen, demokonto med pg_cron `qbar-demo`
+- **Data på enheten:** anonymt id, favoriter, kö-session, "på väg", sparad rapport utan täckning, inställningar (allt `qb_*` i localStorage)
+
+Detaljerna för varje del står under "Mönster från tidigare sessioner" nedan.
+
+## Teknisk stack (verifierad 2026-12-10)
 
 | | |
 |---|---|
 | Bygge | **Vite 6**, inget ramverk, ingen TypeScript |
-| Kod | `src/main.js` (4 586 rader), `src/style.css` (1 192 rader), `index.html` (321 rader) |
+| Kod | `src/main.js` (5 581 rader), `src/style.css` (1 274 rader), `index.html` (383 rader); krogsidan `krog.html` + `src/krog.js` + `src/krog.css` |
+| iOS | Capacitor 8 (`@capacitor/ios`, `geolocation`, `local-notifications`) runt samma Vite-bygge |
 | Karta | `mapbox-gl` 3.x **via npm**, Mapbox Standard (3D) med karttyp Natt, Ljus eller Satellit, centrum `[18.0686, 59.3293]` |
 | Data | Supabase (PostgREST + Realtime) via `@supabase/supabase-js` 2.x |
 | Typsnitt | **Satoshi** för text och siffror, från egen domän (`public/satoshi.css`; filerna hämtas av `scripts/fonts.mjs` före dev och bygge, checkas inte in: licensen förbjuder spridning) |
 | Hosting | Vercel |
 | Utvecklingsverktyg | `@frontman-ai/vite` (endast dev) |
 
-`QueueBar/` i repot är ett **separat, ofullständigt Expo-projekt** — 22 ställen i stället för 28
-och ingen väntetidsmodell. Det är inte produktion och delar ingen kod. Rör det inte om uppgiften
-handlar om webbappen.
+`QueueBar/` i repot är ett **separat, övergivet Expo-projekt** (senast ändrat 2026-10-05) — 22 ställen i stället för
+282 och ingen väntetidsmodell. Det är inte produktion, inte iOS-appen och delar ingen kod. Rör det inte om uppgiften
+handlar om appen.
 
 ## Arkitektur i korthet
 
-Allt ligger i **en fil**: `src/main.js`. Dela inte upp den utan att fråga först.
+Appens logik ligger i **en fil**: `src/main.js`. Dela inte upp den utan att fråga först. Utanför den: krogsidan
+(`src/krog.js`), notiserna (`supabase/functions/notify-favorites`) och modellens SQL-kopia (`supabase/migrations/`).
 
 ```
 index.html  →  <script type="module" src="/src/main.js">
@@ -94,9 +137,9 @@ rangordning. Samma regel i `qbar_estimate` (`p_rate_known`, `20261203020000_minu
 
 ```bash
 npm run verify             # tester + kontroller + bygge — körs automatiskt före varje commit
-npm test                   # 162 enhetstester (Vitest)
+npm test                   # 246 enhetstester (Vitest, 15 filer); Swift-reglerna: bash scripts/check-ios-rules.sh
 npm run test:watch         # kör om vid varje sparning
-npm run e2e                # 16 webbläsartester (Playwright) — kräver en webbläsare, se nedan
+npm run e2e                # 22 webbläsartester (Playwright) — kräver en webbläsare, se nedan
 npm run dev                # Vite på http://localhost:5173
 npm run dev + ?testdata=true   # med 52 testrapporter för 17 ställen (5 med minuter, resten vita)
 npm run ios                # bygger, kopierar till ios/ (Capacitor) och öppnar Xcode
@@ -544,6 +587,18 @@ Kör `node scripts/check.js` före varje commit. Alla kontroller måste passera.
 - Testläget skickar aldrig något (rapporter, sessioner, "på väg") och syns med en etikett längst ned. Stängning räknas
   mot 23:00 i testläge (`_testNightMin`): testdatan är en kväll, och klockan 10 var annars varje testställe stängt
 - "På väg" i localStorage `qb_on_my_way`; efter ankomst frågar bannern om rapport i 30 min
+- **Köfrågan och kömätningen** (bara iOS-appen, av som standard, Profil → Köfrågor, `toggleQueueDetect`): hela systemet,
+  regler och kontrakt står i **`docs/KOMATNING.md`** — läs den först. Kort: `ios/App/App/QueueDetect.swift` (plugin
+  `QueueDetect`; reglerna rena i `QueueDetectRules.swift`, kontrolleras med `bash scripts/check-ios-rules.sh`) frågar
+  när man kommit gående och står still vid en dörr (`src/venue-geo.json`, `node scripts/fetch-osm-geo.mjs`) i 5 min
+  fre–lör 21–03 och mäter kön live (`dwell_start`/`dwell_answer`/`dwell_cancel`/`dwell_end`, utkorg `qd_outbox`).
+  Appen visar `queue_live()` (från 3 nät) när rapporterna inte ger minuter (`venueWaitText`, `measuredWaitText`).
+  Notisknapparna tolkas av `queueNoticeAction`, länkarna `/ko/`, `/inne/`, `qbar://` av `parseQueueLink`. Köklockan
+  på låsskärmen: `LiveQueue` + `ios/App/QbarWidgets/`. Ändras reglerna: ändra `public/integritet.html` och
+  `store/APP_STORE.md` också
+- **Dörräknaren och kalibreringen** (`20261215010000_door_and_calibration.sql`): krogens takt vägs in med vikt 3 men
+  kläms till 0,5–2× takten utan dörr (stället får inte kunna styra sin egen kö), `door_tick` högst 1 per 1,5 s.
+  Kalibreringen multiplicerar minuterna per ställe. Samma i `estimateWait` och `qbar_estimate` (`tests/krog.test.js`)
 - Senaste sökningar i localStorage `qb_recent_searches` (högst 5, `saveRecent`/`recentHtml`/`pickRecent`): visas som
   "Senaste" i kartans, listans och Rapporteras sökfält när fältet är tomt och har fokus. Aldrig under rundturen
 - "På väg"-antal kommer från RPC `on_my_way_counts()` (≥3, serverside; `supabase/migrations/20261111040000_on_my_way.sql`,
@@ -657,7 +712,7 @@ Dokumenterad i [docs/](docs/). De allvarligaste:
   byggas. Löst med `&& aheadBucket(first.people_ahead).width > 0`, låst fast av fem tester i
   `tests/sessions.test.js`
 - Serverfel visades som "inga rapporter". Löst med `_loadState` — se avsnittet nedan
-- Modellen hade inga tester. 134 enhetstester + 12 E2E-tester finns nu
+- Modellen hade inga tester. 246 enhetstester + 22 E2E-tester finns nu
 - Ingen spärr före commit och ingen CI. Båda finns nu: `.husky/pre-commit` och
   `.github/workflows/verify.yml`
 - `map.on('error')` nollade kartan vid **vilket** fel som helst, även ett tappat tile-anrop. Nu stänger bara fel före

@@ -16,6 +16,14 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
+		A1C0DE012FF0000000000001 /* QueueDetect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE002FF0000000000001 /* QueueDetect.swift */; };
+		A1C0DE032FF0000000000001 /* QueueDetectRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE022FF0000000000001 /* QueueDetectRules.swift */; };
+		A1C0DE052FF0000000000001 /* AppAttest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE042FF0000000000001 /* AppAttest.swift */; };
+		A1C0DE072FF0000000000001 /* LiveQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE062FF0000000000001 /* LiveQueue.swift */; };
+		B2C0DE012FF0000000000001 /* QueueActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C0DE002FF0000000000001 /* QueueActivityAttributes.swift */; };
+		B2C0DE022FF0000000000001 /* QueueActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C0DE002FF0000000000001 /* QueueActivityAttributes.swift */; };
+		B2C0DE042FF0000000000001 /* QbarWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C0DE032FF0000000000001 /* QbarWidgets.swift */; };
+		B2C0DE072FF0000000000001 /* QbarWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B2C0DE062FF0000000000001 /* QbarWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,8 +37,41 @@
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		A1C0DE002FF0000000000001 /* QueueDetect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueDetect.swift; sourceTree = "<group>"; };
+		A1C0DE022FF0000000000001 /* QueueDetectRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueDetectRules.swift; sourceTree = "<group>"; };
+		A1C0DE042FF0000000000001 /* AppAttest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppAttest.swift; sourceTree = "<group>"; };
+		A1C0DE062FF0000000000001 /* LiveQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveQueue.swift; sourceTree = "<group>"; };
+		A1C0DE082FF0000000000001 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		B2C0DE002FF0000000000001 /* QueueActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueActivityAttributes.swift; sourceTree = "<group>"; };
+		B2C0DE032FF0000000000001 /* QbarWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QbarWidgets.swift; sourceTree = "<group>"; };
+		B2C0DE052FF0000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B2C0DE062FF0000000000001 /* QbarWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = QbarWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
+
+/* Begin PBXContainerItemProxy section */
+		B2C0DE0C2FF0000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B2C0DE0A2FF0000000000001;
+			remoteInfo = QbarWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B2C0DE082FF0000000000001 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B2C0DE072FF0000000000001 /* QbarWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		504EC3011FED79650016851F /* Frameworks */ = {
@@ -38,6 +79,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B2C0DE0E2FF0000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -49,6 +97,7 @@
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
+				B2C0DE092FF0000000000001 /* QbarWidgets */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -57,6 +106,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				B2C0DE062FF0000000000001 /* QbarWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -65,6 +115,11 @@
 			isa = PBXGroup;
 			children = (
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
+				A1C0DE002FF0000000000001 /* QueueDetect.swift */,
+				A1C0DE022FF0000000000001 /* QueueDetectRules.swift */,
+				A1C0DE042FF0000000000001 /* AppAttest.swift */,
+				A1C0DE062FF0000000000001 /* LiveQueue.swift */,
+				A1C0DE082FF0000000000001 /* App.entitlements */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -77,6 +132,16 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		B2C0DE092FF0000000000001 /* QbarWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				B2C0DE032FF0000000000001 /* QbarWidgets.swift */,
+				B2C0DE002FF0000000000001 /* QueueActivityAttributes.swift */,
+				B2C0DE052FF0000000000001 /* Info.plist */,
+			);
+			path = QbarWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -87,10 +152,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				B2C0DE082FF0000000000001 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B2C0DE0D2FF0000000000001 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -99,6 +166,22 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		B2C0DE0A2FF0000000000001 /* QbarWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B2C0DE0F2FF0000000000001 /* Build configuration list for PBXNativeTarget "QbarWidgets" */;
+			buildPhases = (
+				B2C0DE0B2FF0000000000001 /* Sources */,
+				B2C0DE0E2FF0000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = QbarWidgets;
+			productName = QbarWidgets;
+			productReference = B2C0DE062FF0000000000001 /* QbarWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -113,6 +196,9 @@
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
 						ProvisioningStyle = Automatic;
+					};
+					B2C0DE0A2FF0000000000001 = {
+						CreatedOnToolsVersion = 16.0;
 					};
 				};
 			};
@@ -133,6 +219,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				B2C0DE0A2FF0000000000001 /* QbarWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -160,10 +247,32 @@
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
+				A1C0DE012FF0000000000001 /* QueueDetect.swift in Sources */,
+				A1C0DE032FF0000000000001 /* QueueDetectRules.swift in Sources */,
+				A1C0DE052FF0000000000001 /* AppAttest.swift in Sources */,
+				A1C0DE072FF0000000000001 /* LiveQueue.swift in Sources */,
+				B2C0DE012FF0000000000001 /* QueueActivityAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B2C0DE0B2FF0000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B2C0DE042FF0000000000001 /* QbarWidgets.swift in Sources */,
+				B2C0DE022FF0000000000001 /* QueueActivityAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B2C0DE0D2FF0000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B2C0DE0A2FF0000000000001 /* QbarWidgets */;
+			targetProxy = B2C0DE0C2FF0000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
@@ -299,8 +408,9 @@
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = MMV92X5HDJ;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
@@ -322,8 +432,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = MMV92X5HDJ;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
@@ -334,6 +445,52 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = se.qbar.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		B2C0DE102FF0000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 12;
+				DEVELOPMENT_TEAM = MMV92X5HDJ;
+				INFOPLIST_FILE = QbarWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = se.qbar.app.QbarWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		B2C0DE112FF0000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 12;
+				DEVELOPMENT_TEAM = MMV92X5HDJ;
+				INFOPLIST_FILE = QbarWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = se.qbar.app.QbarWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -357,6 +514,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B2C0DE0F2FF0000000000001 /* Build configuration list for PBXNativeTarget "QbarWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B2C0DE102FF0000000000001 /* Debug */,
+				B2C0DE112FF0000000000001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

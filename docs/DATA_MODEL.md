@@ -261,6 +261,21 @@ som inte finns i databasen. Felet var tyst (returvärdet kontrollerades inte) oc
 | `qb_push_dismissed` | Rutan "Få notiser" efter en ny favorit stängd med × | — |
 | `qb_gender` | `'m'`/`'k'`/`'x'` = räknas i publiken efter "Jag är inne"; saknas = "Vill inte säga" | Räknas inte i publiken |
 | `qb_gender_asked` | `'1'` när frågan om kön efter rundturen besvarats | Frågan kommer igen efter nästa hela rundtur (om inget kön är valt) |
+| `qb_qd_prompted` | `'1'` när frågan "Vill du att Qbar frågar och mäter kön…?" visats efter en rapport | Frågan kommer igen efter nästa rapport (iOS-appen, Köfrågor av) |
+| `qb_impact_seen` | Senaste "Dina rapporter visades N gånger" som visats som toast | Toasten visas igen vid nästa start |
+| `qb_viewed` | `{ venueId: ms }`: kort som räknats som visning (`venue_view`) senaste 10 min | En visning till kan räknas för samma kort |
+
+**I iOS-appen, utanför webbvyn (`UserDefaults`, `ios/App/App/QueueDetect.swift`, `AppAttest.swift`):** köfrågan och
+kömätningen (docs/KOMATNING.md). `qd_enabled`, `qd_venues` (id, namn, lat, lng, dörr), `qd_exclude` (hållplatser),
+`qd_beacons`, `qd_api` (Supabase-URL och publika nyckeln), `qd_night` + `qd_asked` + `qd_asks` (kvällens frågor),
+`qd_regular` (starter per ställe, 5 veckor), `qd_outbox` (osända anrop, högst 6 h), `qd_attest_key` + `qd_attest_token`
+(App Attest). Ingen position sparas. "Av" i Profil och Radera min data tar bort alla `qd_*`.
+
+**Kömätningen på servern** (`20261215000000_queue_dwells.sql`, `20261215010000_door_and_calibration.sql`):
+`queue_dwells` (slumpat id per kö, kandidatställen, start till minuten, slut, minuter, utfall, bekräftad, gästlista,
+attesterad, nätkod som nollas efter 24 h; inget användar-id, ingen position), `attest_keys` (nyckel per installation,
+raderas 90 dagar efter senaste användning), `venue_views` (ställe + tid, 30 dagar), `venue_rewards`, `venue_beacons`,
+`door_ticks` (64 dagar), `venue_calibration`. Alla bara läsbara via RPC; se docs/KOMATNING.md.
 
 ---
 

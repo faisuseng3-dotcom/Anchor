@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["MMV92X5HDJ.se.qbar.app"],
+        "components": [
+          { "/": "/ko/*" },
+          { "/": "/inne/*" }
+        ],
+        "appID": "MMV92X5HDJ.se.qbar.app",
+        "paths": ["/ko/*", "/inne/*"]
+      }
+    ]
+  }
+}

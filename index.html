@@ -220,12 +220,20 @@
           <span id="pf-last-text"></span>
           <button class="pf-undo" onclick="undoLastReport()">Ångra</button>
         </div>
+        <p class="pf-impact" id="pf-impact" hidden></p>
       </div>
 
       <div class="pf-section">
         <div class="rs-label">Notiser</div>
         <div class="pf-card" style="padding-top:0;padding-bottom:0">
           <button class="pf-row" onclick="togglePushNotifications()"><span>Notiser om favoriter<small id="pf-push-sub">Av</small></span></button>
+        </div>
+      </div>
+
+      <div class="pf-section" id="pf-qd" hidden>
+        <div class="rs-label">Köfrågor</div>
+        <div class="pf-card" style="padding-top:0;padding-bottom:0">
+          <button class="pf-row" onclick="toggleQueueDetect()"><span>Fråga om och mät kön när jag står vid ett ställe<small id="pf-qd-sub">Av</small></span></button>
         </div>
       </div>
 
@@ -316,6 +324,7 @@
       <div id="vc-from"></div>
       <div id="vc-meta"></div>
       <div id="vc-crowd"></div>
+      <div id="vc-reward"></div>
       <div id="vc-area"></div>
       <div id="vc-go"></div>
       <div class="vc-links">
@@ -378,6 +387,30 @@
     </div>
     <button class="ip-accept" onclick="togglePushNotifications()">Få notiser</button>
     <button class="ip-close" onclick="dismissPushPrompt()" aria-label="Stäng">×</button>
+  </div>
+  <!-- Efter en lyckad rapport i iOS-appen, en gång (maybeAskQueueDetect): samma ruta som installationen. -->
+  <div id="qd-prompt" class="install-prompt" role="dialog" aria-labelledby="qd-prompt-title" style="display:none">
+    <div class="ip-text">
+      <div class="ip-title" id="qd-prompt-title">Vill du att Qbar frågar och mäter kön åt dig nästa gång?</div>
+    </div>
+    <button class="ip-accept" onclick="answerQueueDetectPrompt(true)">Slå på</button>
+    <button class="ip-later" onclick="answerQueueDetectPrompt(false)">Inte nu</button>
+  </div>
+  <!-- Köfrågan med flera ställen nära (QUEUE_PICK) och tryck på själva notisen: vilket ställe? (showQueuePick) -->
+  <div id="qd-pick" class="gq-modal" role="dialog" aria-modal="true" aria-labelledby="qd-pick-title">
+    <div class="gq-card">
+      <div class="gq-title" id="qd-pick-title">Vilken kö står du i?</div>
+      <div class="gq-options"></div>
+      <button class="ip-later" onclick="pickQueueVenue()">Stäng</button>
+    </div>
+  </div>
+  <!-- Uppnådd belöning (openReward): visas i kassan. Klockan går, så personalen ser att det inte är en skärmbild. -->
+  <div id="reward-view" role="dialog" aria-modal="true" aria-labelledby="rw-text" hidden>
+    <div class="rw-venue" id="rw-venue"></div>
+    <div class="rw-text" id="rw-text"></div>
+    <div class="rw-clock" id="rw-clock"></div>
+    <div class="rw-night" id="rw-night"></div>
+    <button class="consent-accept" onclick="closeReward()">Stäng</button>
   </div>
 </body>
 </html>

@@ -558,6 +558,32 @@
     .gq-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .gq-options .fbtn { justify-content: center; height: auto; min-height: 44px; padding: 8px; white-space: normal; }
     .gq-note { margin: var(--space-2) 0 0; font-size: calc(13 * var(--u)); color: var(--text-muted); }
+    /* Köfrågan med flera ställen nära (showQueuePick): samma kort som frågan om kön. */
+    #qd-pick {
+      display: none; position: fixed; inset: 0; z-index: 900; padding: var(--space-3);
+      background: rgba(0,0,0,0.75);
+      align-items: center; justify-content: center;
+    }
+    #qd-pick .gq-options { margin: var(--space-3) 0 8px; grid-template-columns: 1fr; }
+    .ip-later {
+      flex-shrink: 0; min-height: 44px; padding: 0 12px; background: none; border: none; cursor: pointer;
+      font: 600 calc(15 * var(--u)) var(--font-base); color: var(--text-secondary);
+    }
+    /* Uppnådd belöning (openReward): helskärm att visa i dörren. Klockan går, så det syns att den inte är en skärmbild. */
+    #reward-view {
+      position: fixed; inset: 0; z-index: 950; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 12px; text-align: center; background: var(--bg-primary);
+      padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
+    }
+    #reward-view[hidden] { display: none; }
+    #reward-view .consent-accept { max-width: 340px; margin-top: var(--space-3); }
+    .rw-venue { font-size: calc(17 * var(--u)); font-weight: 600; color: var(--text-secondary); }
+    .rw-text { font-size: calc(30 * var(--u)); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+    .rw-clock { font-size: calc(56 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+    .rw-night { font-size: calc(15 * var(--u)); color: var(--text-muted); }
+    #vc-reward { font-size: calc(14 * var(--u)); color: var(--text-secondary); }
+    #vc-reward:empty { display: none; }
+    .pf-impact { margin: 0 0 12px; font-size: calc(14 * var(--u)); line-height: 1.45; color: var(--text-secondary); }
     .consent-policy {
       display: inline-flex; align-items: center; align-self: flex-start;
       background: none; border: 0; padding: 0; min-height: 44px; margin-bottom: 8px; cursor: pointer;

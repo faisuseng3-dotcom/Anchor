@@ -64,6 +64,34 @@
       <div id="kr-count-sub" class="kr-sub"></div>
     </div>
 
+    <!-- Dörräknaren: personalen trycker när någon släpps in. Takten (senaste 15 min, från 5 in) väger in i appens kötid. -->
+    <section class="kr-card kr-door">
+      <h2>Dörräknaren</h2>
+      <p class="kr-muted">Tryck när någon släpps in. Från 5 in senaste 15 min räknar appen kötiden med er takt.</p>
+      <button id="kr-door-in" class="kr-door-in" type="button">+1 in</button>
+      <div class="kr-door-row">
+        <div>
+          <div id="kr-door-rate" class="kr-big"></div>
+          <div id="kr-door-n" class="kr-sub"></div>
+        </div>
+        <button id="kr-door-undo" class="kr-link" type="button">Ångra</button>
+      </div>
+      <p id="kr-door-msg" class="kr-msg" role="status"></p>
+    </section>
+
+    <section class="kr-card kr-measured">
+      <div class="kr-head">
+        <h2>Uppmätta köer</h2>
+        <div class="kr-muted">Från telefoner som stod i kön, utan namn eller position</div>
+      </div>
+      <div class="kr-measured-grid">
+        <div><div class="kr-label">Står i kö nu</div><div id="kr-m-now" class="kr-big"></div></div>
+        <div><div class="kr-label">Mätta köer i kväll</div><div id="kr-m-tonight" class="kr-big"></div></div>
+        <div><div class="kr-label">Typisk kötid</div><div id="kr-m-wait" class="kr-big"></div><div class="kr-sub">senaste 45 min</div></div>
+        <div><div class="kr-label">Andel som kom in</div><div id="kr-m-in" class="kr-big"></div><div class="kr-sub">i kväll, resten gav upp</div></div>
+      </div>
+    </section>
+
     <section class="kr-card kr-chart">
       <div class="kr-head">
         <h2>Kön i kväll</h2>
@@ -102,6 +130,55 @@
         <button class="kr-btn" type="submit">Spara</button>
       </form>
       <p id="kr-note-msg" class="kr-msg" role="status"></p>
+    </section>
+
+    <section class="kr-card kr-reward">
+      <h2>Belöning</h2>
+      <p class="kr-muted">Gäster som rapporterar kön vid stället ett antal kvällar får belöningen i appen. De visar den i dörren.</p>
+      <form id="kr-reward-form">
+        <label for="kr-reward-needed">Kvällar</label>
+        <input id="kr-reward-needed" type="number" min="1" max="20" step="1" inputmode="numeric" required>
+        <label for="kr-reward-text">Belöning</label>
+        <input id="kr-reward-text" maxlength="80" placeholder="Gratis inträde en kväll" required>
+        <label class="kr-check"><input id="kr-reward-active" type="checkbox"> Visa belöningen i appen</label>
+        <button class="kr-btn" type="submit">Spara</button>
+      </form>
+      <p id="kr-reward-msg" class="kr-msg" role="status"></p>
+    </section>
+
+    <section class="kr-card kr-beacon">
+      <h2>Bluetooth-sändare</h2>
+      <p class="kr-muted">En iBeacon innanför dörren: telefoner som hör den vet att kön är slut. Töm UUID och spara för att ta bort sändaren.</p>
+      <form id="kr-beacon-form">
+        <label for="kr-beacon-uuid">UUID</label>
+        <input id="kr-beacon-uuid" autocapitalize="none" autocorrect="off" spellcheck="false"
+          pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+          placeholder="E2C56DB5-DFFB-48D2-B060-D0F5A71096E0">
+        <label for="kr-beacon-major">Major</label>
+        <input id="kr-beacon-major" type="number" min="0" max="65535" step="1" inputmode="numeric">
+        <label for="kr-beacon-minor">Minor</label>
+        <input id="kr-beacon-minor" type="number" min="0" max="65535" step="1" inputmode="numeric">
+        <button class="kr-btn" type="submit">Spara</button>
+      </form>
+      <p id="kr-beacon-msg" class="kr-msg" role="status"></p>
+    </section>
+
+    <section class="kr-card kr-poster">
+      <div class="kr-head">
+        <h2>Skylt och NFC-bricka</h2>
+        <button id="kr-print" class="kr-link" type="button">Skriv ut skylten</button>
+      </div>
+      <!-- Det enda som skrivs ut (krog.css, @media print). -->
+      <div class="kr-sheet">
+        <div id="kr-sheet-venue" class="kr-sheet-venue"></div>
+        <div class="kr-sheet-title">Står du i kön?</div>
+        <div id="kr-qr" class="kr-qr"></div>
+        <div class="kr-sheet-text">Skanna och säg hur lång kön är. Det tar fem sekunder och hjälper alla bakom dig.</div>
+        <div id="kr-qr-url" class="kr-sheet-url"></div>
+      </div>
+      <label for="kr-nfc-url">Länk till NFC-brickan</label>
+      <input id="kr-nfc-url" readonly>
+      <p class="kr-muted">Skriv länken på en NFC-bricka (t.ex. med appen NFC Tools) och sätt den innanför dörren. Den som köat blippar när hen kommer in.</p>
     </section>
 
     <p class="kr-fine kr-foot">Du ser bara sammanställd statistik för ditt eget ställe. Enskilda rapporter, och vem som

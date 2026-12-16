@@ -7,12 +7,12 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import {
-  estimateWait, estimateText, waitToStatus, sessionRates, historicalRateFor, PACE_RATE, NOW
+  estimateWait, estimateText, waitToStatus, sessionRates, historicalRateFor, setModelInputs, PACE_RATE, NOW
 } from './harness.js';
 
 const MIGRATIONS = ['20261118000000_krog.sql', '20261118010000_krog_no_direct_reports.sql', '20261202000000_queue_buckets.sql',
   '20261203010000_near_venue_sure.sql', '20261203020000_minutes_need_rate.sql', '20261206000000_krog_minutes_measured.sql',
-  '20261207000000_krog_stats_speed.sql']
+  '20261207000000_krog_stats_speed.sql', '20261215010000_door_and_calibration.sql']
   .map((f) => readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 const MIN = 60000;
 let db;
@@ -72,11 +72,32 @@ beforeAll(async () => {
     grant select (id, venue_id, report_type, people_ahead, queue_session, near_venue, reporter, created_at)
       on public.reports to anon, authenticated;
     grant insert on public.reports to anon, authenticated;
+    -- pg_cron finns inte i PGlite. queue_dwells och app_secrets som 20261111070000_ip_limit och 20261215000000_queue_dwells.
+    create schema cron;
+    create function cron.schedule(text, text, text) returns bigint language sql as $$ select 1::bigint $$;
+    create table public.app_secrets (key text primary key, value text not null);
+    create table public.queue_dwells (id uuid primary key default gen_random_uuid(), venue_id text, candidates text[] not null default '{}',
+      started_at timestamptz not null, ended_at timestamptz, still_min smallint, outcome text,
+      confirmed boolean not null default false, guest boolean not null default false, attested boolean not null default false, net text);
   `);
   for (const sql of MIGRATIONS) await db.exec(sql);
 }, 60000);
 
 describe('SQL-modellen räknar som appen', () => {
+  // Samma kväll i SQL och i appen: kö, minuter, intervall, text och status. false när ingen kö finns (båda tomma).
+  async function same(rows, prior, known) {
+    await load(rows);
+    const sql = (await db.query('select * from qbar_estimate($1, $2, $3, $4)', ['berns', new Date(NOW).toISOString(), prior, known])).rows[0];
+    const est = estimateWait('berns', rows, NOW, known ? { rate: prior } : null);
+    if (!est) { expect(sql.ahead, JSON.stringify(rows)).toBeNull(); return false; }
+    const got = { ahead: sql.ahead, mins: +sql.mins.toFixed(9), low: sql.low, high: sql.high, confirmed: sql.confirmed,
+      full: sql.is_full, text: sql.wait_text, status: sql.status };
+    expect(got, JSON.stringify(rows)).toEqual({ ahead: est.ahead, mins: +est.mins.toFixed(9), low: est.low,
+      high: est.high, confirmed: est.confirmed, full: est.full,
+      text: estimateText(est), status: est.confirmed ? waitToStatus(est) : 'few' });
+    return true;
+  }
+
   it('qbar_estimate ger samma kö, minuter, text och status som estimateWait', async () => {
     const rand = rng(7);
     let compared = 0;
@@ -85,18 +106,60 @@ describe('SQL-modellen räknar som appen', () => {
       // Var femte kväll utan tidigare kvällars takt: bara startgissningen (berns: slow), och då inga minuter.
       const known = i % 5 !== 4;
       const prior = known ? [0.7, 1, 2, 3][i % 4] : PACE_RATE.slow;
-      await load(rows);
-      const sql = (await db.query('select * from qbar_estimate($1, $2, $3, $4)', ['berns', new Date(NOW).toISOString(), prior, known])).rows[0];
-      const est = estimateWait('berns', rows, NOW, known ? { rate: prior } : null);
-      if (!est) { expect(sql.ahead, JSON.stringify(rows)).toBeNull(); continue; }
-      compared++;
-      const got = { ahead: sql.ahead, mins: +sql.mins.toFixed(9), low: sql.low, high: sql.high, confirmed: sql.confirmed,
-        full: sql.is_full, text: sql.wait_text, status: sql.status };
-      expect(got, JSON.stringify(rows)).toEqual({ ahead: est.ahead, mins: +est.mins.toFixed(9), low: est.low,
-        high: est.high, confirmed: est.confirmed, full: est.full,
-        text: estimateText(est), status: est.confirmed ? waitToStatus(est) : 'few' });
+      if (await same(rows, prior, known)) compared++;
     }
     expect(compared).toBeGreaterThan(100); // slumpen ska ge riktiga köer, inte mest tomma kvällar
+  });
+
+  it('dörräknaren och kalibreringen räknas lika: door_ticks/venue_calibration i SQL, _doorRates/_calibration i appen', async () => {
+    const rand = rng(13);
+    let compared = 0, minutes = 0;
+    try {
+      for (let i = 0; i < 120; i++) {
+        const rows = evening(rand, NOW);
+        const known = i % 3 !== 2;
+        const prior = known ? [0.7, 1, 2, 3][i % 4] : PACE_RATE.slow;
+        // Under 5 tick senaste 15 min räknas dörren inte (door_rates ger då ingen rad); 45 tick (3/min) kläms ofta uppifrån.
+        const ticks = [0, 3, 5, 9, 45][i % 5], factor = [1, 0.5, 1.6, 2][i % 4];
+        await db.exec('delete from door_ticks; delete from venue_calibration');
+        for (let k = 0; k < ticks; k++) {
+          await db.query("insert into door_ticks (venue_id, at) values ('berns', $1)", [new Date(NOW - (0.5 + rand() * 14) * MIN).toISOString()]);
+        }
+        if (factor !== 1) await db.query("insert into venue_calibration (venue_id, factor, n) values ('berns', $1, 5)", [factor]);
+        setModelInputs(ticks >= 5 ? { berns: { rate: ticks / 15, n: ticks } } : {}, factor !== 1 ? { berns: factor } : {});
+        if (await same(rows, prior, known)) compared++;
+        // Dörren ensam räcker för minuter: ingen kö-session i kväll och ingen tidigare kvälls takt.
+        const est = estimateWait('berns', rows, NOW, known ? { rate: prior } : null);
+        if (est && !known && ticks >= 5 && est.confirmed && est.ahead && /min$/.test(estimateText(est))) minutes++;
+      }
+    } finally {
+      setModelInputs({}, {});
+      await db.exec('delete from door_ticks; delete from venue_calibration');
+    }
+    expect(compared).toBeGreaterThan(80);
+    expect(minutes).toBeGreaterThan(0);
+  });
+
+  it('kalibreringen ändrar minuterna med faktorn och dörren väger 3', () => {
+    const rows = ['p1', 'p2', 'p3'].map((reporter, i) => ({ venue_id: 'berns', report_type: 'initial', people_ahead: 37,
+      queue_session: null, near_venue: true, reporter, created_at: new Date(NOW - (5 + i) * MIN).toISOString() }));
+    try {
+      setModelInputs({ berns: { rate: 2, n: 30 } }, { berns: 1.5 });
+      const est = estimateWait('berns', rows, NOW, { rate: 1 });
+      expect(est.mins).toBeCloseTo(37 / ((3 * 2 + 2 * 1) / 5) * 1.5, 9);
+      expect(est.source).toBe('live');
+    } finally { setModelInputs({}, {}); }
+  });
+
+  it('dörrtakten kläms till 0,5–2× takten utan dörr: krogen flyttar väntetiden högst en bit', () => {
+    const rows = ['p1', 'p2', 'p3'].map((reporter, i) => ({ venue_id: 'berns', report_type: 'initial', people_ahead: 37,
+      queue_session: null, near_venue: true, reporter, created_at: new Date(NOW - (5 + i) * MIN).toISOString() }));
+    try {
+      setModelInputs({ berns: { rate: 100, n: 1500 } }, {});
+      expect(estimateWait('berns', rows, NOW, { rate: 1 }).rate).toBeCloseTo((3 * 2 + 2 * 1) / 5, 9);
+      setModelInputs({ berns: { rate: 0.01, n: 5 } }, {});
+      expect(estimateWait('berns', rows, NOW, { rate: 1 }).rate).toBeCloseTo((3 * 0.5 + 2 * 1) / 5, 9);
+    } finally { setModelInputs({}, {}); }
   });
 
   it('qbar_rates och qbar_prior ger samma takter som sessionRates och historicalRateFor', async () => {
@@ -192,5 +255,81 @@ describe('Vem når vad', () => {
     await expect(as('authenticated', BERNS, "insert into reports (venue_id, created_at) values ('berns', now())")).rejects.toThrow(/permission denied/);
     expect((await as('anon', null, 'select venue_id from reports')).rows.length).toBeGreaterThan(0);
     await expect(as('anon', null, "select * from qbar_estimate('berns', now(), 2)")).rejects.toThrow(/permission denied/);
+  });
+
+  it('dörräknaren: bara stället räknar, appen läser takten från 5 tick', async () => {
+    await expect(as('anon', null, 'select door_tick(1)')).rejects.toThrow(/permission denied/);
+    await expect(as('authenticated', STRANGER, 'select door_tick(1)')).rejects.toThrow(/inget avtal/);
+    await expect(as('authenticated', BERNS, 'select door_tick(2)')).rejects.toThrow(/ogiltigt anrop/);
+    await expect(as('anon', null, 'select * from door_ticks')).rejects.toThrow(/permission denied/);
+    try {
+      // Högst ett tick per 1,5 s: andra ticket direkt efter stoppas, och räknas inte.
+      expect((await as('authenticated', BERNS, 'select door_tick(1) n')).rows[0].n).toBe(1);
+      await expect(as('authenticated', BERNS, 'select door_tick(1)')).rejects.toThrow(/too_fast/);
+      for (let k = 2; k <= 5; k++) {
+        await db.exec("update door_ticks set at = at - interval '2 seconds'"); // som om räknaren tryckts lugnt
+        expect((await as('authenticated', BERNS, 'select door_tick(1) n')).rows[0].n).toBe(k);
+      }
+      expect((await as('anon', null, 'select * from door_rates()')).rows).toEqual([{ venue_id: 'berns', rate: 5 / 15, n: 5 }]);
+      expect((await as('authenticated', BERNS, 'select door_tick(-1) n')).rows[0].n).toBe(4);
+      expect((await as('anon', null, 'select * from door_rates()')).rows).toEqual([]);
+      expect((await as('authenticated', BERNS, 'select venue_stats() s')).rows[0].s.door).toEqual({ rate: null, n: 4 });
+    } finally { await db.exec('delete from door_ticks'); }
+  });
+
+  it('kvällens kömätningar i statistiken: räknade som queue_live, utan gräns på 3 nät', async () => {
+    await db.exec(`
+      insert into queue_dwells (venue_id, started_at, ended_at, still_min, outcome, confirmed, guest, net) values
+        ('berns', now() - interval '3 minutes', null, null, null, false, false, 'a'),
+        ('berns', now() - interval '3 minutes', null, null, null, false, false, 'b'),
+        ('berns', now() - interval '3 minutes', now() - interval '1 minute', 20, 'in', true, false, 'c'),
+        ('berns', now() - interval '3 minutes', now() - interval '1 minute', 30, 'in', false, false, 'd'),
+        ('berns', now() - interval '3 minutes', now() - interval '1 minute', 10, 'left', false, false, 'e'),
+        ('berns', now() - interval '3 minutes', now() - interval '1 minute', 50, 'in', true, true, 'f'),
+        (null, now() - interval '3 minutes', null, null, null, false, false, 'g');
+    `);
+    try {
+      // Bekräftade väger 2: 20, 20, 30. Gästlistan (50) räknas inte.
+      expect((await as('authenticated', BERNS, 'select venue_stats() s')).rows[0].s.measured)
+        .toEqual({ now_n: 2, tonight_n: 5, wait_min: 20, in_share: 0.67 });
+      // Attestering påslagen: obekräftade utan attestering räknas inte.
+      await db.exec("insert into app_secrets values ('attest_required', 'true')");
+      expect((await as('authenticated', BERNS, 'select venue_stats() s')).rows[0].s.measured)
+        .toEqual({ now_n: 0, tonight_n: 1, wait_min: 20, in_share: 1 });
+    } finally { await db.exec("delete from queue_dwells; delete from app_secrets"); }
+  });
+
+  it('kalibreringen: medianen av uppmätt kötid / appens minuter vid köstarten, från 5 mätningar', async () => {
+    const day = 24 * 60 * MIN, base = Date.now() - 30 * MIN;
+    const stills = [20, 30, 40, 50, 60, 45];
+    const rows = [], ratios = [];
+    stills.forEach((still, i) => {
+      const t = base - (i + 1) * day;
+      const r = ['p1', 'p2', 'p3'].map((reporter, k) => ({ venue_id: 'berns', report_type: 'initial', people_ahead: 17 + 20 * (i % 2),
+        queue_session: null, near_venue: true, reporter, created_at: new Date(t - (5 + k) * MIN).toISOString() }));
+      rows.push(...r);
+      ratios.push(still / estimateWait('berns', r, t, null).mins); // berns: slow, som kontot; inga tidigare kvällar
+    });
+    await load(rows);
+    const dwell = (i, still, extra = '') => db.exec(`insert into queue_dwells (venue_id, started_at, ended_at, still_min, outcome, confirmed, guest)
+      values ('berns', '${new Date(base - (i + 1) * day).toISOString()}', '${new Date(base - (i + 1) * day + still * MIN).toISOString()}', ${still}, ${extra || "'in', true, false"})`);
+    try {
+      for (let i = 0; i < stills.length; i++) await dwell(i, stills[i]);
+      await dwell(0, 5, "'in', true, true"); // gästlista
+      await dwell(1, 5, "'left', true, false");
+      await dwell(2, 59, "'unknown', true, false");
+      await db.exec("insert into venue_calibration values ('berns', 2, 9)"); // den gamla faktorn påverkar inte den nya
+      await db.exec('select qbar_calibrate()');
+      const s = ratios.slice().sort((a, b) => a - b), want = (s[2] + s[3]) / 2;
+      const got = (await as('anon', null, 'select * from venue_calibration_public()')).rows;
+      expect(got.length).toBe(1);
+      expect(got[0].venue_id).toBe('berns');
+      expect(got[0].factor).toBeCloseTo(want, 9);
+      await expect(as('anon', null, 'select qbar_calibrate()')).rejects.toThrow(/permission denied/);
+      await expect(as('anon', null, 'select * from venue_calibration')).rejects.toThrow(/permission denied/);
+      // Färre än 5 mätningar: ingen faktor.
+      await db.exec("delete from queue_dwells where still_min in (20, 30); select qbar_calibrate()");
+      expect((await db.query('select * from venue_calibration')).rows).toEqual([]);
+    } finally { await db.exec('delete from queue_dwells; delete from venue_calibration'); }
   });
 });

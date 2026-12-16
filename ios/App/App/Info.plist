@@ -29,7 +29,26 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Qbar använder din position för avstånd och gångtid och för att se om du står vid stället du rapporterar. Din exakta position skickas aldrig; med rapporten sparas bara om du var vid stället (ja/nej).</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Qbar använder din position bara när appen är öppen, aldrig i bakgrunden: för avstånd och gångtid och för att se om du står vid stället du rapporterar. Din exakta position skickas aldrig.</string>
+	<string>Om du slår på Köfrågor i Profil märker Qbar fredag och lördag 21–03 när du står i kö vid ett ställe, frågar om kön och skickar hur många minuter kön tog, utan position och utan koppling till dig. Annars används positionen bara när appen är öppen: för avstånd och gångtid och för att se om du står vid stället du rapporterar. Din exakta position skickas aldrig och ingen rutt sparas.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Med Köfrågor påslaget använder Qbar stegräknaren och lufttrycket för att märka om du står still i en kö eller har gått in. Det används bara på telefonen och skickas aldrig.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>se.qbar.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>qbar</string>
+			</array>
+		</dict>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

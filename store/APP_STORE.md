@@ -2,10 +2,10 @@
 
 Texterna nedan klistras in i App Store Connect som de står.
 
-## Läge 2026-12-09
+## Läge 2026-12-16
 
 Kontot finns (team `MMV92X5HDJ`), appen finns i App Store Connect (Qbar, Apple ID `6838267075`, bundle-id `se.qbar.app`).
-Senaste bygget: **1.0 (11)**, uppladdat 2026-12-09 från datorn (se "Bygga och ladda upp"). Interna testare: gruppen
+Senaste bygget: **1.0 (12)**, uppladdat 2026-12-16 från datorn (se "Bygga och ladda upp"). Interna testare: gruppen
 "Qbar team" i TestFlight. Inte inskickad till App Review. Bygge 1–4 har den gamla Mapbox-token: välj **9** eller senare.
 7 = 6 + martiniglaset ritas i introt, vit accent i stället för blått, egna ikoner, pricken följer dig, öppettider på
 kortet, Öppet nu / Mina ställen / Närmast, senaste sökningar, "brukar få kö runt …".
@@ -18,6 +18,10 @@ vridningen inte hackar (testerna i Chromium gick igenom; i WebKit blev testet al
 11 = 10 + Publiken: kön väljs frivilligt (frågan efter rundturens "Klart", eller Profil → Publik) och räknas efter "Jag
 är inne"; kortet visar "Publik: 55% män / 45% kvinnor · Baserat på 22 frivilliga rapporter senaste timmen" från 10
 rapporter. Kräver `supabase/migrations/20261209000000_crowd.sql` (körd i produktionen 2026-12-09).
+12 = 11 + köfrågan och kömätningen (docs/KOMATNING.md): frågan när man står i kö, mätningen live, köklockan på
+låsskärmen (widget-target `se.qbar.app.QbarWidgets`), QR/NFC-länkar, App Attest, Rörelse och träning. Kräver
+migreringarna `20261215000000` och `20261215010000` och Edge Function `app-attest` (alla i produktionen 2026-12-16)
+samt App Attest och Associated Domains på App ID:t (påslagna 2026-12-16).
 
 Kvar före inskick:
 1. Testa bygge 9 på en riktig iPhone: att kartan inte laggar (panorera, zooma, öppna och stäng ett ställe, byt karttyp;
@@ -121,7 +125,7 @@ installation, och Apple räknar data med ett beständigt id som kopplad till anv
 |---|---|---|---|---|
 | Användarinnehåll → Övrigt användarinnehåll (kö-rapporter: antal, tid, ställe; "Jag ska dit": ställe, ankomsttid) | Ja | Appens funktion | Ja | Nej |
 | Identifierare → Användar-id (slumpat id per installation, nyckeln till Radera min data) | Ja | Appens funktion | Ja | Nej |
-| Plats → Ungefärlig plats (om du var inom 300 m från stället när du rapporterade, ja/nej) | Ja | Appens funktion | Ja | Nej |
+| Plats → Ungefärlig plats (om du var inom 300 m från stället när du rapporterade, ja/nej; med Köfrågor på även kömätningen: ställe och minuter vid stället, utan id) | Ja | Appens funktion | Ja | Nej |
 | Övrig data → Övriga datatyper (kön, frivilligt valt under Profil; skickas med "Jag är inne" och raderas efter en timme) | Ja | Appens funktion | Ja | Nej |
 | Användningsdata → Produktinteraktion (Mapbox räknar kartladdningar) | Ja | Analys (tredje part) | Nej | Nej |
 | Identifierare → Enhets-id (Mapbox: slumpat id i kartans kartladdningshändelser, för Mapbox fakturering) | Ja | Analys (tredje part) | Nej | Nej |
@@ -157,6 +161,17 @@ Native features:
   The exact position never leaves the device; only a yes/no "at venue" flag is stored with a report.
 - Local notifications: after you report a queue you are standing in, the app reminds you after 5 minutes to update
   how many people are ahead of you. This needs a real report, so it does not appear in the tour.
+- Background location, opt-in only (Profil > Köfrågor, off by default): on Friday and Saturday 21-03 the app notices
+  when you have walked to a venue and then stand nearly still within 40 m of its entrance for 5 minutes, and asks with
+  a local notification how long the queue is (at most twice per night); the answer is sent as a normal report. The
+  app then measures the queue until you go in or leave (at most 60 minutes) and sends only a random per-queue id, the
+  candidate venue(s), minutes and the outcome (in / left): no user id and no position. Motion & Fitness (steps, air
+  pressure) and the venue's Bluetooth beacon, if it has one, are used on the device only to tell walking from standing
+  and queue from inside. iOS region monitoring of the 15 nearest venues wakes the app; GPS starts only inside that
+  window. No position or route is stored or sent. Outside Friday and Saturday 21-03 the feature does nothing, by design.
+  App Attest is used to reject fake measurements.
+- Live Activity: while you are in a queue you reported, the lock screen shows the venue, the queue and a timer, with
+  "Inne" (I'm in) and "Gav upp" (gave up) buttons that open the app.
 
 Delete my data: Profil > Radera min data removes all reports and data tied to the device's random id.
 Wrong or abusive information: every venue with reports has "Fel uppgift? Anmäl" (report a problem), which emails us;
@@ -169,4 +184,11 @@ Support: qbar.info1@gmail.com
 - **Regel 4.2 (minsta funktionalitet):** Apple nekar ibland appar som mest är en webbsida i ett skal. Qbar har inbyggd
   plats och lokala påminnelser och fungerar utan inloggning, men risken finns. Nekas den: svara att appen använder
   platstjänster och lokala notiser och är byggd för att användas i kön, på plats.
+- **Regel 2.5.4 och 5.1.1 (bakgrundsplats):** Köfrågor använder plats "Alltid", `UIBackgroundModes` `location` och
+  Rörelse och träning. Kömätningen skickas också utan att användaren svarar, men bara efter påslag i Profil och utan id
+  eller position. Förklaras i platstexten, rörelsetexten, integritetssidan och anteckningarna ovan. Nekas den: svara
+  med det, eller ta bort `location` ur `UIBackgroundModes` och stäng av raden i Profil.
+- **Före inskick:** slå på App Attest och Associated Domains för `se.qbar.app` i Apple Developer, skapa
+  `se.qbar.app.QbarWidgets` om automatisk signering inte gör det, och kontrollera att
+  `https://qbar-app.vercel.app/.well-known/apple-app-site-association` svarar utan omdirigering.
 - **Tomma vyer:** granskas appen en vardag förmiddag finns inga rapporter. Därför rundturen i anteckningarna ovan.

@@ -45,7 +45,7 @@ till egna filer — se [TESTING.md](TESTING.md) avsnitt 7.
 ### Andra kodbasen i repot
 
 `QueueBar/` är ett separat **Expo / React Native**-projekt (Expo 57, RN 0.86, `@rnmapbox/maps`).
-Det är en **äldre och ofullständig** kopia av appen: 22 ställen i stället för 28, och
+Det är en **äldre och ofullständig** kopia av appen (senast ändrad 2026-10-05): 22 ställen i stället för 282, och
 väntetidsmodellen finns inte alls där. Det är inte produktionskod och delar ingen kod med webbappen.
 
 ---
