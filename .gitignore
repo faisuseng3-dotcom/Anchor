@@ -11,3 +11,5 @@ public/fonts/
 
 # Supabase CLI:ns lokala länk till projektet
 supabase/.temp/
+# Vercel CLI:ns lokala länk till projektet
+.vercel

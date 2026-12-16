@@ -6,7 +6,7 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
-    // krog.html (Qbar för krogar) är en egen sida i samma bygge.
-    rollupOptions: { input: { main: 'index.html', krog: 'krog.html' } },
+    // krog.html (Qbar för krogar) och start.html (hemsidan på qbar.se, se middleware.js) är egna sidor i samma bygge.
+    rollupOptions: { input: { main: 'index.html', krog: 'krog.html', start: 'start.html' } },
   },
 });

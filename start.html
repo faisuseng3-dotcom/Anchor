@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0B0D">
+<title>Qbar – se kön på Stockholms barer och klubbar</title>
+<meta name="description" content="Se hur lång kön är på 280+ barer och klubbar i Stockholm, rapporterat av folk som står där. Gratis, inget konto.">
+<link rel="canonical" href="https://qbar.se/">
+<meta property="og:title" content="Qbar – se kön innan du går">
+<meta property="og:description" content="Köer på 280+ barer och klubbar i Stockholm – från folk som står där.">
+<meta property="og:url" content="https://qbar.se/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Qbar">
+<meta property="og:locale" content="sv_SE">
+<meta property="og:image" content="https://qbar.se/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/satoshi.css">
+<style>
+  :root { color-scheme: dark; --fg: #F5F5F4; --muted: #A8A8A4; --line: #232327; --bg: #0B0B0D; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.55 'Satoshi', -apple-system, sans-serif; }
+  main, footer { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+  section { padding: 56px 0; border-top: 1px solid var(--line); }
+  h1 { font-size: clamp(40px, 11vw, 64px); line-height: 1.02; letter-spacing: -0.02em; margin: 0 0 16px; }
+  h2 { font-size: clamp(26px, 6.5vw, 36px); line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 16px; }
+  h3 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  a { color: var(--fg); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px;
+    border-radius: 999px; background: var(--fg); color: var(--bg); font-weight: 700; text-decoration: none; }
+  .btn-ghost { background: none; color: var(--fg); border: 1px solid #3A3A3F; }
+  .phone { width: 100%; max-width: 280px; height: auto; border-radius: 32px; border: 1px solid #2A2A2E; display: block; }
+
+  .top { display: flex; align-items: center; gap: 10px; padding: calc(16px + env(safe-area-inset-top)) 0 0; font-weight: 700; font-size: 20px; }
+  .top svg { width: 32px; height: 32px; }
+  .hero { display: grid; gap: 40px; padding: 40px 0 56px; }
+  .hero .sub { font-size: 20px; color: #D6D6D2; max-width: 30ch; margin-bottom: 28px; }
+  .trust { color: var(--muted); font-size: 15px; margin-top: 16px; }
+
+  .steps { display: grid; gap: 32px; }
+  .steps li { list-style: none; }
+  .steps ol { margin: 0; padding: 0; display: grid; gap: 20px; }
+  .num { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .legend { list-style: none; padding: 0; margin: 20px 0; display: grid; gap: 10px; }
+  .legend li { display: flex; align-items: center; gap: 12px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+
+  .cols { display: grid; gap: 24px; margin: 24px 0; }
+  .card { border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
+  .card ul { margin: 8px 0 0; padding-left: 20px; color: #D6D6D2; }
+
+  details { border-bottom: 1px solid var(--line); padding: 16px 0; }
+  summary { cursor: pointer; font-weight: 700; min-height: 28px; }
+  details p { margin: 10px 0 0; color: #D6D6D2; }
+
+  footer { padding: 32px 20px calc(40px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  footer nav { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 12px; }
+  footer a { color: var(--muted); }
+
+  @media (min-width: 860px) {
+    .hero { grid-template-columns: 1.2fr 1fr; align-items: center; padding: 72px 0; }
+    .steps { grid-template-columns: 1fr 1fr; align-items: center; }
+    .cols { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#F5F5F4"/><g fill="none" stroke="#0B0B0D" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"><path d="M141 118 H371 L256 252 Z"/><path d="M256 252 V398 M204 402 H308"/></g><line x1="403" y1="84" x2="275" y2="170" stroke="#0B0B0D" stroke-width="12" stroke-linecap="round"/><circle cx="387" cy="92" r="30" fill="#34E07F"/></svg>
+    Qbar
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>Se kön innan du går.</h1>
+      <p class="sub">Köer på 280+ barer och klubbar i Stockholm – från folk som står där.</p>
+      <a class="btn" href="https://qbar-app.vercel.app/">Öppna Qbar – gratis</a>
+      <p class="trust">Inget konto · Ingen reklam · Din exakta position lämnar aldrig telefonen</p>
+      <p class="trust">Funkar direkt i mobilen. iPhone-appen är i testning.</p>
+    </div>
+    <img class="phone" src="/src/site/1-karta.jpg" width="560" height="1217" alt="Qbars karta över Stockholm med färgade köer och kortet Bäst nu (exempeldata)" fetchpriority="high">
+  </div>
+
+  <section class="steps">
+    <div>
+      <h2>Tre tryck, sen vet du.</h2>
+      <ol>
+        <li><h3><span class="num">1 </span>Öppna kartan</h3><p class="muted">Färgen visar kön på varje ställe.</p></li>
+        <li><h3><span class="num">2 </span>Tryck på ett ställe</h3><p class="muted">Du ser hur många som står i kö och hur gamla rapporterna är. "Bäst nu" visar var du troligen kommer in snabbast, räknat med promenaden dit.</p></li>
+        <li><h3><span class="num">3 </span>Står du själv i kö?</h3><p class="muted">Säg hur många som står framför dig. Två tryck, och nästa person vet.</p></li>
+      </ol>
+    </div>
+    <img class="phone" src="/src/site/2-lista.jpg" width="560" height="1217" alt="Listan i Qbar med köer och hur gamla rapporterna är (exempeldata)" loading="lazy">
+  </section>
+
+  <section class="steps">
+    <div>
+      <h2>Ärliga siffror, även när de är osäkra.</h2>
+      <p>Rapporter syns i 45 minuter, alltid med hur gamla de är. Minuter visas först när tre personer är överens – annars ser du hur många som står i kön, till exempel "10–24 i kö".</p>
+      <ul class="legend">
+        <li><span class="dot" style="background:#34E07F"></span>Ingen kö</li>
+        <li><span class="dot" style="background:#FFD23F"></span>Kort kö</li>
+        <li><span class="dot" style="background:#FF8A3D"></span>Medel</li>
+        <li><span class="dot" style="background:#FF4D5E"></span>Lång kö</li>
+        <li><span class="dot" style="background:#FFFFFF"></span>Rapporter finns, men färre än tre är överens</li>
+        <li><span class="dot" style="background:#55555B"></span>Inga färska rapporter – då gissar vi inte</li>
+      </ul>
+      <p class="muted">Det är uppskattningar från folk i kön, inte ett löfte. Vakten bestämmer alltid.</p>
+    </div>
+    <img class="phone" src="/src/site/3-hur-manga.jpg" width="560" height="1217" alt="Rapportera i Qbar: hur många står framför dig, 0 till 50+ (exempeldata)" loading="lazy">
+  </section>
+
+  <section>
+    <h2>Inget konto. Inget namn. Ingen exakt position.</h2>
+    <div class="cols">
+      <div class="card">
+        <h3>Det här skickas</h3>
+        <ul><li>Vilket ställe</li><li>Hur många som stod framför dig</li><li>När</li><li>Om du var vid stället (ja/nej)</li></ul>
+      </div>
+      <div class="card">
+        <h3>Det här skickas aldrig</h3>
+        <ul><li>Ditt namn eller nummer</li><li>Din exakta position</li><li>Dina kontakter</li></ul>
+      </div>
+    </div>
+    <p>Vi säljer ingen data och visar ingen reklam. Krogar ser bara summor, aldrig dina rapporter. Under Profil → Radera min data tar du bort allt du skickat.</p>
+    <p><a href="/integritet.html">Läs exakt vad som sparas →</a></p>
+  </section>
+
+  <section>
+    <h2>Driver du en bar eller klubb?</h2>
+    <p>Se er kö som gästerna ser den: kön just nu, hur många som är på väg och när kön brukar vara längst. Skriv en egen rad om insläpp och gästlista som syns i Qbar.</p>
+    <p class="muted">Ni ser bara summor, aldrig enskilda gäster. En kortare kö går inte att köpa.</p>
+    <p><a class="btn btn-ghost" href="mailto:qbar.info1@gmail.com?subject=Qbar%20f%C3%B6r%20krogar">Mejla oss</a></p>
+    <p class="muted">Redan kund? <a href="https://qbar-app.vercel.app/krog">Logga in</a></p>
+  </section>
+
+  <section>
+    <h2>Vanliga frågor</h2>
+    <details><summary>Är köerna exakta?</summary><p>Nej. De är uppskattningar från besökare de senaste 45 minuterna. Vakten bestämmer alltid.</p></details>
+    <details><summary>Varför ser jag inga köer?</summary><p>Utan färska rapporter visar Qbar ingen kö i stället för att gissa. Flest rapporter kommer torsdag till lördag kväll.</p></details>
+    <details><summary>Vet ni vem jag är?</summary><p>Nej. Du har inget konto. Telefonen får ett slumpat id, så att du själv kan radera allt du skickat.</p></details>
+    <details><summary>Kan en krog fuska med sin kö?</summary><p>Ett ställe kan inte rapportera sin egen kö. Det ställen skriver själva märks "Från stället".</p></details>
+    <details><summary>Finns Qbar på Android?</summary><p>Inte som app än. Öppna Qbar i webbläsaren och lägg den på hemskärmen – samma köer.</p></details>
+    <details><summary>Kostar det något?</summary><p>Nej.</p></details>
+  </section>
+
+  <section>
+    <h2>Nästa kö – vet du innan.</h2>
+    <a class="btn" href="https://qbar-app.vercel.app/">Öppna Qbar – gratis</a>
+  </section>
+</main>
+<footer>
+  <nav>
+    <a href="/support.html">Hjälp</a>
+    <a href="/integritet.html">Integritet och villkor</a>
+    <a href="mailto:qbar.info1@gmail.com">qbar.info1@gmail.com</a>
+  </nav>
+  <p>Qbar görs i Stockholm. Kartdata © Mapbox © OpenStreetMap.</p>
+</footer>
+</body>
+</html>
