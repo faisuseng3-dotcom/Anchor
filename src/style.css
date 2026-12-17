@@ -5,6 +5,9 @@
     ══════════════════════════════════════════════════════════════════════ */
     :root {
       color-scheme: dark;
+      /* Telefonens kanter (statusrad, hemstreck). Exempelläget på hemsidan sätter en iPhones mått (.qb-demo nedan). */
+      --safe-top: env(safe-area-inset-top);
+      --safe-bottom: env(safe-area-inset-bottom);
 
       /* ── Bakgrund (neutral gråskala, ingen blåton) ─────────────────── */
       --bg-primary:      #0B0B0D;
@@ -54,7 +57,7 @@
 
       /* Menyns avstånd till nederkanten: över hemindikatorn på iPhone (safe area 34 → 22 px), 12 px annars.
          Menyn är 64 px hög; det som ligger ovanför den räknas från calc(var(--nav-bottom) + 64px). */
-      --nav-bottom: max(12px, calc(env(safe-area-inset-bottom) - 12px));
+      --nav-bottom: max(12px, calc(var(--safe-bottom) - 12px));
 
       /* ── Animationer ───────────────────────────────────────────────── */
       --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
@@ -117,7 +120,7 @@
     .screen {
       position: absolute; inset: 0;
       display: none; flex-direction: column;
-      padding: calc(var(--space-2) + env(safe-area-inset-top) + var(--banner-h, 0px)) var(--space-2) calc(var(--nav-bottom) + 64px + 16px);
+      padding: calc(var(--space-2) + var(--safe-top) + var(--banner-h, 0px)) var(--space-2) calc(var(--nav-bottom) + 64px + 16px);
       overflow-y: auto; overflow-x: hidden;
       background: var(--bg-secondary);
     }
@@ -229,7 +232,7 @@
     /* ── Map overlays ──────────────────────────────────────────────────── */
     .map-topbar {
       position: absolute; z-index: 5;
-      top: calc(12px + env(safe-area-inset-top) + var(--banner-h, 0px));
+      top: calc(12px + var(--safe-top) + var(--banner-h, 0px));
       left: 12px; right: 12px;
       display: flex; align-items: flex-start; gap: 8px;
       transition: top var(--dur-slow) var(--ease-out);
@@ -238,7 +241,7 @@
        (z 5) ska ligga över. Raden rullar i sidled; den sista knappen skärs av vid kanten, så man ser att det finns fler. */
     .map-type-chips {
       position: absolute; z-index: 4;
-      top: calc(12px + 48px + 8px + env(safe-area-inset-top) + var(--banner-h, 0px));
+      top: calc(12px + 48px + 8px + var(--safe-top) + var(--banner-h, 0px));
       left: 0; right: 0; padding: 0 12px; display: flex; gap: 8px;
       overflow-x: auto; scrollbar-width: none;
       transition: top var(--dur-slow) var(--ease-out);
@@ -251,7 +254,7 @@
     /* Karttyp: rund lagerknapp under profilknappen, där kartappar brukar ha den. Samma yta och kant som profilknappen. */
     .map-style-btn {
       position: absolute; z-index: 5; right: 12px;
-      top: calc(12px + 48px + 8px + 40px + 8px + env(safe-area-inset-top) + var(--banner-h, 0px));
+      top: calc(12px + 48px + 8px + 40px + 8px + var(--safe-top) + var(--banner-h, 0px));
       width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
       background: var(--overlay-surface); border: 1px solid var(--border-hover); color: var(--text-primary); cursor: pointer;
       transition: top var(--dur-slow) var(--ease-out);
@@ -259,9 +262,9 @@
     .map-style-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }
     .map-style-btn[aria-expanded="true"] { border-color: var(--text-primary); }
     .map-style-btn:active { transform: scale(var(--press-scale)); }
-    .locate-btn { top: calc(12px + 48px + 8px + 40px + 8px + 44px + 8px + env(safe-area-inset-top) + var(--banner-h, 0px)); }
+    .locate-btn { top: calc(12px + 48px + 8px + 40px + 8px + 44px + 8px + var(--safe-top) + var(--banner-h, 0px)); }
     .locate-btn svg { stroke-linecap: round; }
-    .compass-btn { top: calc(12px + 48px + 8px + 40px + 8px + 44px + 8px + 44px + 8px + env(safe-area-inset-top) + var(--banner-h, 0px)); }
+    .compass-btn { top: calc(12px + 48px + 8px + 40px + 8px + 44px + 8px + 44px + 8px + var(--safe-top) + var(--banner-h, 0px)); }
     .compass-btn[hidden] { display: none; }
     .compass-btn .compass-n { fill: currentColor; }
     /* Med kapseln öppen på kartan ligger knapparna ovanpå dess huvudknapp (iPhone SE): de göms tills kapseln stängs. */
@@ -269,7 +272,7 @@
     /* Menyn: en rad med förhandsbilder, valt läge med vit ram. Fäller ut under knappen, till vänster om den. */
     .map-style-menu {
       position: absolute; z-index: 6; right: 12px;
-      top: calc(12px + 48px + 8px + 40px + 8px + 44px + 8px + env(safe-area-inset-top) + var(--banner-h, 0px));
+      top: calc(12px + 48px + 8px + 40px + 8px + 44px + 8px + var(--safe-top) + var(--banner-h, 0px));
       padding: 12px; background: var(--overlay-surface); border: 1px solid var(--border-hover); border-radius: var(--radius-lg);
       animation: fadeIn var(--dur-fast) var(--ease-out);
     }
@@ -390,7 +393,7 @@
     #err-toast {
       display: none;
       position: absolute;
-      top: calc(70px + env(safe-area-inset-top) + var(--banner-h, 0px));
+      top: calc(70px + var(--safe-top) + var(--banner-h, 0px));
       left: 12px; right: 12px;
       z-index: 6;
       background: #2A1418; border: 1px solid rgba(255,77,94,0.45); border-radius: var(--radius-md);
@@ -536,7 +539,7 @@
       background: var(--surface); color: var(--text-primary);
       border-radius: var(--radius-lg) var(--radius-lg) 0 0;
       padding: var(--space-3) var(--space-2);
-      padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
+      padding-bottom: calc(var(--space-2) + var(--safe-bottom));
       border: 1px solid var(--border-hover);
       border-bottom: 0;
     }
@@ -573,7 +576,7 @@
     #reward-view, #update-gate {
       position: fixed; inset: 0; z-index: 950; display: flex; flex-direction: column; align-items: center;
       justify-content: center; gap: 12px; text-align: center; background: var(--bg-primary);
-      padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
+      padding: calc(var(--space-3) + var(--safe-top)) var(--space-3) calc(var(--space-3) + var(--safe-bottom));
     }
     #update-gate { z-index: 2000; } /* över allt, också samtyckesrutan och rundturen */
     #reward-view[hidden], #update-gate[hidden] { display: none; }
@@ -614,7 +617,7 @@
     .explore-sticky {
       position: sticky; top: 0; z-index: 3;
       background: var(--bg-primary);
-      padding: calc(16px + env(safe-area-inset-top) + var(--banner-h, 0px)) 16px 0;
+      padding: calc(16px + var(--safe-top) + var(--banner-h, 0px)) 16px 0;
       border-bottom: 1px solid transparent;
       transition: border-color var(--dur-fast) var(--ease-out), padding-top var(--dur-slow) var(--ease-out);
     }
@@ -981,7 +984,7 @@
     /* Topbanner (#omw-banner) — "live activity": ditt läge, vit rubrik */
     #omw-banner {
       position: fixed; z-index: 800;
-      top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      top: calc(8px + var(--safe-top)); left: 50%; transform: translateX(-50%);
       width: calc(min(480px, 100vw) - 24px);
       padding: 12px 16px 16px; border-radius: var(--radius-lg);
       background: var(--overlay-surface);
@@ -1014,7 +1017,7 @@
       position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
       width: 100%; max-width: 480px; box-sizing: border-box; z-index: 201;
       background: var(--surface); border: 1px solid var(--border-hover); border-bottom: none;
-      border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: 12px 16px calc(24px + var(--safe-bottom));
     }
     .qr-handle { width: 36px; height: 4px; background: rgba(255,255,255,0.18); border-radius: 2px; margin: 0 auto 20px; }
     .qr-vname { font-size: calc(24 * var(--u)); font-weight: 700; letter-spacing: -0.03em; color: var(--text-primary); line-height: 1.2; }
@@ -1096,7 +1099,7 @@
     /* Under snabbarket (200) och toasten (500): rutan dolde felmeddelanden och svarsknappar. Aldrig på Rapportera. */
     .install-prompt {
       position: fixed; z-index: 150; left: 50%; transform: translateX(-50%);
-      bottom: calc(92px + env(safe-area-inset-bottom)); width: calc(min(480px, 100vw) - 24px);
+      bottom: calc(92px + var(--safe-bottom)); width: calc(min(480px, 100vw) - 24px);
       background: var(--overlay-surface);
       border: 1px solid var(--border-hover); border-radius: var(--radius-lg); padding: 16px 12px 16px 16px;
       align-items: center; gap: 12px;
@@ -1236,6 +1239,12 @@
     }
     /* Telefoner har ingen Alt + 2: säg hur man stänger av där. */
     @media (hover: none) { .qb-testdata body::after { content: 'Testdata · stäng av: 5 snabba tryck på Profil'; } }
+    /* Exempelläget (?demo, appen på hemsidan): samma gränssnitt som appen, med egen etikett. Det som skickar, delar eller
+       lämnar appen stoppas med en ruta (DEMO_BLOCKED i main.js). */
+    .qb-testdata.qb-demo body::after { content: 'Exempeldata · inget skickas'; white-space: nowrap; }
+    /* iPhone 15/16: statusraden och Dynamic Island upptill, hemstrecket nedtill, som i iOS-appen (contentInset: never).
+       Hemsidan ritar statusraden, ön och strecket ovanpå. */
+    html.qb-demo { --safe-top: 59px; --safe-bottom: 34px; }
     /* ── Rundtur ────────────────────────────────────────────────────────── */
     /* Övningen märker sig själv ("Övningsläge · Exempeldata" överst), så testlägets etikett behövs inte. Lagret ligger i
        #app (overflow: hidden): dimningen når aldrig utanför appen. Det tar inga tryck själv; tourGuard i main.js gör det. */
@@ -1259,7 +1268,7 @@
     .tour-top {
       /* z-index: den centrerade instruktionen (.tour-note--center) täcker hela höjden och tog annars trycket på "Hoppa över". */
       position: absolute; z-index: 1; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: flex-end;
-      height: calc(env(safe-area-inset-top) + 64px); padding: env(safe-area-inset-top) 12px 0 16px; pointer-events: none;
+      height: calc(var(--safe-top) + 64px); padding: var(--safe-top) 12px 0 16px; pointer-events: none;
     }
     .tour-top > * { pointer-events: auto; }
     .tour-skip {
@@ -1278,7 +1287,7 @@
     .tour-note--center { top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
     .tour-note--list { left: 0; right: 0; padding: 16px 20px 40px; background: linear-gradient(rgba(8,8,10,0.94), rgba(8,8,10,0.82) 60%, rgba(8,8,10,0)); }
     /* I listan över listans rubrik och sök (som inte används i övningen), så att raderna går att trycka på. */
-    .tour-note--list { top: calc(env(safe-area-inset-top) + 64px); }
+    .tour-note--list { top: calc(var(--safe-top) + 64px); }
     .tour-note--bottom {
       left: 0; right: 0; bottom: calc(var(--nav-bottom) + 64px); padding: 48px 20px 16px;
       background: linear-gradient(to top, rgba(8,8,10,0.96), rgba(8,8,10,0.86) 60%, rgba(8,8,10,0));

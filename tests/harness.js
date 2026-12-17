@@ -64,6 +64,7 @@ const shims = `
   var allReports = [];
   var window = { _userPos: null };
   var _onMyWay = null;
+  var IS_DEMO = false; // exempelläget (?demo) byter namn i VENUES-blocket; testerna kör appen som den är
   // omw: { venueId: antal på väg } — samma form som on_my_way_counts ger (_omwCounts i modellblocket).
   function setTestReports(reports, pos, omw) { allReports = reports; window._userPos = pos || null; _omwCounts = omw || {}; }
   // Krogens dörräknare och kalibreringen, som loadDoorRates/loadCalibration fyller dem: { venueId: { rate, n } }, { venueId: faktor }.

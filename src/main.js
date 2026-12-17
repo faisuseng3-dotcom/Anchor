@@ -9,6 +9,10 @@ import './style.css';
 
     // Capacitor-skalet (App Store) sätter window.Capacitor. Där finns ingen hemskärm, ingen webbpush och inget Safari.
     var IS_NATIVE_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    // Exempelläget (?demo, "Prova kartan" på www.qbar.se): testdatan med påhittade namn, och inget når servern (se
+    // SUPABASE_OPTIONS). Det som skickar, delar eller lämnar appen döljs (.qb-demo i style.css).
+    var IS_DEMO = !IS_NATIVE_APP && new URLSearchParams(location.search).has('demo');
+    document.documentElement.classList.toggle('qb-demo', IS_DEMO);
     // Egna iOS-plugin (ios/App/App/): köfrågan och köklockan på låsskärmen (docs/KOMATNING.md). Överst, för att en
     // utgången kö-session avslutas (LiveQueue.end) redan vid första ritningen.
     var QueueDetect = registerPlugin('QueueDetect');
@@ -68,7 +72,8 @@ import './style.css';
       if (name !== currentScreen) { var ipCard = document.getElementById('install-prompt'); if (ipCard) ipCard.style.display = 'none'; document.body.classList.remove('ip-open'); }
       // Varje skärmbyte blir ett steg i webbläsarens historik: bakåt går till förra skärmen i stället för ut ur appen.
       // Kortets steg (openVenueCard) ersätts, så att bakåt från nya skärmen inte först landar i ett stängt kort.
-      if (!fromHistory && name !== currentScreen) history[history.state && history.state.card ? 'replaceState' : 'pushState']({ screen: name }, '');
+      // Exempelläget i hemsidans iframe lägger inga steg: de hamnade annars i hemsidans bakåtknapp.
+      if (!fromHistory && name !== currentScreen) history[IS_DEMO || (history.state && history.state.card) ? 'replaceState' : 'pushState']({ screen: name }, '');
       prevScreen = currentScreen;
       currentScreen = name;
       document.body.dataset.screen = name;
@@ -125,6 +130,8 @@ import './style.css';
     var SUPABASE_OPTIONS = {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
       global: { fetch: function(input, init) {
+        // Exempelläget: varken läsning eller skrivning går iväg, varje svar är tomt (som i scripts/screenshots.mjs).
+        if (IS_DEMO) return Promise.resolve(new Response('[]', { status: 200, headers: { 'content-type': 'application/json', 'content-range': '*/0' } }));
         return fetch(input, init).then(function(res) {
           var server = Date.parse(res.headers.get('date') || '');
           if (server) _clockOffset = server - Date.now();
@@ -533,6 +540,17 @@ import './style.css';
     // Uppslag per id: getVenueById körs tusentals gånger per omritning, VENUES.find gick igenom ~300 ställen varje gång.
     var VENUE_BY_ID = {};
     VENUES.forEach(function(v) { VENUE_BY_ID[v.id] = v; });
+
+    // Exempelläget: testdatans 17 riktiga ställen får påhittade namn och ingen adress, så att inga påhittade köer visas
+    // på riktiga krogar. Samma namn som App Store-bilderna (scripts/screenshots.mjs, där namnens sökning står).
+    var DEMO_NAMES = {
+      'patricia': 'Söderklubben', 'sturehof': 'Östermalmsbaren', 'berns': 'Sveaklubben', 'hells-kitchen': 'Fyrlyktan',
+      'kristall': 'Glödlampan', 'soap-bar': 'Vindsgluggen', 'under-bron': 'Måsboet', 'nalen': 'Tegelhallen',
+      'spy-bar': 'Silverskeden', 'morfar-ginko': 'Blåklinten', 'akkurat': 'Ankarlänken', 'tak': 'Lövsalen',
+      'tjoget': 'Tranbäret', 'neu': 'Stjärnkikaren', 'pharmarium': 'Snäckskalet', 'sturecompagniet': 'Pärlporten',
+      'pelikan': 'Klockstapeln'
+    };
+    if (IS_DEMO) VENUES.forEach(function(v) { if (DEMO_NAMES[v.id]) { v.name = DEMO_NAMES[v.id]; v.address = 'Påhittat ställe'; } });
 
     // ── Väntetid = kölängd ÷ köns hastighet ──────────────────────────────────
     // Personer per minut som släpps in, startgissning per venue.pace tills kvällens mätningar finns.
@@ -1295,7 +1313,7 @@ import './style.css';
       if (!onMap) applyMapFocus(); // på kartan först när kapselns animation har börjat (nedan)
       _vcListOpen = false; // varje kort börjar hopfällt
       _vcMode = onMap ? 'map' : 'inline';
-      if (!(history.state && history.state.card)) history.pushState({ screen: currentScreen, card: true }, '');
+      if (!IS_DEMO && !(history.state && history.state.card)) history.pushState({ screen: currentScreen, card: true }, '');
       card.classList.add(onMap ? 'vc--map' : 'vc--inline');
       card.setAttribute('role', onMap ? 'dialog' : 'region');
       renderVenueCard(venue);
@@ -3209,7 +3227,7 @@ import './style.css';
     // orörd i Postgres-format ("2026-10-29 21:00:00+00"), som Date inte tolkar likadant i alla webbläsare.
     var _realtimeLive = false, _reloadTimer = null;
     function subscribeToReports() {
-      if (!supabase) return;
+      if (!supabase || IS_DEMO) return;
       supabase.channel('reports').on('postgres_changes', { event: '*', schema: 'public', table: 'reports' }, function() {
         if (_reloadTimer) return;
         _reloadTimer = setTimeout(function() { _reloadTimer = null; loadReports(); }, 1000 + Math.random() * 3000);
@@ -3223,7 +3241,7 @@ import './style.css';
     var TESTDATA_KEY = 'qb_testdata';
 
     function testDataEnabled() {
-      if (_touring) return true; // rundturens exempel: inget skickas, och en omläsning behåller exemplen
+      if (_touring || IS_DEMO) return true; // rundturens och exempellägets exempel: inget skickas, och en omläsning behåller exemplen
       if (new URLSearchParams(location.search).get('testdata') === 'true') return true;
       try { return localStorage.getItem(TESTDATA_KEY) === '1'; } catch(e) { return false; }
     }
@@ -3237,6 +3255,16 @@ import './style.css';
     // Synligt testläge: påhittade köer får aldrig misstas för riktiga (etiketten i style.css, .qb-testdata).
     document.documentElement.classList.toggle('qb-testdata', testDataEnabled());
     if (testDataEnabled()) _testNightMin = 23 * 60; // testdatan är en kväll, se minutesToClose
+    // Exempelläget visar appen som den är, men det som rapporterar, öppnar Profil, delar eller lämnar appen stoppas
+    // innan knappens egen onclick körs (fångas på vägen ned, som tourGuard). Inget skulle skickas ändå (SUPABASE_OPTIONS).
+    var DEMO_BLOCKED = '.tab--report, .avatar-btn, #vc-act-primary, #vc-act-secondary, #vc-dir, #vc-short, #vc-fav, ' +
+      '.vc-link[onclick="vcShare()"], #vc-timeline a.vc-link';
+    if (IS_DEMO) document.addEventListener('click', function(e) {
+      if (!e.target.closest || !e.target.closest(DEMO_BLOCKED)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      showToast('Det här är ett exempel. Gå med i betan för att använda det på riktigt.');
+    }, true);
 
     // Tangentbord: Escape stänger det som ligger överst (snabbarket, sedan venue-kortet), som en tryckning utanför gör.
     // Enter/mellanslag på en rad med role="button" (Utforska, Live) gör samma sak som ett tryck.
@@ -4090,7 +4118,7 @@ import './style.css';
     }).then(loadHistoricalPatterns).then(loadHistoricalRates);
     // Appen: qbar://… från köklockan och universella länkar (QR, NFC) när appen finns i telefonen.
     if (IS_NATIVE_APP) App.addListener('appUrlOpen', function(e) { openQueueLink(parseQueueLink(e && e.url)); });
-    if ('serviceWorker' in navigator) {
+    if (!IS_DEMO && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').then(syncPushFavorites)
         .catch(function(err) { console.warn('[QueueBar] service worker:', err); });
       // Tryck på en notis när appen redan är öppen (sw.js, notificationclick).
@@ -4282,6 +4310,7 @@ import './style.css';
 
     // ── Consent ──────────────────────────────────────────────────────────────
     function checkConsent() {
+      if (IS_DEMO) return; // exempelläget sparar och skickar inget, och rundturen hör till appen
       if (!localStorage.getItem('qb_consent')) {
         document.getElementById('consent-modal').style.display = 'flex';
         document.querySelector('#consent-modal .consent-accept').focus({ preventScroll: true });

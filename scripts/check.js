@@ -130,7 +130,8 @@ const testVenueIds = ['spy-bar', 'sturehof', 'soap-bar', 'tjoget', 'pelikan', 'm
   'akkurat', 'berns', 'sturecompagniet', 'neu', 'under-bron', 'kristall',
   'patricia', 'nalen', 'pharmarium', 'tak', 'hells-kitchen'];
 // Ett dolt ställe (HIDDEN_VENUES) finns kvar som rad men inte i appen; testdatan kraschar på det (getVenueById).
-const missingVenues = testVenueIds.filter(id => !js.includes("id: '" + id + "'") || js.includes("\n      '" + id + "': '"));
+const hiddenBlock = js.slice(js.indexOf('var HIDDEN_VENUES = {'), js.indexOf('};', js.indexOf('var HIDDEN_VENUES = {')));
+const missingVenues = testVenueIds.filter(id => !js.includes("id: '" + id + "'") || hiddenBlock.includes("\n      '" + id + "': '"));
 check('All 17 testdata venues present and visible in VENUES', missingVenues.length === 0);
 if (missingVenues.length > 0) console.error('   Missing or hidden: ' + missingVenues.join(', '));
 

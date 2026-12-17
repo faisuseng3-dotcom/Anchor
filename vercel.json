@@ -1,12 +1,28 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/beta", "destination": "https://testflight.apple.com/join/KC5VE17V", "permanent": false },
+    { "source": "/beta/:kalla", "destination": "https://testflight.apple.com/join/KC5VE17V", "permanent": false },
+    { "source": "/index.html", "has": [{ "type": "host", "value": "www.qbar.se" }], "destination": "https://qbar-app.vercel.app/", "permanent": false },
+    { "source": "/krog", "has": [{ "type": "host", "value": "www.qbar.se" }], "destination": "https://qbar-app.vercel.app/krog", "permanent": false },
+    { "source": "/krog.html", "has": [{ "type": "host", "value": "www.qbar.se" }], "destination": "https://qbar-app.vercel.app/krog", "permanent": false },
+    { "source": "/ko/:id", "has": [{ "type": "host", "value": "www.qbar.se" }], "destination": "https://qbar-app.vercel.app/ko/:id", "permanent": false },
+    { "source": "/inne/:id", "has": [{ "type": "host", "value": "www.qbar.se" }], "destination": "https://qbar-app.vercel.app/inne/:id", "permanent": false }
+  ],
   "rewrites": [
+    { "source": "/k/:kalla", "destination": "/start.html" },
     { "source": "/krog", "destination": "/krog.html" },
     { "source": "/ko/:id", "destination": "/index.html" },
     { "source": "/inne/:id", "destination": "/index.html" }
   ],
   "headers": [
+    {
+      "source": "/k/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex" }
+      ]
+    },
     {
       "source": "/.well-known/apple-app-site-association",
       "headers": [
@@ -29,12 +45,23 @@
     },
     {
       "source": "/(.*)",
+      "missing": [{ "type": "query", "key": "demo" }],
       "headers": [
         { "key": "X-Frame-Options", "value": "DENY" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(self)" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.mapbox.com; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.mapbox.com; worker-src 'self' blob:; child-src blob:; media-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" }
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.mapbox.com; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.mapbox.com; worker-src 'self' blob:; child-src blob:; frame-src 'self' https://qbar-app.vercel.app; media-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "query", "key": "demo" }],
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(self)" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.mapbox.com; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.mapbox.com; worker-src 'self' blob:; child-src blob:; media-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://www.qbar.se" }
       ]
     }
   ]

@@ -18,8 +18,8 @@
   <meta property="og:image" content="https://qbar-app.vercel.app/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://qbar-app.vercel.app/">
-  <!-- Introt spelas en gång per session; körs före första målningen så att det aldrig blinkar till. -->
-  <script>try { sessionStorage.getItem('qb_splash') ? document.documentElement.classList.add('no-splash') : sessionStorage.setItem('qb_splash', '1'); } catch (e) {}</script>
+  <!-- Introt spelas en gång per session (aldrig i exempelläget, ?demo); körs före första målningen så att det aldrig blinkar till. -->
+  <script>try { /[?&]demo(=|&|$)/.test(location.search) || sessionStorage.getItem('qb_splash') ? document.documentElement.classList.add('no-splash') : sessionStorage.setItem('qb_splash', '1'); } catch (e) {}</script>
   <link rel="stylesheet" href="/satoshi.css">
   <script type="module" src="/src/main.js"></script>
 </head>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0B0D">
-<title>Qbar – se kön på Stockholms barer och klubbar</title>
+<title>Qbar – köstatus och kötid på barer och klubbar i Stockholm</title>
 <meta name="description" content="Se ungefär hur lång kön är på barer och klubbar i Stockholm innan du går – uppskattat från anonyma rapporter från folk i kön. Gratis, inget konto.">
 <link rel="canonical" href="https://www.qbar.se/">
 <meta property="og:title" content="Qbar – se kön innan du går">
@@ -16,11 +16,49 @@
 <meta property="og:image" content="https://www.qbar.se/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Qbars logga, ett martiniglas, och texten Se kön innan du går.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="/satoshi.css">
 <script defer src="/_vercel/insights/script.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "name": "Qbar",
+      "url": "https://www.qbar.se/",
+      "logo": "https://www.qbar.se/icons/icon-512.png",
+      "email": "qbar.info1@gmail.com"
+    },
+    {
+      "@type": "MobileApplication",
+      "name": "Qbar",
+      "url": "https://www.qbar.se/",
+      "operatingSystem": "iOS 15 eller senare",
+      "applicationCategory": "LifestyleApplication",
+      "description": "Uppskattad kö på barer och klubbar i Stockholm, från anonyma, frivilliga rapporter de senaste 45 minuterna.",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "SEK" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Hur vet ni hur lång kön är?", "acceptedAnswer": { "@type": "Answer", "text": "Från folk som står i den. Du väljer ställe och hur många som står framför dig: ingen kö, 1–9, 10–24, 25–49 eller 50+. I iPhone-appen kan du också slå på Köfrågor. Fredag och lördag 21–03 märker telefonen då när du står still vid en entré, frågar om kön och mäter hur lång tid den tar tills du kommer in. Det är avstängt tills du själv slår på det." } },
+        { "@type": "Question", "name": "Är kötiderna exakta?", "acceptedAnswer": { "@type": "Answer", "text": "Nej, det är uppskattningar. Rapporter syns i 45 minuter och alltid med hur gamla de är. Minuter visas bara när minst tre är överens och vi vet hur fort kön brukar gå. Annars ser du antalet, till exempel \"10–24 i kö\". Vakten bestämmer alltid." } },
+        { "@type": "Question", "name": "Varför ser jag inga köer?", "acceptedAnswer": { "@type": "Answer", "text": "Utan färska rapporter visar Qbar ingen kö i stället för att gissa. Flest rapporter kommer torsdag till lördag kväll." } },
+        { "@type": "Question", "name": "Vet ni vem jag är?", "acceptedAnswer": { "@type": "Answer", "text": "Nej. Inga konton, och vi frågar aldrig efter namn, nummer eller e-post. Telefonen får ett slumpat id så att du kan radera allt du skickat under Profil → Radera min data. Din exakta position lämnar aldrig telefonen." } },
+        { "@type": "Question", "name": "Vad är TestFlight?", "acceptedAnswer": { "@type": "Answer", "text": "Apples egen app för att testa appar innan de finns i App Store. Tryck Gå med i betan, hämta TestFlight och tryck sedan Installera. Det är gratis. Du behöver en iPhone med iOS 15 eller senare." } },
+        { "@type": "Question", "name": "Kostar det något?", "acceptedAnswer": { "@type": "Answer", "text": "Nej. Qbar är gratis och har ingen reklam. En kortare kö går inte att köpa." } },
+        { "@type": "Question", "name": "Kan en krog fuska med sin kö?", "acceptedAnswer": { "@type": "Answer", "text": "Ett ställe kan inte rapportera sin egen kö, och det stället skriver själv märks \"Från stället\"." } },
+        { "@type": "Question", "name": "Finns Qbar på Android?", "acceptedAnswer": { "@type": "Answer", "text": "Inte som app än. Öppna Qbar i webbläsaren och lägg den på hemskärmen – samma köer." } },
+        { "@type": "Question", "name": "Hur gammal måste jag vara?", "acceptedAnswer": { "@type": "Answer", "text": "Qbar är för dig som fyllt 18." } }
+      ]
+    }
+  ]
+}
+</script>
 <style>
   :root { color-scheme: dark; --fg: #F5F5F4; --muted: #A8A8A4; --line: #232327; --bg: #0B0B0D; }
   * { box-sizing: border-box; }
@@ -33,16 +71,34 @@
   p { margin: 0 0 12px; }
   .muted { color: var(--muted); }
   a { color: var(--fg); }
+  a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; border-radius: 4px; }
   .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px;
-    border-radius: 999px; background: var(--fg); color: var(--bg); font-weight: 700; text-decoration: none; }
-  .btn-ghost { background: none; color: var(--fg); border: 1px solid #3A3A3F; }
+    border-radius: 999px; background: var(--fg); color: var(--bg); font: inherit; font-weight: 700; text-decoration: none; border: 0; }
+  .btn:focus-visible { border-radius: 999px; }
+  .link { display: inline-block; padding: 12px 0; background: none; border: 0; color: var(--fg); font: inherit; text-decoration: underline; cursor: pointer; }
   .phone { width: 100%; max-width: 280px; height: auto; border-radius: 32px; border: 1px solid #2A2A2E; display: block; }
+  /* Appen med exempeldata direkt i sidan, som en iPhone: ritad i 393 × 852 punkter (iPhone 15/16) och skalad till
+     telefonens bredd (skriptet längst ned), så att den ser ut och beter sig som på en riktig telefon. */
+  .demo { width: 100%; max-width: 400px; min-width: 0; margin: 0 auto; }
+  .demo-phone { padding: 10px; border-radius: 60px; background: #1C1C1E; box-shadow: 0 0 0 1px #3A3A3F, 0 30px 80px rgba(0, 0, 0, .6); }
+  .demo-screen { aspect-ratio: 393 / 852; border-radius: 50px; overflow: hidden; background: var(--bg); }
+  .demo-device { position: relative; width: 393px; height: 852px; transform-origin: 0 0; transform: scale(var(--s, 1)); }
+  .demo-frame { display: block; width: 393px; height: 852px; border: 0; }
+  /* Statusrad, Dynamic Island och hemstreck i iPhone 15/16:s mått; appen lämnar plats för dem (html.qb-demo i style.css). */
+  .demo-status { position: absolute; top: 0; left: 0; right: 0; height: 54px; padding: 4px 30px 0 54px; display: flex;
+    align-items: center; justify-content: space-between; color: #fff; font: 600 17px/1 -apple-system, system-ui, sans-serif;
+    pointer-events: none; }
+  .demo-island { position: absolute; top: 11px; left: 50%; width: 126px; height: 37px; margin-left: -63px; border-radius: 19px; background: #000; pointer-events: none; }
+  .demo-home { position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #fff; pointer-events: none; }
+  .demo-note { color: var(--muted); font-size: 15px; margin: 16px 0 0; text-align: center; }
 
   .top { display: flex; align-items: center; gap: 10px; padding: calc(16px + env(safe-area-inset-top)) 0 0; font-weight: 700; font-size: 20px; }
   .top svg { width: 32px; height: 32px; }
   .hero { display: grid; gap: 40px; padding: 40px 0 56px; }
-  .hero .sub { font-size: 20px; color: #D6D6D2; max-width: 30ch; margin-bottom: 28px; }
-  .trust { color: var(--muted); font-size: 15px; margin-top: 16px; }
+  .hero .sub { font-size: 20px; color: #D6D6D2; max-width: 32ch; margin-bottom: 28px; }
+  .promise { font-weight: 700; margin-top: 16px; }
+  .trust { color: var(--muted); font-size: 15px; margin-top: 12px; }
+  .trust a { display: inline-block; padding: 12px 0; margin: -12px 0; }
 
   .steps { display: grid; gap: 32px; }
   .steps li { list-style: none; }
@@ -53,22 +109,26 @@
   .legend li { display: flex; align-items: center; gap: 12px; }
   .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
 
-  .cols { display: grid; gap: 24px; margin: 24px 0; }
-  .card { border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
-  .card ul { margin: 8px 0 0; padding-left: 20px; color: #D6D6D2; }
-
   details { border-bottom: 1px solid var(--line); padding: 6px 0; }
   summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
   details p { margin: 10px 0 0; color: #D6D6D2; }
 
-  footer { padding: 32px 20px calc(40px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  /* Fast knapp i tumzonen: syns bara när ingen annan betaknapp är i bild (skriptet längst ned). */
+  .sticky { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+    background: var(--bg); border-top: 1px solid var(--line); transform: translateY(110%); transition: transform .2s; }
+  .sticky.show { transform: none; }
+  .sticky .btn { width: 100%; }
+  @media (prefers-reduced-motion: reduce) { .sticky { transition: none; } }
+
+  footer { padding: 32px 20px calc(110px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
   footer nav { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 12px; }
   footer a { color: var(--muted); display: inline-block; padding: 12px 0; }
 
   @media (min-width: 860px) {
     .hero { grid-template-columns: 1.2fr 1fr; align-items: center; padding: 72px 0; }
     .steps { grid-template-columns: 1fr 1fr; align-items: center; }
-    .cols { grid-template-columns: 1fr 1fr; }
+    .sticky { display: none; }
+    footer { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
   }
 </style>
 </head>
@@ -82,22 +142,30 @@
   <div class="hero">
     <div>
       <h1>Se kön innan du går.</h1>
-      <p class="sub">Qbar visar ungefär hur lång kön är på barer och klubbar i Stockholm, baserat på anonyma rapporter från folk som stått där de senaste 45 minuterna.</p>
-      <a class="btn" href="https://testflight.apple.com/join/KC5VE17V">Testa betan på iPhone</a>
-      <p class="trust">Gratis · Inget konto · Vi vet hur lång kön var, aldrig vem du är</p>
+      <p class="sub">Uppskattad kö på över 280 barer och klubbar i Stockholm – från anonyma, frivilliga rapporter de senaste 45 minuterna.</p>
+      <a class="btn beta" href="/beta">Gå med i betan</a>
+      <p class="promise">Vi vet hur lång kön var, men aldrig vem du är.</p>
+      <p class="trust">Gratis · iPhone · Inget konto. Betan körs i TestFlight, Apples testapp: hämta den och tryck sedan Installera.</p>
       <p class="trust">Android? <a href="https://qbar-app.vercel.app/">Öppna Qbar i webbläsaren →</a></p>
-      <p class="trust">Täcker 280+ barer och klubbar. Flest rapporter torsdag–lördag kväll.</p>
     </div>
-    <picture><source srcset="/src/site/1-karta.avif" type="image/avif"><img class="phone" src="/src/site/1-karta.jpg" width="560" height="1217" alt="Qbars karta över Stockholm med färgade köer och kortet Bäst nu (exempeldata)" fetchpriority="high"></picture>
+    <figure class="demo">
+      <div class="demo-phone"><div class="demo-screen"><div class="demo-device">
+        <iframe class="demo-frame" data-src="https://qbar-app.vercel.app/?demo=1" title="Qbar med exempeldata: karta, lista och sök"></iframe>
+        <div class="demo-status" aria-hidden="true"><span>23:00</span><svg width="76" height="13" viewBox="0 0 76 13" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="6" width="3" height="6" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><path d="M31 11.5l2.2-2.4a3.2 3.2 0 0 0-4.4 0zM26.4 6.7l1.4 1.5a4.6 4.6 0 0 1 6.4 0l1.4-1.5a6.6 6.6 0 0 0-9.2 0zM24 4.2l1.4 1.5a8 8 0 0 1 11.2 0L38 4.2a10 10 0 0 0-14 0z"/><rect x="45.5" y="0.5" width="25" height="12" rx="3.5" fill="none" stroke="#fff" stroke-opacity=".4"/><rect x="47.5" y="2.5" width="18" height="8" rx="2"/><rect x="72" y="4.5" width="1.5" height="4" rx=".75" fill-opacity=".4"/></svg></div>
+        <div class="demo-island" aria-hidden="true"></div>
+        <div class="demo-home" aria-hidden="true"></div>
+      </div></div></div>
+      <figcaption class="demo-note">Prova själv: sök, zooma och tryck på ett ställe. Exempeldata, inget skickas.</figcaption>
+    </figure>
   </div>
 
   <section class="steps">
     <div>
       <h2>Så funkar det</h2>
       <ol>
-        <li><h3><span class="num">1 </span>Öppna kartan</h3><p class="muted">Färgen visar ungefär hur lång kön är på varje ställe. Grått betyder inga färska rapporter.</p></li>
-        <li><h3><span class="num">2 </span>Välj ställe</h3><p class="muted">Du ser hur många som står i kö och hur gamla rapporterna är. "Bäst nu" visar var du troligen kommer in snabbast, räknat med promenaden dit.</p></li>
-        <li><h3><span class="num">3 </span>Står du i kö? Säg till</h3><p class="muted">Två tryck: hur många står framför dig. Helt anonymt, och nästa person vet.</p></li>
+        <li><h3><span class="num">1 </span>Kolla kartan</h3><p class="muted">Färgen visar ungefär hur lång kön är. Grått betyder att ingen rapporterat de senaste 45 minuterna – då gissar vi inte.</p></li>
+        <li><h3><span class="num">2 </span>Välj ställe</h3><p class="muted">Du ser kön i antal personer eller minuter, hur gamla rapporterna är och var du troligen kommer in snabbast, räknat med promenaden dit.</p></li>
+        <li><h3><span class="num">3 </span>Står du i kö? Säg till</h3><p class="muted">Två tryck: hur många står framför dig. Inget namn, inget konto. Nästa person vet.</p></li>
       </ol>
     </div>
     <picture><source srcset="/src/site/2-lista.avif" type="image/avif"><img class="phone" src="/src/site/2-lista.jpg" width="560" height="1217" alt="Listan i Qbar med köer och hur gamla rapporterna är (exempeldata)" loading="lazy"></picture>
@@ -105,8 +173,8 @@
 
   <section class="steps">
     <div>
-      <h2>Ärliga siffror, även när de är osäkra.</h2>
-      <p>Rapporter syns i 45 minuter, alltid med hur gamla de är. Minuter visas först när tre personer är överens – annars ser du hur många som står i kön, till exempel "10–24 i kö".</p>
+      <h2>Ärlig kötid, även när den är osäker.</h2>
+      <p>Rapporter syns i 45 minuter, alltid med hur gamla de är. Minuter visas bara när minst tre är överens och vi vet hur fort kön brukar gå – annars ser du hur många som står i kön, till exempel "10–24 i kö".</p>
       <ul class="legend">
         <li><span class="dot" style="background:#34E07F"></span>Ingen kö</li>
         <li><span class="dot" style="background:#FFD23F"></span>Kort kö</li>
@@ -117,48 +185,42 @@
       </ul>
       <p class="muted">Det är uppskattningar från folk i kön, inte ett löfte. Vakten bestämmer alltid.</p>
     </div>
-    <picture><source srcset="/src/site/3-hur-manga.avif" type="image/avif"><img class="phone" src="/src/site/3-hur-manga.jpg" width="560" height="1217" alt="Rapportera i Qbar: hur många står framför dig, 0 till 50+ (exempeldata)" loading="lazy"></picture>
+    <picture><source srcset="/src/site/4-live.avif" type="image/avif"><img class="phone" src="/src/site/4-live.jpg" width="560" height="1216" alt="Live-listan i Qbar: köer i antal personer och minuter, och raden Inne efter 28 min, uppmätt (exempeldata)" loading="lazy"></picture>
   </section>
 
   <section>
     <h2>Inget konto. Inget namn. Ingen exakt position.</h2>
-    <div class="cols">
-      <div class="card">
-        <h3>Det här skickas</h3>
-        <ul><li>Vilket ställe</li><li>Hur många som stod framför dig</li><li>När</li><li>Om du var vid stället (ja/nej)</li><li>En kod gjord av din IP-adress (inte adressen), i en timme, mot falska rapporter</li><li>Bara om du själv slår på det: vart du är på väg, ditt kön och kömätningar i iPhone-appen</li></ul>
-      </div>
-      <div class="card">
-        <h3>Det här skickas aldrig</h3>
-        <ul><li>Ditt namn eller nummer</li><li>Din exakta position</li><li>Dina kontakter</li></ul>
-      </div>
-    </div>
-    <p>Vi säljer ingen data och visar ingen reklam. Krogar ser bara summor, aldrig dina rapporter. Under Profil → Radera min data tar du bort allt du skickat.</p>
-    <p><a href="/integritet.html">Läs exakt vad som sparas →</a></p>
+    <p>En rapport är vilket ställe, hur många som stod framför dig och när. Vi säljer ingen data och visar ingen reklam, och krogar ser bara summor. Under Profil → Radera min data tar du bort allt du skickat.</p>
+    <p><a href="/integritet.html">Läs exakt vad som sparas, även det du själv kan slå på →</a></p>
   </section>
 
   <section>
-    <h2>För krogar, klubbar och kårer</h2>
-    <p>Se er kö som gästerna ser den: kön just nu, hur många som är på väg och när kön brukar vara längst. Skriv en egen rad om insläpp och gästlista som syns i Qbar.</p>
-    <p class="muted">Ni ser bara summor, aldrig enskilda gäster. En kortare kö går inte att köpa.</p>
-    <p>Från en kår? Skriv till oss om ni vill tipsa era medlemmar om Qbar inför sittningar och pubkvällar.</p>
-    <p><a class="btn btn-ghost" href="mailto:qbar.info1@gmail.com?subject=Qbar%20f%C3%B6r%20k%C3%A5r%20eller%20krog">Mejla oss</a></p>
-    <p class="muted">Redan kund? <a href="https://qbar-app.vercel.app/krog">Logga in</a></p>
+    <h2>För kårer, barer och klubbar</h2>
+    <h3>Kårer</h3>
+    <p>Ska era medlemmar ut efter sittningen? Vi kan göra en egen länk och QR-kod till er kår, så att ni ser hur många som kommer via er – bara antal, inga namn.</p>
+    <h3>Barer och klubbar</h3>
+    <p>Se er kö som gästerna ser den: kön just nu, hur många som är på väg och när kön brukar vara som längst. Skriv en egen rad om insläpp och gästlista. Ni ser bara summor, aldrig enskilda gäster – och en kortare kö går inte att köpa.</p>
+    <p><a class="link" href="mailto:qbar.info1@gmail.com?subject=Qbar%20f%C3%B6r%20k%C3%A5r%20eller%20krog&amp;body=K%C3%A5r%20eller%20st%C3%A4lle%3A%20%0AVad%20vill%20ni%3F%20">Mejla qbar.info1@gmail.com →</a></p>
   </section>
 
   <section>
-    <h2>Vanliga frågor</h2>
-    <details><summary>Är köerna exakta?</summary><p>Nej. De är uppskattningar från besökare de senaste 45 minuterna. Vakten bestämmer alltid.</p></details>
+    <h2>Vanliga frågor om kötider</h2>
+    <details><summary>Hur vet ni hur lång kön är?</summary><p>Från folk som står i den. Du väljer ställe och hur många som står framför dig: ingen kö, 1–9, 10–24, 25–49 eller 50+. I iPhone-appen kan du också slå på Köfrågor. Fredag och lördag 21–03 märker telefonen då när du står still vid en entré, frågar om kön och mäter hur lång tid den tar tills du kommer in. Det är avstängt tills du själv slår på det.</p></details>
+    <details><summary>Är kötiderna exakta?</summary><p>Nej, det är uppskattningar. Rapporter syns i 45 minuter och alltid med hur gamla de är. Minuter visas bara när minst tre är överens och vi vet hur fort kön brukar gå. Annars ser du antalet, till exempel "10–24 i kö". Vakten bestämmer alltid.</p></details>
     <details><summary>Varför ser jag inga köer?</summary><p>Utan färska rapporter visar Qbar ingen kö i stället för att gissa. Flest rapporter kommer torsdag till lördag kväll.</p></details>
-    <details><summary>Vet ni vem jag är?</summary><p>Nej. Du har inget konto. Telefonen får ett slumpat id, så att du själv kan radera allt du skickat.</p></details>
-    <details><summary>Kan en krog fuska med sin kö?</summary><p>Ett ställe kan inte rapportera sin egen kö. Det ställen skriver själva märks "Från stället".</p></details>
+    <details><summary>Vet ni vem jag är?</summary><p>Nej. Inga konton, och vi frågar aldrig efter namn, nummer eller e-post. Telefonen får ett slumpat id så att du kan radera allt du skickat under Profil → Radera min data. Din exakta position lämnar aldrig telefonen.</p></details>
+    <details><summary>Vad är TestFlight?</summary><p>Apples egen app för att testa appar innan de finns i App Store. Tryck Gå med i betan, hämta TestFlight och tryck sedan Installera. Det är gratis. Du behöver en iPhone med iOS 15 eller senare.</p></details>
+    <details><summary>Kostar det något?</summary><p>Nej. Qbar är gratis och har ingen reklam. En kortare kö går inte att köpa.</p></details>
+    <details><summary>Kan en krog fuska med sin kö?</summary><p>Ett ställe kan inte rapportera sin egen kö, och det stället skriver själv märks "Från stället".</p></details>
     <details><summary>Finns Qbar på Android?</summary><p>Inte som app än. Öppna Qbar i webbläsaren och lägg den på hemskärmen – samma köer.</p></details>
-    <details><summary>Kostar det något?</summary><p>Nej.</p></details>
+    <details><summary>Hur gammal måste jag vara?</summary><p>Qbar är för dig som fyllt 18.</p></details>
   </section>
 
-  <section>
+  <section id="slut">
     <h2>Nästa kö – vet du innan.</h2>
-    <a class="btn" href="https://testflight.apple.com/join/KC5VE17V">Testa betan på iPhone</a>
+    <a class="btn beta" href="/beta">Gå med i betan</a>
     <p class="trust">Android? <a href="https://qbar-app.vercel.app/">Öppna Qbar i webbläsaren →</a></p>
+    <p><button class="link" type="button" id="dela">Skicka Qbar till den du ska ut med</button></p>
   </section>
 </main>
 <footer>
@@ -166,8 +228,46 @@
     <a href="/support.html">Hjälp</a>
     <a href="/integritet.html">Integritet och villkor</a>
     <a href="mailto:qbar.info1@gmail.com">qbar.info1@gmail.com</a>
+    <a href="https://qbar-app.vercel.app/krog">Krogar: logga in</a>
   </nav>
-  <p>Qbar görs i Stockholm. Kartdata © Mapbox © OpenStreetMap.</p>
+  <p>Qbar görs i Stockholm, för Stockholms nattliv. Kartdata © Mapbox © OpenStreetMap.</p>
 </footer>
+<div class="sticky" aria-hidden="true"><a class="btn beta" href="/beta" tabindex="-1">Gå med i betan</a></div>
+<script>
+  (function () {
+    // /k/<källa> (kår, Instagram, TikTok) visar samma sida; knapparna går då till /beta/<källa> (vercel.json).
+    var k = location.pathname.match(/^\/k\/([\w-]+)/);
+    var beta = document.querySelectorAll('a.beta');
+    if (k) beta.forEach(function (a) { a.href = '/beta/' + k[1]; });
+
+    var sticky = document.querySelector('.sticky');
+    var seen = new Set();
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); });
+        sticky.classList.toggle('show', seen.size === 0);
+      });
+      io.observe(beta[0]);
+      io.observe(document.getElementById('slut'));
+    }
+
+    // Appen (kartbiblioteket ~1,7 MB) laddas först när sidan själv är klar, så att text och knapp kommer först.
+    var frame = document.querySelector('.demo-frame');
+    var device = frame.parentNode, screen = device.parentNode;
+    new ResizeObserver(function () { device.style.setProperty('--s', screen.clientWidth / 393); }).observe(screen);
+    addEventListener('load', function () {
+      // På qbar.se är / hemsidan och appen ligger på vercel-adressen; lokalt och på Vercels förhandsadresser är / appen.
+      var src = /(^|\.)qbar\.se$/.test(location.hostname) ? frame.dataset.src : '/?demo=1';
+      (window.requestIdleCallback || setTimeout)(function () { frame.src = src; });
+    });
+
+    var dela = document.getElementById('dela');
+    dela.addEventListener('click', function () {
+      var url = 'https://www.qbar.se/';
+      if (navigator.share) return navigator.share({ title: 'Qbar', text: 'Se kön innan du går.', url: url }).catch(function () {});
+      navigator.clipboard.writeText(url).then(function () { dela.textContent = 'Länken är kopierad'; });
+    });
+  })();
+</script>
 </body>
 </html>

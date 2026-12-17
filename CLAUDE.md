@@ -23,8 +23,24 @@ Produktion: `qbar-app.vercel.app` (adressen som delas). `anchor-queuebar.vercel.
 gamla länkar, krogsidans inloggning (Supabase Redirect URLs) och användarnas sparade data (localStorage gäller per
 adress). Använd **aldrig** en Vercel-URL med slumpkod i mitten — de är frysta ögonblicksbilder.
 
-**Hemsidan** `www.qbar.se` (`qbar.se` skickas dit med 308): `start.html`, ren HTML, bilder i `src/site/` (AVIF med JPEG
-som reserv), enda skriptet är Vercel Web Analytics (`/_vercel/insights/script.js`, slås på i Vercel → Analytics).
+**Hemsidan** `www.qbar.se` (`qbar.se` skickas dit med 308): `start.html`, ren HTML med ett litet inline-skript (fast
+betaknapp, dela-knapp, källa), bilder i `src/site/` (AVIF med JPEG som reserv), JSON-LD (Organization, MobileApplication,
+FAQPage: håll FAQ:n i samma text som den synliga). Vercel Web Analytics (`/_vercel/insights/script.js`) räknar först när
+det slagits på i Vercel → Analytics. Alla betaknappar går till `/beta` (307 till TestFlight i `vercel.json`).
+**Källor:** `/k/<källa>` (t.ex. `/k/ig`, `/k/<kår>`) visar samma sida med noindex, och knapparna går då till
+`/beta/<källa>`, som går till samma TestFlight-länk tills en egen redirect för källan läggs ovanför `/beta/:kalla`
+(en extern TestFlight-grupp per källa ger anmälningar per källa i App Store Connect). Inga kårnamn utan kårens ja.
+På www skickas appens vägar (`/index.html`, `/krog`, `/ko/:id`, `/inne/:id`) till qbar-app.vercel.app.
+**Exempelläget** (`?demo`, `IS_DEMO` i `src/main.js`): hjälten på hemsidan visar `qbar-app.vercel.app/?demo=1` (på
+qbar.se; lokalt och på förhandsadresser `/?demo=1` på samma adress, annars blir rutan vit av `frame-ancestors`) i en
+iframe direkt i sidan som en iPhone (ritad i 393 × 852 och skalad till telefonens bredd, med hemsidans statusrad, Dynamic
+Island och hemstreck; `html.qb-demo` sätter `--safe-top: 59px` och `--safe-bottom: 34px`, appens CSS läser kanterna bara
+via `--safe-top`/`--safe-bottom`, aldrig `env()` direkt), laddad efter sidans `load`. Kostar ~1,2 MB
+och en Mapbox-kartladdning per besök, och Lighthouse-TBT ~550 ms. Testdatan med påhittade namn och adressen "Påhittat ställe"
+(`DEMO_NAMES`, samma som `scripts/screenshots.mjs`), Supabase-klientens fetch svarar tomt och realtime startar inte, så
+inget läses eller skickas. Gränssnittet är appens eget; tryck på Rapportera, Profil, kortets knappar, Dela och Anmäl stoppas med en ruta (`DEMO_BLOCKED` i `src/main.js`),
+inget intro, samtycke, rundtur, service worker eller historiksteg. `vercel.json`: bara dokument med `?demo` får ramas
+in, och bara av www.qbar.se (`frame-ancestors`, inget X-Frame-Options); www har `frame-src https://qbar-app.vercel.app`.
 Sitemap och robots pekar på www.qbar.se; `vercel.json` ger alla andra värdar `noindex` och `no-store` (hemsidan får
 Vercels standardcache, så bakåtknappen fungerar).
 `middleware.js` (Vercel Routing Middleware, `matcher: '/'`) visar `start.html` på `/` bara för värdarna qbar.se och
