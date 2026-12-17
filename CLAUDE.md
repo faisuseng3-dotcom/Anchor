@@ -23,6 +23,11 @@ Produktion: `qbar-app.vercel.app` (adressen som delas). `anchor-queuebar.vercel.
 gamla länkar, krogsidans inloggning (Supabase Redirect URLs) och användarnas sparade data (localStorage gäller per
 adress). Använd **aldrig** en Vercel-URL med slumpkod i mitten — de är frysta ögonblicksbilder.
 
+**Hemsidan** `www.qbar.se` (`qbar.se` skickas dit med 308): `start.html`, ren HTML utan JS, bilder i `src/site/`.
+`middleware.js` (Vercel Routing Middleware, `matcher: '/'`) visar `start.html` på `/` bara för värdarna qbar.se och
+www.qbar.se; på vercel-adresserna är `/` appen som förut. Domänen är registrerad hos Loopia (2026-12-16) med Vercels
+namnservrar och Vercel DNS, utan DNSSEC. Lägg inte appen på qbar.se förrän Mapbox-token "Qbar webb" tillåter domänen.
+
 ## Läget 2026-12-10: var koden finns, funktioner och system
 
 **Aktuell kod = branchen `frontman-latest` i `~/Desktop/fm-wt`.** Den andra utcheckningen,
