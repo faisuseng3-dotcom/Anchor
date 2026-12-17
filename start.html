@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0B0D">
 <title>Qbar – se kön på Stockholms barer och klubbar</title>
-<meta name="description" content="Se hur lång kön är på 280+ barer och klubbar i Stockholm, rapporterat av folk som står där. Gratis, inget konto.">
+<meta name="description" content="Se ungefär hur lång kön är på barer och klubbar i Stockholm innan du går – uppskattat från anonyma rapporter från folk i kön. Gratis, inget konto.">
 <link rel="canonical" href="https://www.qbar.se/">
 <meta property="og:title" content="Qbar – se kön innan du går">
-<meta property="og:description" content="Köer på 280+ barer och klubbar i Stockholm – från folk som står där.">
+<meta property="og:description" content="Ungefär hur lång kön är på barer och klubbar i Stockholm – från anonyma rapporter från folk som står där.">
 <meta property="og:url" content="https://www.qbar.se/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Qbar">
@@ -20,6 +20,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="/satoshi.css">
+<script defer src="/_vercel/insights/script.js"></script>
 <style>
   :root { color-scheme: dark; --fg: #F5F5F4; --muted: #A8A8A4; --line: #232327; --bg: #0B0B0D; }
   * { box-sizing: border-box; }
@@ -56,13 +57,13 @@
   .card { border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
   .card ul { margin: 8px 0 0; padding-left: 20px; color: #D6D6D2; }
 
-  details { border-bottom: 1px solid var(--line); padding: 16px 0; }
-  summary { cursor: pointer; font-weight: 700; min-height: 28px; }
+  details { border-bottom: 1px solid var(--line); padding: 6px 0; }
+  summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
   details p { margin: 10px 0 0; color: #D6D6D2; }
 
   footer { padding: 32px 20px calc(40px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
   footer nav { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 12px; }
-  footer a { color: var(--muted); }
+  footer a { color: var(--muted); display: inline-block; padding: 12px 0; }
 
   @media (min-width: 860px) {
     .hero { grid-template-columns: 1.2fr 1fr; align-items: center; padding: 72px 0; }
@@ -81,24 +82,25 @@
   <div class="hero">
     <div>
       <h1>Se kön innan du går.</h1>
-      <p class="sub">Köer på 280+ barer och klubbar i Stockholm – från folk som står där.</p>
-      <a class="btn" href="https://qbar-app.vercel.app/">Öppna Qbar – gratis</a>
-      <p class="trust">Inget konto · Ingen reklam · Din exakta position lämnar aldrig telefonen</p>
-      <p class="trust">Funkar direkt i mobilen. iPhone-appen är i testning.</p>
+      <p class="sub">Qbar visar ungefär hur lång kön är på barer och klubbar i Stockholm, baserat på anonyma rapporter från folk som stått där de senaste 45 minuterna.</p>
+      <a class="btn" href="https://testflight.apple.com/join/KC5VE17V">Testa betan på iPhone</a>
+      <p class="trust">Gratis · Inget konto · Vi vet hur lång kön var, aldrig vem du är</p>
+      <p class="trust">Android? <a href="https://qbar-app.vercel.app/">Öppna Qbar i webbläsaren →</a></p>
+      <p class="trust">Täcker 280+ barer och klubbar. Flest rapporter torsdag–lördag kväll.</p>
     </div>
-    <img class="phone" src="/src/site/1-karta.jpg" width="560" height="1217" alt="Qbars karta över Stockholm med färgade köer och kortet Bäst nu (exempeldata)" fetchpriority="high">
+    <picture><source srcset="/src/site/1-karta.avif" type="image/avif"><img class="phone" src="/src/site/1-karta.jpg" width="560" height="1217" alt="Qbars karta över Stockholm med färgade köer och kortet Bäst nu (exempeldata)" fetchpriority="high"></picture>
   </div>
 
   <section class="steps">
     <div>
-      <h2>Tre tryck, sen vet du.</h2>
+      <h2>Så funkar det</h2>
       <ol>
-        <li><h3><span class="num">1 </span>Öppna kartan</h3><p class="muted">Färgen visar kön på varje ställe.</p></li>
-        <li><h3><span class="num">2 </span>Tryck på ett ställe</h3><p class="muted">Du ser hur många som står i kö och hur gamla rapporterna är. "Bäst nu" visar var du troligen kommer in snabbast, räknat med promenaden dit.</p></li>
-        <li><h3><span class="num">3 </span>Står du själv i kö?</h3><p class="muted">Säg hur många som står framför dig. Två tryck, och nästa person vet.</p></li>
+        <li><h3><span class="num">1 </span>Öppna kartan</h3><p class="muted">Färgen visar ungefär hur lång kön är på varje ställe. Grått betyder inga färska rapporter.</p></li>
+        <li><h3><span class="num">2 </span>Välj ställe</h3><p class="muted">Du ser hur många som står i kö och hur gamla rapporterna är. "Bäst nu" visar var du troligen kommer in snabbast, räknat med promenaden dit.</p></li>
+        <li><h3><span class="num">3 </span>Står du i kö? Säg till</h3><p class="muted">Två tryck: hur många står framför dig. Helt anonymt, och nästa person vet.</p></li>
       </ol>
     </div>
-    <img class="phone" src="/src/site/2-lista.jpg" width="560" height="1217" alt="Listan i Qbar med köer och hur gamla rapporterna är (exempeldata)" loading="lazy">
+    <picture><source srcset="/src/site/2-lista.avif" type="image/avif"><img class="phone" src="/src/site/2-lista.jpg" width="560" height="1217" alt="Listan i Qbar med köer och hur gamla rapporterna är (exempeldata)" loading="lazy"></picture>
   </section>
 
   <section class="steps">
@@ -115,7 +117,7 @@
       </ul>
       <p class="muted">Det är uppskattningar från folk i kön, inte ett löfte. Vakten bestämmer alltid.</p>
     </div>
-    <img class="phone" src="/src/site/3-hur-manga.jpg" width="560" height="1217" alt="Rapportera i Qbar: hur många står framför dig, 0 till 50+ (exempeldata)" loading="lazy">
+    <picture><source srcset="/src/site/3-hur-manga.avif" type="image/avif"><img class="phone" src="/src/site/3-hur-manga.jpg" width="560" height="1217" alt="Rapportera i Qbar: hur många står framför dig, 0 till 50+ (exempeldata)" loading="lazy"></picture>
   </section>
 
   <section>
@@ -123,7 +125,7 @@
     <div class="cols">
       <div class="card">
         <h3>Det här skickas</h3>
-        <ul><li>Vilket ställe</li><li>Hur många som stod framför dig</li><li>När</li><li>Om du var vid stället (ja/nej)</li></ul>
+        <ul><li>Vilket ställe</li><li>Hur många som stod framför dig</li><li>När</li><li>Om du var vid stället (ja/nej)</li><li>En kod gjord av din IP-adress (inte adressen), i en timme, mot falska rapporter</li><li>Bara om du själv slår på det: vart du är på väg, ditt kön och kömätningar i iPhone-appen</li></ul>
       </div>
       <div class="card">
         <h3>Det här skickas aldrig</h3>
@@ -135,10 +137,11 @@
   </section>
 
   <section>
-    <h2>Driver du en bar eller klubb?</h2>
+    <h2>För krogar, klubbar och kårer</h2>
     <p>Se er kö som gästerna ser den: kön just nu, hur många som är på väg och när kön brukar vara längst. Skriv en egen rad om insläpp och gästlista som syns i Qbar.</p>
     <p class="muted">Ni ser bara summor, aldrig enskilda gäster. En kortare kö går inte att köpa.</p>
-    <p><a class="btn btn-ghost" href="mailto:qbar.info1@gmail.com?subject=Qbar%20f%C3%B6r%20krogar">Mejla oss</a></p>
+    <p>Från en kår? Skriv till oss om ni vill tipsa era medlemmar om Qbar inför sittningar och pubkvällar.</p>
+    <p><a class="btn btn-ghost" href="mailto:qbar.info1@gmail.com?subject=Qbar%20f%C3%B6r%20k%C3%A5r%20eller%20krog">Mejla oss</a></p>
     <p class="muted">Redan kund? <a href="https://qbar-app.vercel.app/krog">Logga in</a></p>
   </section>
 
@@ -154,7 +157,8 @@
 
   <section>
     <h2>Nästa kö – vet du innan.</h2>
-    <a class="btn" href="https://qbar-app.vercel.app/">Öppna Qbar – gratis</a>
+    <a class="btn" href="https://testflight.apple.com/join/KC5VE17V">Testa betan på iPhone</a>
+    <p class="trust">Android? <a href="https://qbar-app.vercel.app/">Öppna Qbar i webbläsaren →</a></p>
   </section>
 </main>
 <footer>

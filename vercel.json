@@ -21,8 +21,10 @@
     },
     {
       "source": "/((?!assets/).*)",
+      "missing": [{ "type": "host", "value": "www.qbar.se" }],
       "headers": [
-        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
+        { "key": "X-Robots-Tag", "value": "noindex" }
       ]
     },
     {
